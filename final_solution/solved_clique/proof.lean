@@ -77,3 +77,56 @@ theorem cliqueWitness_iff_formulaSat {n : Nat}
           _ = assignment (picked j).2.1 := by rw [sameVariable]
           _ = (picked j).2.2 := rightValue
       · exact Or.inl sameVariable
+
+/- A clique certificate is a list of distinct vertices of the requested size,
+   with an edge in both directions between every pair. -/
+def noDuplicates : List Nat → Bool
+  | [] => true
+  | vertex :: rest =>
+      rest.all (fun other => decide (vertex ≠ other)) && noDuplicates rest
+
+def uniqueList : List Nat → Prop
+  | [] => True
+  | vertex :: rest => (∀ other ∈ rest, vertex ≠ other) ∧ uniqueList rest
+
+def allPairEdges (edge : Nat → Nat → Bool) : List Nat → Bool
+  | [] => true
+  | vertex :: rest =>
+      rest.all (fun other => edge vertex other && edge other vertex) &&
+        allPairEdges edge rest
+
+def pairEdges (edge : Nat → Nat → Bool) : List Nat → Prop
+  | [] => True
+  | vertex :: rest =>
+      (∀ other ∈ rest, edge vertex other = true ∧ edge other vertex = true) ∧
+        pairEdges edge rest
+
+theorem noDuplicates_correct (vertices : List Nat) :
+    noDuplicates vertices = true ↔ uniqueList vertices := by
+  induction vertices with
+  | nil => simp [noDuplicates, uniqueList]
+  | cons vertex rest inductionHypothesis =>
+      simp [noDuplicates, uniqueList, inductionHypothesis]
+
+theorem allPairEdges_correct (edge : Nat → Nat → Bool) (vertices : List Nat) :
+    allPairEdges edge vertices = true ↔ pairEdges edge vertices := by
+  induction vertices with
+  | nil => simp [allPairEdges, pairEdges]
+  | cons vertex rest inductionHypothesis =>
+      simp [allPairEdges, pairEdges, inductionHypothesis]
+
+def verifyCliqueCertificate (edge : Nat → Nat → Bool) (target : Nat)
+    (vertices : List Nat) : Bool :=
+  decide (vertices.length = target) && noDuplicates vertices &&
+    allPairEdges edge vertices
+
+def isCliqueCertificate (edge : Nat → Nat → Bool) (target : Nat)
+    (vertices : List Nat) : Prop :=
+  vertices.length = target ∧ uniqueList vertices ∧ pairEdges edge vertices
+
+theorem verifyCliqueCertificate_correct (edge : Nat → Nat → Bool)
+    (target : Nat) (vertices : List Nat) :
+    verifyCliqueCertificate edge target vertices = true ↔
+      isCliqueCertificate edge target vertices := by
+  simp [verifyCliqueCertificate, isCliqueCertificate,
+    noDuplicates_correct, allPairEdges_correct, and_assoc]

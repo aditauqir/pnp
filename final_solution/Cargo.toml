@@ -7,3 +7,7 @@ license = "AGPL-3.0-only"
 [[bin]]
 name = "sat-baseline"
 path = "solution.rs"
+
+[[bin]]
+name = "clique-search"
+path = "solved_clique/solve.rs"
