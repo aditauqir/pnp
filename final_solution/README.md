@@ -9,5 +9,6 @@ This is a first checkpoint. It does not prove P = NP.
 - `statement.md` has the 50-word summary.
 - `this_prompt.txt` keeps the prompt and later nudges.
 - `BASE_CASE_merge_sort/` records the chosen sorting example.
+- `solved_clique/` builds a CLIQUE instance from a 3-SAT formula and checks the core choice proof in Lean.
 
 Use the links in the root README to run the solver and Lean check.

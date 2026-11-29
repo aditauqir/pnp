@@ -64,7 +64,12 @@ Neural networks and support vector machines can rank variables, select branches,
 This is the first research boundary for the nudge about neural networks and SVMs. Their guidance can be measured on instances, while the theorem needed here is a bound over all encoded instances. A data-driven heuristic alone does not establish that universal bound.
 
 \section{Current result and next obligation}
-The current checkpoint establishes two limited facts: the Rust baseline performs exhaustive search, and Lean verifies finite CNF search correctness. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
+The current checkpoint establishes three limited facts: the Rust baseline performs exhaustive search, Lean verifies finite CNF search correctness, and a separate Lean theorem checks the choice form of the 3-SAT-to-CLIQUE reduction. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
+
+\section{3-SAT to CLIQUE}
+For a formula with $m$ clauses, make one graph vertex for every literal occurrence. Join two vertices when they come from different clauses and their literals are not opposites. Ask whether the graph has a clique of size $m$. A satisfying assignment supplies one true occurrence per clause, and those vertices form a clique. A clique of size $m$ can use at most one vertex from each clause, so it must use one from every clause; the selected literals have no conflict and can be made true together. This is the standard reduction recorded by Karp \cite{karp}.
+
+The Rust helper builds this graph and rejects clauses longer than three literals. It creates at most a quadratic number of edges in the number of occurrences. The Lean theorem checks the indexed choice argument: one selected literal per clause with every pair compatible exists exactly when the formula is satisfiable. The theorem does not verify that the Rust code implements this model, and the helper does not solve CLIQUE.
 
 \section{Conclusion}
 Checking a proposed answer for SAT is polynomial-time, while the implemented method for finding one is exponential-time in the worst case. The distinction is the substance of this project. The artifacts offer a reproducible starting point and a formal check of finite enumeration, but they do not solve the P versus NP problem.
@@ -81,6 +86,9 @@ S. A. Cook, ``The P versus NP problem,'' in \emph{The Millennium Prize Problems}
 
 \bibitem{aaronson}
 S. Aaronson, ``P $\stackrel{?}{=}$ NP,'' survey draft, 2017. [Online]. Available: \url{https://www.scottaaronson.com/papers/pnp.pdf}.
+
+\bibitem{karp}
+R. M. Karp, ``Reducibility among combinatorial problems,'' in \emph{Complexity of Computer Computations}, 1972, pp. 85--103. [Online]. Available: \url{https://www2.seas.gwu.edu/~simhaweb/champalg/tsp/papers/KarpOriginal.pdf}.
 \end{thebibliography}
 
 \end{document}
