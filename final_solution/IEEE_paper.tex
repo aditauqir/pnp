@@ -39,14 +39,14 @@ P is the class of decision problems solvable by a deterministic algorithm in pol
 This repository does not contain a proof of either equality or separation. It records a small, checkable baseline for SAT, one of the central NP-complete problems. The goal is to keep the algorithm, its guarantees, and its limits explicit.
 
 \section{Why SAT is a useful first problem}
-SAT asks whether a Boolean formula has an assignment that makes it true. A certificate is the assignment itself. For a CNF formula with $L$ literal occurrences, a verifier evaluates every clause and takes $O(L+n)$ time for $n$ variables. Thus SAT is in NP. The Cook--Levin theorem states that every problem in NP reduces to SAT in polynomial time; SAT is therefore NP-complete \cite{cook1971,cook2000}. Consequently, a deterministic polynomial-time algorithm for SAT would imply $P=NP$.
+SAT asks whether a Boolean formula has an assignment that makes it true. A certificate is the assignment itself. For a CNF formula with $n$ variables, $C$ clauses, and $L$ literal occurrences, a verifier evaluates every clause and takes $O(n+C+L)$ time, linear in the formula and certificate size. Thus SAT is in NP. The Cook--Levin theorem states that every problem in NP reduces to SAT in polynomial time; SAT is therefore NP-complete \cite{cook1971,cook2000}. Consequently, a deterministic polynomial-time algorithm for SAT would imply $P=NP$.
 
 The reduction does not make arbitrary SAT instances easy. It transfers the burden to finding an exact algorithm whose runtime is polynomial for every input, including the worst case.
 
 \section{Implemented baseline}
 The Python program reads DIMACS CNF, enumerates each of the $2^n$ assignments, and checks each assignment against the clauses. If one assignment satisfies every clause, the program returns it. Otherwise, after examining all assignments, it returns UNSAT. A separate verifier checks any returned assignment.
 
-If the input has $n$ variables and $L$ literal occurrences, the worst-case running time is $O(2^n(n+L))$, plus linear parsing cost. The $n$ term includes making each assignment tuple. The working memory is $O(n+L)$. The exact constants depend on the Python runtime, but the exponential factor is unavoidable for this algorithm's enumeration strategy. In particular, a successful run on small examples says nothing about a polynomial bound on all inputs.
+If the input has $n$ variables, $C$ clauses, and $L$ literal occurrences, the worst-case running time is $O(N+2^n(n+C+L))$, where $N$ is the DIMACS input length. The $n$ term includes making each assignment tuple, and $C$ accounts for scanning empty clauses. The working memory is $O(n+C+L)$ because the parser stores the clauses and the search stores one assignment. The exact constants depend on the Python runtime, but the exponential factor is unavoidable for this algorithm's enumeration strategy. In particular, a successful run on small examples says nothing about a polynomial bound on all inputs.
 
 The solver accepts general CNF, including 3-CNF. Restricting clauses to at most three literals gives 3-SAT, which is also NP-complete. No claim of a new 3-SAT algorithm is made.
 

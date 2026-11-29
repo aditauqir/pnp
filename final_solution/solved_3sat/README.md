@@ -14,7 +14,7 @@ Certificate: the assignment. A verifier checks each literal and clause in time l
 
 `../solution.py` tries all `2^n` assignments and returns the first satisfying one. If it finds none, it says `UNSAT`. The verifier checks a returned model independently.
 
-If `L` is the number of literal occurrences, the worst-case running time is `O(2^n * (n + L))`, including the cost of building each assignment tuple. The working memory is `O(n + L)`. This is exponential in general. So this is a correct reference algorithm, but it does not put SAT in P.
+With `n` variables, `C` clauses, `L` literal occurrences, and input length `N`, the worst-case running time is `O(N + 2^n * (n + C + L))`. This includes parsing and making each assignment tuple. The working memory is `O(n + C + L)` because the parser stores the clauses and search stores one assignment. This is exponential in general. So this is a correct reference algorithm, but it does not put SAT in P.
 
 `example_3sat.cnf` is a satisfiable formula with three literals per clause. `example_unsat.cnf` is an unsatisfiable formula. Run both through the command shown in `../DIMACS.md` to see a model and an `UNSAT` result.
 
