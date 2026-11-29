@@ -2,8 +2,9 @@
 
 This is a first checkpoint. It does not prove P = NP.
 
-- `solution.py` solves DIMACS SAT by trying assignments.
-- `proof.lean` proves finite-search correctness.
+- `solution.rs` solves DIMACS SAT by trying assignments.
+- `proof.lean` proves finite-search correctness for CNF formulas.
+- `RUST.md` explains the code and proof boundary.
 - `IEEE_paper.tex` and `IEEE_paper.pdf` explain the result and limits.
 - `statement.md` has the 50-word summary.
 - `this_prompt.txt` keeps the prompt and later nudges.

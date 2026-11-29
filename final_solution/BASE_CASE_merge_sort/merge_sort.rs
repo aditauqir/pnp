@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Adi (Noor Tauqir)
  * Licensed under the GNU Affero General Public License, version 3.
  */
+#![forbid(unsafe_code)]
 
 /// Return a sorted copy of the input using merge sort.
 pub fn merge_sort(values: &[i64]) -> Vec<i64> {

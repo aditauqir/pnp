@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Adi (Noor Tauqir)
  * Licensed under the GNU Affero General Public License, version 3.
  */
+#![forbid(unsafe_code)]
 
 use std::env;
 use std::fs;

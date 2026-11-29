@@ -22,7 +22,7 @@ p cnf 2 2
 This example has two variables and two clauses. The formula is satisfiable by
 setting both variables to true. The solver reports a model as signed variable
 numbers followed by `0`; the model can be checked independently with
-`assignment_satisfies` in `solution.py`.
+`assignment_satisfies` in `solution.rs`.
 
 An empty clause is written as `0` by itself and makes the formula
 unsatisfiable. A formula with no clauses is satisfiable by every assignment,
@@ -35,11 +35,11 @@ count matches the header. Invalid input produces an error and exit status 2.
 Run the solver from the repository root:
 
 ```sh
-python3 final_solution/solution.py input.cnf
+cargo run --manifest-path final_solution/Cargo.toml -- input.cnf
 ```
 
 The solver prints `SAT` and one model, or `UNSAT` after exhaustive search.
-There is no time limit or learned branching step. Large instances may be too
-slow because the method can check all `2^n` assignments.
+The solver does not use a time limit or learned choices. Large instances may
+take a long time because it can check all `2^n` assignments.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

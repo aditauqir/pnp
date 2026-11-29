@@ -2,7 +2,7 @@
 
 SAT asks whether a Boolean formula can be made true by choosing true or false for each variable. A proposed assignment is quick to check.
 
-`solution.py` tries every assignment. With `n` variables, it may try `2^n` choices. The program is exact, but this is not a polynomial-time algorithm.
+`solution.rs` tries every assignment. With `n` variables, it may try `2^n` choices. The program is exact, but this is not a polynomial-time algorithm.
 
 The example files include a satisfiable 3-SAT formula and an unsatisfiable formula. 3-SAT limits each clause to at most three literals.
 

@@ -26,7 +26,7 @@ November 29, 2026}}
 \maketitle
 
 \begin{abstract}
-This note begins a source-backed investigation of the P versus NP question with an exact SAT baseline. A proposed Boolean assignment can be checked in time linear in the encoded formula size. The implementation here instead enumerates all assignments, so its worst-case time is exponential in the number of variables. A Lean 4 theorem establishes completeness of exhaustive search for a finite Boolean predicate. Neither artifact proves a polynomial-time SAT algorithm or resolves P versus NP. The note states the remaining proof obligation and discusses why learned branching guidance does not, by itself, meet it.
+This note begins a source-backed investigation of the P versus NP question with an exact SAT baseline. A proposed Boolean assignment can be checked in time linear in the encoded formula size. The Rust implementation instead enumerates assignments, so its worst-case time is exponential in the number of variables. Lean 4 checks the finite CNF search theorem. Neither artifact proves a polynomial-time SAT algorithm or resolves P versus NP. The note states the remaining proof obligation and explains why learned guesses do not, by themselves, meet it.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -43,17 +43,20 @@ SAT asks whether a Boolean formula has an assignment that makes it true. A certi
 
 The reduction does not make arbitrary SAT instances easy. It transfers the burden to finding an exact algorithm whose runtime is polynomial for every input, including the worst case.
 
-\section{Implemented baseline}
-The Python program reads DIMACS CNF, enumerates each of the $2^n$ assignments, and checks each assignment against the clauses. If one assignment satisfies every clause, the program returns it. Otherwise, after examining all assignments, it returns UNSAT. A separate verifier checks any returned assignment.
+\section{Merge-sort base case}
+The \texttt{BASE\_CASE\_merge\_sort} folder contains a Rust merge sort and a Lean theorem that Lean's library merge sort returns a sorted permutation. The theorem does not verify the Rust source or prove a runtime bound. Sorting returns a list, while P and NP here classify yes-or-no questions. This is a useful base case for checking outputs, but it does not extend to SAT.
 
-If the input has $n$ variables, $C$ clauses, and $L$ literal occurrences, the worst-case running time is $O(N+2^n(n+C+L))$, where $N$ is the DIMACS input length. The $n$ term includes making each assignment tuple, and $C$ accounts for scanning empty clauses. The working memory is $O(n+C+L)$ because the parser stores the clauses and the search stores one assignment. The exact constants depend on the Python runtime, but the exponential factor is unavoidable for this algorithm's enumeration strategy. In particular, a successful run on small examples says nothing about a polynomial bound on all inputs.
+\section{Implemented baseline}
+The Rust program reads DIMACS CNF, enumerates assignments, and checks each one against the clauses. If one assignment satisfies every clause, it returns that model. Otherwise, after checking all assignments, it returns UNSAT. The Rust source forbids `unsafe` code. A separate verifier checks any returned assignment.
+
+If the input has $n$ variables, $C$ clauses, and $L$ literal occurrences, the worst-case running time is $O(N+2^n(n+C+L))$, where $N$ is the DIMACS input length. The $n$ term covers advancing the assignment bits, and $C$ covers scanning empty clauses. The working memory is $O(n+C+L)$ because the parser stores the clauses and the search stores one assignment. The exact constants depend on the Rust compiler and machine, but this search still has exponential worst-case time. A successful run on small examples says nothing about a polynomial bound on all inputs.
 
 The solver accepts general CNF, including 3-CNF. Restricting clauses to at most three literals gives 3-SAT, which is also NP-complete. No claim of a new 3-SAT algorithm is made.
 
 \section{Finite-search theorem}
-The Lean file defines $n$-bit assignments recursively and a decision procedure that searches both branches at each bit. Its theorem proves, for any Boolean predicate $p$ on those assignments, that the procedure returns true exactly when some assignment makes $p$ true. A SAT formula can be supplied as such a predicate.
+The Lean file defines $n$-bit assignments, CNF literals and clauses, formula evaluation, and an exhaustive decision procedure. Its theorem proves that the procedure returns true exactly when some finite assignment satisfies the formula. The theorem is checked by Lean.
 
-This formal result checks the logic of exhaustive search. It does not formalize Turing-machine encodings, polynomial-time reductions, or asymptotic runtime. It also does not make exhaustive search polynomial. These distinctions matter: formal verification of a correct exponential algorithm is not a proof that P equals NP.
+This formal result checks the finite search logic. It does not prove that the Rust parser and Lean model match, formalize polynomial-time reductions, or establish an asymptotic runtime. It also does not make exhaustive search polynomial. Formal verification of an exponential algorithm is not a proof that P equals NP.
 
 \section{Learned guidance and the proof gap}
 Neural networks and support vector machines can rank variables, select branches, or predict useful assignments from examples. This can be useful engineering for distributions where the learned patterns persist. A proposed satisfying assignment remains easy to verify. However, a prediction can be wrong or can miss a valid assignment. Adding exhaustive fallback restores completeness but leaves the same exponential worst case. A P=NP result would need exact behavior on every input and a proven polynomial worst-case bound; average performance or accuracy on a test set is insufficient.
@@ -61,7 +64,7 @@ Neural networks and support vector machines can rank variables, select branches,
 This is the first research boundary for the nudge about neural networks and SVMs. Their guidance can be measured on instances, while the theorem needed here is a bound over all encoded instances. A data-driven heuristic alone does not establish that universal bound.
 
 \section{Current result and next obligation}
-The current checkpoint establishes two limited facts: the Python baseline performs exhaustive search, and the Lean theorem establishes the corresponding finite-search correctness property. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
+The current checkpoint establishes two limited facts: the Rust baseline performs exhaustive search, and Lean verifies finite CNF search correctness. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
 
 \section{Conclusion}
 Checking a proposed answer for SAT is polynomial-time, while the implemented method for finding one is exponential-time in the worst case. The distinction is the substance of this project. The artifacts offer a reproducible starting point and a formal check of finite enumeration, but they do not solve the P versus NP problem.

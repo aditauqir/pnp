@@ -8,7 +8,7 @@ We start with SAT. The program checks each possible assignment and gives an exac
 
 ## Work
 
-- [SAT solver](final_solution/solution.py) and sample formulas
+- [Rust SAT solver](final_solution/solution.rs) and sample formulas
 - [Lean finite-search proof](final_solution/proof.lean)
 - [Short paper](final_solution/IEEE_paper.pdf)
 - [50-word statement](final_solution/statement.md)
@@ -17,11 +17,12 @@ We start with SAT. The program checks each possible assignment and gives an exac
 ## Run
 
 ```sh
-python3 final_solution/solution.py final_solution/solved_3sat/example_3sat.cnf
+cargo run --manifest-path final_solution/Cargo.toml -- final_solution/solved_3sat/example_3sat.cnf
 lean final_solution/proof.lean
+lean final_solution/BASE_CASE_merge_sort/proof.lean
 ```
 
-The Lean theorem checks finite search only. It does not prove P = NP.
+The Rust code forbids `unsafe` code. Lean checks the math separately. Neither check proves P = NP.
 
 ## License
 
