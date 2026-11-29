@@ -52,6 +52,16 @@ In this Held-Karp code, each subset update already takes O(n²) comparisons and 
 
 A plain matrix power also loses the “visit every city once” rule. In the four-city example, the zero-cost graph has two separate 2-cycles. It still has a closed walk of length 4 inside one pair, so a Boolean `A⁴` test can say YES when the zero-cost TSP answer is NO. Marking every city as visited needs extra state; the current exact DP uses the subset mask for that state. The 2026 TSP paper reduces which subset states it stores, but still uses the subset DP; it does not apply field matrix multiplication to make the state count polynomial.
 
+## Further checks on 1/2-cost instances
+
+`poly_candidates.lean` checks a 4-city complete graph with cost 1 on `(0,1)` and `(2,3)`, and cost 2 on every other edge. At `B=4`, the assignment cover `0↔1`, `2↔3` costs 4. The closed walk `0→1→0→1→0` also costs 4. But every order of four distinct cities costs at least 6. So assignment and ordinary min-plus matrix powers both fail on a 1/2-cost instance. A determinant of the cost-1 adjacency matrix also sees a nonzero permutation made from those two cycles; that only proves a cycle cover exists.
+
+The same Lean file encodes the nine-city 1,2-TSP example from [Qian et al.](https://arxiv.org/abs/1107.1630). Its cost-1 edges are the six horizontal edges `(0,1),(1,2),(3,4),(4,5),(6,7),(7,8)` and the six links `(0,3),(0,6),(3,6),(2,5),(2,8),(5,8)`. The checked fractional solution puts weight 1 on the horizontal edges and 1/2 on the six links. Lean checks every degree is 2, every required subtour cut is at least 2, and its cost is 9. It also checks all `2^12` subsets of cost-1 edges and finds no 2-regular spanning subgraph. A tour of cost at most 9 would have to use only cost-1 edges, so none exists. The explicit tour in the file costs 10. This is a concrete failure of the full subtour LP as an exact decision rule at `B=9`.
+
+This pins down what blocks the LP route: its constraints enforce local degree and cut connectivity, but still allow a fractional point below every integer tour. Adding only a fixed polynomial-size selection of subtour constraints is also not enough for every instance: [Vercesi and Buchanan (2026)](https://arxiv.org/abs/2611.17386) construct instances needing exponentially many constraints in that formulation. That result concerns explicit cut collections; it does not rule out dynamic separation, and it is not a lower bound against all algorithms. Even solving the full subtour LP with a separation oracle does not close the nine-city gap above.
+
+These counterexamples reject the tested relaxations and simple algebraic tests. They do not prove that no other polynomial algorithm exists. A remaining exact route would need a uniform way to enforce one connected tour and to overcome the fractional 1,2-TSP example, with a polynomial bound for every binary input. No such route is established here.
+
 ## Complexity status
 
 The current Clay page lists P versus NP as unsolved. Recent TSP work improves exact time-space tradeoffs, but still gives exponential-base bounds such as `T^(n+o(n))`, with `T > 2`; it does not give polynomial worst-case time. See [Clay's P vs NP page](https://www.claymath.org/millennium/p-vs-np/) and [Dallant and Kozma, 2026](https://arxiv.org/abs/2604.05645).
