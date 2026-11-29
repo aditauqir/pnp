@@ -1,0 +1,10 @@
+flowchart TD
+    A["DIMACS input"] --> B["Parse and validate"]
+    B --> C["Try a Boolean assignment"]
+    C --> D{"Does it satisfy every clause?"}
+    D -->|"Yes"| E["Print SAT and model"]
+    D -->|"No"| F{"More assignments?"}
+    F -->|"Yes"| C
+    F -->|"No"| G["Print UNSAT"]
+    E -. "check model independently" .-> H["Verify assignment"]
+    C --- I["Worst case: 2^n assignments"]

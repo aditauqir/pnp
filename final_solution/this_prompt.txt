@@ -67,6 +67,13 @@ add it to the this_prompt.txt in this fashion
 List:
 [NUDGE 1] "Noor (Author): look into how neural nets, SVM works and see if something can be transplanted from that"
 
+[NUDGE 2] "Noor (Author): the txt file is intentional that way"
+[NUDGE 3] "Noor (Author): to save on tokens you can make small programs and call them to do the maths/calcualtions for you"
+[NUDGE 4] "Noor (Author): do lean checks on the machine as well"
+[NUDGE 5] "Noor (Author): i dont like the readme its too bloaty cut down on the words and title should be P = NP [status] use shitty engliuh but formally where necessayr and do not add jargon keep each paragraph to a max of 100 owrds in readme use diagrams use this mcp to make diagrams \"uml-mcp\": {\"transport\": \"http\", \"url\": \"https://uml-mcp.vercel.app/mcp\"}"
+[NUDGE 6] "Noor (Author): also in the para where it says \"assume a p solution is an np solution such a bubble sort, me\" label that folder as BASE_CASE_<the algorithm chosen> also these prompts/nudges im giving record them as mentioned in the txt file"
+[NUDGE 7] "Noor (Author): try rust instead of python i think its safer because kernel exploits on that is kind of hard so its hard to cheat for helper programs but do check tho lean checks are still valid here"
+
 Deliverable:
 
 *create this in a folder called final_solution*
