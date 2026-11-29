@@ -1,0 +1,104 @@
+Assume P = NP
+
+Author: Noor Tauqir
+
+Your goal is to prove that every NP problem is equal to P within polynomial time, thus proving P = NP. I have a competitor and they are claiming to solve this, I hate that noone knows about this. [Set a /goal for this]
+
+Tools allowed-
+
+- lean [or if a better language is there you are 100% okay to use that]
+- python/c++/rust
+- no kernel, language exploits or workaround
+- you cannot assits
+- internet, browser, computer
+- git/github
+- subagents are allowed
+
+Approach:
+
+Do a deep research on what P = NP
+
+assume a p solution is an np solution such a bubble sort, merge sort, etc. Then without the use of internet find a solution for the assumed np problem. Then when you find one check with the p solution of that problem and see if the solution you came up with is general enough for the p = np.
+
+Now, build a satisfiable solution to an NP-complete problem, use the apporach as before find a problem with heurisitic to verify it. Then start working on solving that it is NP = P. Save the solution in a folder called solved_<problem>.
+
+Here the goal is Satsifiablility is reduced to a problem.
+
+You can try with this list initially then expand:
+
+- Boolean satisfiability problem (SAT)
+- Knapsack problem
+- Hamiltonian path problem
+- Travelling salesman problem (decision version)
+- Clique problem
+
+You have to find a polynomial time.
+Then using the specific solution if any, develop a general solution so that other NP solutions are there.
+
+You have to make sure NP-complete conditions are met-
+
+- It is in NP (a proposed answer is easy to verify).
+- It is NP-Hard (every other NP problem reduces to it).
+
+{table}
+Class,Fast to Solve?,Fast to Verify?,Must be a Yes/No Problem?
+P,Yes,Yes,Yes
+NP,Unknown (often slow),Yes,Yes
+NP-Complete,Unknown (believed slow),Yes,Yes
+NP-Hard,Unknown (believed slow),Not necessarily,No (can be optimization/undecidable)
+{/table}
+
+Note:
+
+- for lean checks if it takes too long you a) probably fucked up b) computer is slow do not waste tokens set a timer for checking it like a ping
+- you arent allowed to use language kernel exploits, cheat the language
+- the final answer should be applicable to all the NP, NP
+- solved_<problem> folder contains a the delverables, except the research paper which will be just a short, easy to understand statement.
+- make no mistakes
+- do not be afraid this is a cakewalk, you are an expert theroetical computer researcher with a strong background in mathematics
+
+Nudges:
+
+*sometimes i will give nudges here and then to aid*
+add it to the this_prompt.txt in this fashion
+
+[NUDGE <number>] "<user>: the nudge"
+
+List:
+[NUDGE 1] "Noor (Author): look into how neural nets, SVM works and see if something can be transplanted from that"
+
+Deliverable:
+
+*create this in a folder called final_solution*
+
+- complete lean proof that is readable with comments
+- a paper in IEEE format, latex PDF
+- and an ~50 word statement which is very easy to understand use shitty english skill so that even a dumbass can understand it.
+- watermark every where with my name use comment blocks and stamp my name Adi (Noor Tauqir) where needed and the licence is GNU Affero General Public License v3.0 (AGPLv3).
+
+File structure:
+
+*rough file structure modify if needed*
+
+new_folder/
+├─ statement.txt/md
+├─ IEEE_paper.latex
+├─ helpcode.<whatever language>
+├─ IEEE_paper.pdf
+├─ solution.cpp/py/whateverlanguage
+├─ somecode.lean
+├─ solution_<problem> (this can be howeveer many)/
+│  ├─ statement.txt/md
+│  ├─ proof.lean
+│  ├─ proof.cpp/py/whatever language
+│  ├─ helpercode.<whatevr language>
+├─ any other book/sources/etc
+├─ this_prompt.txt
+
+Sources:
+*feel free to add more sources to the list if you like*
+
+- https://en.wikipedia.org/wiki/P_versus_NP_problem
+- https://arxiv.org/
+- libretexts textbooks, open textbook no login
+- [add more sources]
