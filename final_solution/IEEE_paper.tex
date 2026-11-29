@@ -2,12 +2,13 @@
 % Licensed under the GNU Affero General Public License, version 3.
 % This paper reports a baseline. It does not claim to solve P versus NP.
 \documentclass[conference]{IEEEtran}
-\usepackage{url}
+\usepackage{xurl}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{eso-pic}
+\usepackage{balance}
 \newcommand{\AddProjectWatermark}{%
   \AddToShipoutPictureBG{%
     \AtPageCenter{%
@@ -17,7 +18,7 @@
             \fontsize{34}{40}\selectfont Adi (Noor Tauqir) -- AGPL-3.0}}}}}}
 \AtBeginDocument{\AddProjectWatermark}
 
-\title{An Auditable Exhaustive Baseline for SAT: What It Proves and What It Does Not}
+\title{SAT Search for P = NP: Methods and Proof Gap}
 \author{\IEEEauthorblockN{Adi (Noor Tauqir)}
 \IEEEauthorblockA{Independent research notes\\
 November 29, 2026}}
@@ -26,7 +27,7 @@ November 29, 2026}}
 \maketitle
 
 \begin{abstract}
-This note begins a source-backed investigation of the P versus NP question with an exact SAT baseline. A proposed Boolean assignment can be checked in time linear in the encoded formula size. The Rust implementation instead enumerates assignments, so its worst-case time is exponential in the number of variables. Lean 4 checks the finite CNF search theorem. Neither artifact proves a polynomial-time SAT algorithm or resolves P versus NP. The note states the remaining proof obligation and explains why learned guesses do not, by themselves, meet it.
+This note investigates the P versus NP question through exact SAT solvers. A proposed Boolean assignment can be checked in time linear in the formula size. The repository has an exhaustive solver and a DPLL solver with propagation and branch scoring. Both can take exponential time in the worst case. Lean 4 checks a finite CNF search theorem and the 3-SAT-to-CLIQUE choice argument. The remaining proof obligation is an exact SAT algorithm with a polynomial worst-case bound.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -36,10 +37,10 @@ P versus NP, SAT, 3-SAT, exhaustive search, formal verification
 \section{Question and scope}
 P is the class of decision problems solvable by a deterministic algorithm in polynomial time. NP is the class of decision problems whose yes instances have polynomial-size certificates that can be checked in polynomial time, equivalently the problems solvable by a nondeterministic polynomial-time machine \cite{cook2000}. The question is whether every problem in NP is also in P. The Clay Mathematics Institute continues to list P versus NP among its unsolved problems \cite{clay}.
 
-This repository does not contain a proof of either equality or separation. It records a small, checkable baseline for SAT, one of the central NP-complete problems. The goal is to keep the algorithm, its guarantees, and its limits explicit.
+This repository records work on SAT, an NP-complete problem. It does not prove either equality or separation. The goal is an exact algorithm with a polynomial worst-case bound.
 
 \section{Why SAT is a useful first problem}
-SAT asks whether a Boolean formula has an assignment that makes it true. A certificate is the assignment itself. For a CNF formula with $n$ variables, $C$ clauses, and $L$ literal occurrences, a verifier evaluates every clause and takes $O(n+C+L)$ time, linear in the formula and certificate size. Thus SAT is in NP. The Cook--Levin theorem states that every problem in NP reduces to SAT in polynomial time; SAT is therefore NP-complete \cite{cook1971,cook2000}. Consequently, a deterministic polynomial-time algorithm for SAT would imply $P=NP$.
+SAT asks whether a Boolean formula has a satisfying assignment. The assignment is a certificate, and checking it takes time linear in the formula size. SAT is NP-complete by the Cook--Levin theorem \cite{cook2000}. A deterministic polynomial-time SAT algorithm would therefore imply $P=NP$.
 
 The reduction does not make arbitrary SAT instances easy. It transfers the burden to finding an exact algorithm whose runtime is polynomial for every input, including the worst case.
 
@@ -47,47 +48,51 @@ The reduction does not make arbitrary SAT instances easy. It transfers the burde
 The \texttt{BASE\_CASE\_merge\_sort} folder contains a Rust merge sort and a Lean theorem that Lean's library merge sort returns a sorted permutation. The theorem does not verify the Rust source or prove a runtime bound. Sorting returns a list, while P and NP here classify yes-or-no questions. This is a useful base case for checking outputs, but it does not extend to SAT.
 
 \section{Implemented baseline}
-The Rust program reads DIMACS CNF, enumerates assignments, and checks each one against the clauses. If one assignment satisfies every clause, it returns that model. Otherwise, after checking all assignments, it returns UNSAT. The Rust source forbids `unsafe` code. A separate verifier checks any returned assignment.
+The Rust baseline reads DIMACS CNF and enumerates assignments until it finds a model or exhausts them. A separate verifier checks a returned model.
 
-If the input has $n$ variables, $C$ clauses, and $L$ literal occurrences, the worst-case running time is $O(N+2^n(n+C+L))$, where $N$ is the DIMACS input length. The $n$ term covers advancing the assignment bits, and $C$ covers scanning empty clauses. The working memory is $O(n+C+L)$ because the parser stores the clauses and the search stores one assignment. The exact constants depend on the Rust compiler and machine, but this search still has exponential worst-case time. A successful run on small examples says nothing about a polynomial bound on all inputs.
+With $n$ variables, the baseline can try $2^n$ assignments. Its worst-case time is exponential, so it does not meet the open obligation.
 
-The solver accepts general CNF, including 3-CNF. Restricting clauses to at most three literals gives 3-SAT, which is also NP-complete. No claim of a new 3-SAT algorithm is made.
+The solver accepts general CNF, including 3-CNF.
+
+\section{DPLL attempt}
+The second solver uses unit propagation, pure literals, and a deterministic Jeroslow--Wang branch score. Lean checks that the first two rules preserve a model and that trying both branch values preserves completeness. A full binary tree over $n$ variables has $2^{n+1}-1$ nodes, so this search can still grow exponentially.
+
+On 2,000 fixed-seed formulas with 3--12 variables, DPLL agreed with exhaustive search. It visited 9,631 nodes; exhaustive search checked 653,306 assignments. These counts measure different work and do not prove a speedup. Details are in \texttt{solved\_3sat/dpll\_results.md}.
+
+\section{DPLL correctness argument}
+For a partial assignment, a clause with no true or unassigned literal is a conflict, so no completion can satisfy it. A unit clause forces its only open literal. If a variable occurs in only one polarity among open clauses, fixing it to that polarity preserves a model. Lean checks these two facts. If clauses remain open, the solver branches on an unassigned variable. Every full model belongs to the false branch or the true branch; Lean checks this split. Induction on the number of unset variables gives completeness. A returned model is checked against every clause, giving soundness.
+
+This argument gives an exponential upper bound: at most $2^{n+1}-1$ nodes in a full branch tree over $n$ variables, with polynomial work per node. Lean proves the tree count. The bound still fails the polynomial-time requirement.
 
 \section{Finite-search theorem}
-The Lean file defines $n$-bit assignments, CNF literals and clauses, formula evaluation, and an exhaustive decision procedure. Its theorem proves that the procedure returns true exactly when some finite assignment satisfies the formula. The theorem is checked by Lean.
+The Lean file defines $n$-bit assignments, CNF literals and clauses, formula evaluation, and an exhaustive decision procedure. Its theorem proves that the procedure returns true exactly when some finite assignment satisfies the formula. A second Lean file proves the pure-literal, unit-clause, and both-branch facts used by DPLL. These theorems are checked by Lean.
 
 This formal result checks the finite search logic. It does not prove that the Rust parser and Lean model match, formalize polynomial-time reductions, or establish an asymptotic runtime. It also does not make exhaustive search polynomial. Formal verification of an exponential algorithm is not a proof that P equals NP.
 
 \section{Learned guidance and the proof gap}
-Neural networks and support vector machines can rank variables, select branches, or predict useful assignments from examples. This can be useful engineering for distributions where the learned patterns persist. A proposed satisfying assignment remains easy to verify. However, a prediction can be wrong or can miss a valid assignment. Adding exhaustive fallback restores completeness but leaves the same exponential worst case. A P=NP result would need exact behavior on every input and a proven polynomial worst-case bound; average performance or accuracy on a test set is insufficient.
+Learned phases and variable scores have been used to guide complete SAT solvers \cite{huang,neurocore}. In this repo, the SVM candidate solved 74 of 100 training-like formulas; a simple literal-count rule solved 88. On the shifted set they solved 3 and 4. Exhaustive fallback preserves completeness but keeps exponential worst-case time. These small trials give no bound for all inputs.
 
-This is the first research boundary for the nudge about neural networks and SVMs. Their guidance can be measured on instances, while the theorem needed here is a bound over all encoded instances. A data-driven heuristic alone does not establish that universal bound.
-
-Earlier work uses SVM-predicted phases in complete DPLL search and neural scores to guide complete CDCL solvers \cite{huang,neurocore}. This repo adds a small linear hinge-loss classifier trained on planted formulas. On 100 training-like holdout formulas, its phase accuracy was 90.6\%, and its full guess satisfied 74 formulas. A literal-count rule scored 95.1\% and satisfied 88. On a shifted set, the guesses satisfied 3 and 4 formulas. The count rule beat this SVM trial. The candidate is checked before exhaustive fallback; a Lean theorem checks that this preserves the answer. These small synthetic runs give no polynomial bound.
-
+\balance
 \section{Current result and next obligation}
-The current checkpoint establishes four limited facts: the Rust baseline performs exhaustive search, Lean verifies finite CNF search correctness, a separate Lean theorem checks the choice form of the 3-SAT-to-CLIQUE reduction, and a small SVM guess is checked before exhaustive fallback. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
+Lean checks finite SAT search, local DPLL rules, the 3-SAT-to-CLIQUE argument, and clique certificate conditions. Rust DPLL agrees with exhaustive search on the recorded formulas. The main obligation remains: an exact SAT algorithm with a polynomial bound for every input.
 
 \section{3-SAT to CLIQUE}
-For a formula with $m$ clauses, make one graph vertex for every literal occurrence. Join two vertices when they come from different clauses and their literals are not opposites. Ask whether the graph has a clique of size $m$. A satisfying assignment supplies one true occurrence per clause, and those vertices form a clique. A clique of size $m$ can use at most one vertex from each clause, so it must use one from every clause; the selected literals have no conflict and can be made true together. This is the standard reduction recorded by Karp \cite{karp}.
+For a formula with $m$ clauses, make one graph vertex for each literal occurrence. Connect compatible literals from different clauses, then ask for a clique of size $m$. Such a clique picks one compatible literal per clause, exactly the choices needed for a satisfying assignment. This is Karp's standard reduction \cite{karp}.
 
-The Rust helper builds this graph and rejects clauses longer than three literals. It creates at most a quadratic number of edges in the number of occurrences. The Lean theorem checks the indexed choice argument: one selected literal per clause with every pair compatible exists exactly when the formula is satisfiable. The theorem does not verify that the Rust code implements this model, and the helper does not solve CLIQUE.
+The Rust search builds this graph and looks for the target clique. Lean checks the reduction's choice argument and certificate conditions. The search can still take exponential time.
+
+\section{Matrix multiplication check}
+The November 24, 2026 OpenAI preprint claims the square matrix multiplication exponent is $9/4$, matching a known upper bound with a lower bound \cite{openaiMM}. Lean covers the exponent for division-free circuits; the paper's finite-size gate lower bound is outside its stated scope \cite{openaiLeanScope}. This is a lower-bound result, not a new SAT method. Matrix powers count walks, which may repeat vertices; they do not decide an input-sized clique. A truth-table matrix for SAT also has $2^n$ rows.
 
 \section{Conclusion}
 Checking a proposed answer for SAT is polynomial-time, while the implemented method for finding one is exponential-time in the worst case. The distinction is the substance of this project. The artifacts offer a reproducible starting point and a formal check of finite enumeration, but they do not solve the P versus NP problem.
 
-\begin{thebibliography}{4}
+\begin{thebibliography}{9}
 \bibitem{clay}
 Clay Mathematics Institute, ``P vs NP,'' official problem page and unsolved-problem archive. Accessed Nov. 29, 2026. [Online]. Available: \url{https://www.claymath.org/pvsnp/}.
 
-\bibitem{cook1971}
-S. A. Cook, ``The complexity of theorem-proving procedures,'' in \emph{Proc. 3rd Annual ACM Symposium on Theory of Computing}, 1971, pp. 151--158. [Online]. Available: \url{https://www.cs.utoronto.ca/~sacook/}.
-
 \bibitem{cook2000}
 S. A. Cook, ``The P versus NP problem,'' in \emph{The Millennium Prize Problems}. Providence, RI, USA: American Mathematical Society, 2006, pp. 87--104. [Online]. Available: \url{https://www.claymath.org/library/monographs/MPPc.pdf}.
-
-\bibitem{aaronson}
-S. Aaronson, ``P $\stackrel{?}{=}$ NP,'' survey draft, 2017. [Online]. Available: \url{https://www.scottaaronson.com/papers/pnp.pdf}.
 
 \bibitem{karp}
 R. M. Karp, ``Reducibility among combinatorial problems,'' in \emph{Complexity of Computer Computations}, 1972, pp. 85--103. [Online]. Available: \url{https://www2.seas.gwu.edu/~simhaweb/champalg/tsp/papers/KarpOriginal.pdf}.
@@ -97,6 +102,12 @@ S. Huang, Y. Li, and Y. Li, ``An SVM-Based Prediction Method for Solving SAT Pro
 
 \bibitem{neurocore}
 D. Selsam and N. Bj{\o}rner, ``Guiding High-Performance SAT Solvers with Unsat-Core Predictions,'' 2019. [Online]. Available: \url{https://arxiv.org/abs/1903.04671}.
+
+\bibitem{openaiMM}
+OpenAI, ``The matrix multiplication exponent is nine fourths,'' Nov. 24, 2026 preprint. [Online]. Available: \url{https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf}.
+
+\bibitem{openaiLeanScope}
+OpenAI Math, ``Formalization scope: Euclidean tensor geometry and its applications to complexity and combinatorics,'' section on matrix multiplication. [Online]. Available: \url{https://github.com/openai/math/blob/main/lean/docs/379.md#matrix-multiplication}.
 \end{thebibliography}
 
 \end{document}

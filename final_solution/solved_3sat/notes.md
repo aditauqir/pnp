@@ -1,5 +1,9 @@
 # Research notes
 
+## Plain-language class note
+
+The project's plain-language reminder is: NP-Complete: “I can't solve it fast, but if you show me the answer, I can verify it fast.” NP-Hard: “I can't solve it fast, and even if you show me the answer, I might not even be able to verify it fast.” Formally, NP-complete means both NP and NP-hard. NP-hard problems need not be in NP, so fast checking is not guaranteed. “Can't solve it fast” describes the open question, not the definition.
+
 ## Known structure
 
 - P consists of decision problems solvable by a deterministic algorithm in polynomial time.
@@ -18,6 +22,22 @@ The prompt also names Knapsack, Clique, Hamiltonian Path, and the decision versi
 ## What the experiment can and cannot tell us
 
 Correctly solving many small formulas only checks those inputs. The search code enumerates all `2^n` assignments, so it gives an exact answer but no polynomial worst-case runtime. Better observed runtime on selected data also would not establish a bound for all inputs.
+
+## DPLL with propagation and branch scoring
+
+The Rust solver in `dpll.rs` tries a non-learning exact method. It repeatedly applies unit clauses, sets pure literals in the remaining clauses, and chooses a branch variable using the Jeroslow-Wang score. It tries both values if the first branch fails. A returned assignment is checked by the baseline verifier. Since the solver may explore both branches recursively, this method still has exponential worst-case time.
+
+The Lean file `dpll.lean` checks that fixing a pure literal preserves satisfiability, a unit clause forces its literal's value, and trying both values for a branch variable preserves completeness. It also proves a full binary tree over `n` branch variables has `2^(n+1)-1` nodes. This is the exponential size allowed by the search tree; propagation may prune it.
+
+For the full solver, a partial assignment either has a conflict, satisfies every clause, or leaves open clauses. A conflict has no satisfying completion. The Lean-checked unit and pure rules preserve all possible satisfiability outcomes. Otherwise, both values of an unassigned variable are searched, and the Lean-checked branch split covers every model. Induction on the number of unset variables gives completeness. A full model is checked before SAT is returned. This is a logical argument for the DPLL procedure, while the Lean file currently proves its local rules rather than a refinement theorem for the Rust source.
+
+The fixed-seed comparison in `dpll_results.md` generated 2,000 random 3-CNF formulas, with 3 to 12 variables and four clauses per variable. The DPLL search visited 9,631 nodes total. Exhaustive search checked 653,306 assignments before it found a model or finished an unsatisfiable case. The two counts are different kinds of work; the result is only a small-instance comparison. All 2,000 answers matched, and returned models passed the verifier.
+
+## Matrix multiplication paper
+
+The linked OpenAI paper dated November 24, 2026 claims the square matrix multiplication exponent is exactly `9/4` over every field. Its upper bound was already known; its contribution is the matching lower bound. The project README says Lean formalizes the exponent for division-free circuits, while the paper's lower bound for the number of gates in each fixed-size circuit is not formalized. This is a lower-bound result, not a new matrix multiplication routine.
+
+There is no direct SAT speedup in this result. The 3-SAT-to-CLIQUE graph has a target clique size that grows with the formula. Matrix powers can detect fixed-length walks, but walks may repeat vertices and do not certify a clique of an input-sized target. The usual assignment-matrix encoding also has `2^n` rows, so a polynomial matrix algorithm in that expanded size remains exponential in the SAT input. A useful next step would need a smaller encoding plus a proven exact mapping; none is known here.
 
 Neural nets and SVMs are worth investigating as ways to guide branching, order variables, or identify patterns in a chosen data set. Such guidance may improve practical runtime. It does not change the proof obligations: soundness, completeness, and a polynomial worst-case bound for every encoded formula. If the learned component only proposes a model, the independent verifier handles soundness, while completeness still needs a way to find a model whenever one exists.
 
@@ -49,5 +69,7 @@ The current solver meets the first two items for its DIMACS parser and solver be
 5. S. Huang, Y. Li, and Y. Li, “An SVM-Based Prediction Method for Solving SAT Problems,” *Chinese Journal of Electronics*, 2019: <https://doi.org/10.1049/cje.2019.01.004>.
 6. D. Selsam et al., “Learning a SAT Solver from Single-Bit Supervision,” ICLR 2019: <https://arxiv.org/abs/1802.03685>.
 7. D. Selsam and N. Bjørner, “Guiding High-Performance SAT Solvers with Unsat-Core Predictions,” 2019: <https://arxiv.org/abs/1903.04671>.
+8. OpenAI, “The matrix multiplication exponent is nine fourths,” Nov. 24, 2026 preprint: <https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf>.
+9. OpenAI Math, formalization scope for “The matrix multiplication exponent is nine fourths”: <https://github.com/openai/math/blob/main/lean/docs/379.md#matrix-multiplication>.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
