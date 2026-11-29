@@ -20,5 +20,5 @@ To run the Held-Karp program, use `rustc --edition=2024 -O solution.rs -o tsp`. 
 
 No polynomial exact TSP method is proved here. This folder stays open.
 
-author: Adi (Noor Tauqir)  
+author: Adi (Noor Tauqir)<br>
 license: GNU AGPL v3.0
