@@ -76,6 +76,9 @@ List:
 [NUDGE 8] "Noor (Author): okay if svm doesnt work try other methods so that someting is found or as the p=np text file states"
 [NUDGE 9] "Noor (Author): infodump: NP-Complete: \"I can't solve it fast, but if you show me the answer, I can verify it fast.\" NP-Hard: \"I can't solve it fast, and even if you show me the answer, I might not even be able to verify it fast.\""
 [NUDGE 10] "Noor (Author): also look into the matrices and multipying it with openais new method https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf"
+[NUDGE 11] "Noor (Author): dont claim a folder is solved keep the folder open rename as open until the pnp for that problem is solved"
+[NUDGE 12] "Noor (Author): infodump: 1. Why verifying ONE clique is polynomial ($O(k^2)$)If a friend hands you a list of $k$ people (your \"key\"), you only have to check every pair inside that single group to see if they are connected:$$\binom{k}{2} = \frac{k(k-1)}{2} \approx O(k^2)$$Checking one candidate group is fast. That puts Clique in NP.2. Why finding the clique from scratch is exponential ($O(2^n)$)When nobody gives you the key, you don't know which $k$ people belong to the clique. To find it by brute force, you have to test all possible combinations of $k$ people out of $n$:$$\binom{n}{k} \approx O(n^k) \quad \text{(which blows up to } O(2^n) \text{ when } k \approx n/2\text{)}$$For a network of just $n = 100$ people looking for a clique of $k = 50$, there are 100 octillion ($\approx 10^{29}$) possible subsets to check. Even if checking each one takes nanoseconds, testing all of them takes longer than the age of the universe. for clique"
+[NUDGE 13] "Noor (Author): im seeing subagents stopped because they all claim not do be able to solve...."
 
 Deliverable:
 

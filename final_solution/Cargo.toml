@@ -10,8 +10,8 @@ path = "solution.rs"
 
 [[bin]]
 name = "clique-search"
-path = "solved_clique/solve.rs"
+path = "open_clique/solve.rs"
 
 [[bin]]
 name = "sat-dpll"
-path = "solved_3sat/dpll.rs"
+path = "open_3sat/dpll.rs"

@@ -57,7 +57,7 @@ The solver accepts general CNF, including 3-CNF.
 \section{DPLL attempt}
 The second solver uses unit propagation, pure literals, and a deterministic Jeroslow--Wang branch score. Lean checks that the first two rules preserve a model and that trying both branch values preserves completeness. A full binary tree over $n$ variables has $2^{n+1}-1$ nodes, so this search can still grow exponentially.
 
-On 2,000 fixed-seed formulas with 3--12 variables, DPLL agreed with exhaustive search. It visited 9,631 nodes; exhaustive search checked 653,306 assignments. These counts measure different work and do not prove a speedup. Details are in \texttt{solved\_3sat/dpll\_results.md}.
+On 2,000 fixed-seed formulas with 3--12 variables, DPLL agreed with exhaustive search. It visited 9,631 nodes; exhaustive search checked 653,306 assignments. These counts measure different work and do not prove a speedup. Details are in \texttt{open\_3sat/dpll\_results.md}.
 
 \section{DPLL correctness argument}
 For a partial assignment, a clause with no true or unassigned literal is a conflict, so no completion can satisfy it. A unit clause forces its only open literal. If a variable occurs in only one polarity among open clauses, fixing it to that polarity preserves a model. Lean checks these two facts. If clauses remain open, the solver branches on an unassigned variable. Every full model belongs to the false branch or the true branch; Lean checks this split. Induction on the number of unset variables gives completeness. A returned model is checked against every clause, giving soundness.
@@ -74,7 +74,7 @@ Learned phases and variable scores have been used to guide complete SAT solvers 
 
 \balance
 \section{Current result and next obligation}
-Lean checks finite SAT search, local DPLL rules, the 3-SAT-to-CLIQUE argument, and clique certificate conditions. Rust DPLL agrees with exhaustive search on the recorded formulas. The main obligation remains: an exact SAT algorithm with a polynomial bound for every input.
+Lean checks finite SAT search, local DPLL rules, the 3-SAT-to-CLIQUE argument, clique certificate conditions, and the conditional transfer from a polynomial SAT solver through a polynomial reduction. Cook--Levin supplies such reductions for NP, but the SAT solver remains the missing part. The transfer proof uses abstract cost functions rather than a Turing-machine model. Rust DPLL agrees with exhaustive search on the recorded formulas; it still has an exponential tree bound.
 
 \section{3-SAT to CLIQUE}
 For a formula with $m$ clauses, make one graph vertex for each literal occurrence. Connect compatible literals from different clauses, then ask for a clique of size $m$. Such a clique picks one compatible literal per clause, exactly the choices needed for a satisfying assignment. This is Karp's standard reduction \cite{karp}.
@@ -89,7 +89,7 @@ Checking a proposed answer for SAT is polynomial-time, while the implemented met
 
 \begin{thebibliography}{9}
 \bibitem{clay}
-Clay Mathematics Institute, ``P vs NP,'' official problem page and unsolved-problem archive. Accessed Nov. 29, 2026. [Online]. Available: \url{https://www.claymath.org/pvsnp/}.
+Clay Mathematics Institute, ``P vs NP,'' official problem page. Accessed Nov. 29, 2026. [Online]. Available: \url{https://www.claymath.org/millennium/p-vs-np/}.
 
 \bibitem{cook2000}
 S. A. Cook, ``The P versus NP problem,'' in \emph{The Millennium Prize Problems}. Providence, RI, USA: American Mathematical Society, 2006, pp. 87--104. [Online]. Available: \url{https://www.claymath.org/library/monographs/MPPc.pdf}.

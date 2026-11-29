@@ -9,6 +9,10 @@ This is a first checkpoint. It does not prove P = NP.
 - `statement.md` has the 50-word summary.
 - `this_prompt.txt` keeps the prompt and later nudges.
 - `BASE_CASE_merge_sort/` records the chosen sorting example.
-- `solved_clique/` builds a CLIQUE instance from a 3-SAT formula and checks the core choice proof in Lean.
+- `open_clique/` checks the 3-SAT reduction in Lean and audits an unverified polynomial-time CLIQUE claim.
+- `open_hamiltonian_path/` has an exact subset search and Lean checks for its certificate and recurrence.
+- `open_knapsack/` has an exact capacity table and a Lean proof of its recurrence; its time depends on the numeric capacity.
+- `open_tsp/` has exact subset search, a polynomial cycle-cover filter, and a Lean counterexample to the filter deciding TSP.
+- `complexity_transfer.lean` checks conditional cost-bound composition; the reductions and SAT solver are assumptions.
 
 Use the links in the root README to run the solver and Lean check.

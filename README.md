@@ -1,6 +1,6 @@
 # P = NP [open]
 
-P = NP is still open. This repo has useful work, but no proof. The [Clay Institute lists the problem as unsolved](https://www.claymath.org/problem/unsolved/).
+P = NP is still open. This repo has useful work, but no proof. The [Clay Institute lists it as unsolved](https://www.claymath.org/millennium/p-vs-np/).
 
 ## Goal
 
@@ -13,11 +13,16 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [Rust DPLL solver](final_solution/solved_3sat/README.md) with unit propagation and branch scoring
+- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with unit propagation and branch scoring
 - [Lean finite-search proof](final_solution/proof.lean)
-- [Lean DPLL rule checks](final_solution/solved_3sat/dpll.lean)
-- [3-SAT to CLIQUE reduction, exact search, and Lean proof](final_solution/solved_clique/README.md)
-- [SVM phase-guess results](final_solution/solved_3sat/svm_phase_results.md)
+- [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
+- [Lean conditional SAT-to-NP cost transfer](final_solution/complexity_transfer.lean)
+- [CLIQUE (open): 3-SAT reduction, exact search, and Lean proof](final_solution/open_clique/README.md)
+- [Lean counterexample to a claimed polynomial CLIQUE method](final_solution/open_clique/omegaMAX_counterexample.lean)
+- [Hamiltonian Path (open): exact subset search](final_solution/open_hamiltonian_path/README.md)
+- [Knapsack (open): exact capacity table](final_solution/open_knapsack/README.md)
+- [TSP (open): exact search and cycle-cover filter](final_solution/open_tsp/README.md)
+- [SVM phase-guess results](final_solution/open_3sat/svm_phase_results.md)
 - [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
 - [Short paper](final_solution/IEEE_paper.pdf)
 - [Short statement](final_solution/statement.md)
@@ -27,13 +32,19 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Run
 
 ```sh
-cargo run --manifest-path final_solution/Cargo.toml -- final_solution/solved_3sat/example_3sat.cnf
-cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpll -- final_solution/solved_3sat/example_3sat.cnf
-cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final_solution/solved_3sat/example_3sat.cnf
+cargo run --manifest-path final_solution/Cargo.toml -- final_solution/open_3sat/example_3sat.cnf
+cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpll -- final_solution/open_3sat/example_3sat.cnf
+cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final_solution/open_3sat/example_3sat.cnf
 lean final_solution/proof.lean
-lean final_solution/solved_3sat/dpll.lean
+lean final_solution/complexity_transfer.lean
+lean final_solution/open_3sat/dpll.lean
 lean final_solution/BASE_CASE_merge_sort/proof.lean
-lean final_solution/solved_clique/proof.lean
+lean final_solution/open_clique/proof.lean
+lean final_solution/open_clique/omegaMAX_counterexample.lean
+lean final_solution/open_hamiltonian_path/proof.lean
+lean final_solution/open_knapsack/proof.lean
+lean final_solution/open_tsp/proof.lean
+lean final_solution/open_tsp/assignment_attack.lean
 ```
 
 For `example_3sat.cnf`, `SAT` with `v -1 -2 3 0` means x1=false, x2=false, x3=true. This makes clause 1 and 3 true with x3, and clause 2 true with not-x1. The DPLL solver checks its model before printing it. `UNSAT` means its full search found no satisfying assignment.
