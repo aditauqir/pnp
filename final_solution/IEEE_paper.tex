@@ -63,8 +63,10 @@ Neural networks and support vector machines can rank variables, select branches,
 
 This is the first research boundary for the nudge about neural networks and SVMs. Their guidance can be measured on instances, while the theorem needed here is a bound over all encoded instances. A data-driven heuristic alone does not establish that universal bound.
 
+Earlier work uses SVM-predicted phases in complete DPLL search and neural scores to guide complete CDCL solvers \cite{huang,neurocore}. This repo adds a small linear hinge-loss classifier trained on planted formulas. On 100 training-like holdout formulas, its phase accuracy was 90.6\%, and its full guess satisfied 74 formulas. A literal-count rule scored 95.1\% and satisfied 88. On a shifted set, the guesses satisfied 3 and 4 formulas. The count rule beat this SVM trial. The candidate is checked before exhaustive fallback; a Lean theorem checks that this preserves the answer. These small synthetic runs give no polynomial bound.
+
 \section{Current result and next obligation}
-The current checkpoint establishes three limited facts: the Rust baseline performs exhaustive search, Lean verifies finite CNF search correctness, and a separate Lean theorem checks the choice form of the 3-SAT-to-CLIQUE reduction. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
+The current checkpoint establishes four limited facts: the Rust baseline performs exhaustive search, Lean verifies finite CNF search correctness, a separate Lean theorem checks the choice form of the 3-SAT-to-CLIQUE reduction, and a small SVM guess is checked before exhaustive fallback. The unfulfilled obligation is a deterministic exact SAT algorithm with a polynomial upper bound in the input length. If such an algorithm were proved, NP-completeness would yield the requested class equality. No such algorithm is provided here.
 
 \section{3-SAT to CLIQUE}
 For a formula with $m$ clauses, make one graph vertex for every literal occurrence. Join two vertices when they come from different clauses and their literals are not opposites. Ask whether the graph has a clique of size $m$. A satisfying assignment supplies one true occurrence per clause, and those vertices form a clique. A clique of size $m$ can use at most one vertex from each clause, so it must use one from every clause; the selected literals have no conflict and can be made true together. This is the standard reduction recorded by Karp \cite{karp}.
@@ -89,6 +91,12 @@ S. Aaronson, ``P $\stackrel{?}{=}$ NP,'' survey draft, 2017. [Online]. Available
 
 \bibitem{karp}
 R. M. Karp, ``Reducibility among combinatorial problems,'' in \emph{Complexity of Computer Computations}, 1972, pp. 85--103. [Online]. Available: \url{https://www2.seas.gwu.edu/~simhaweb/champalg/tsp/papers/KarpOriginal.pdf}.
+
+\bibitem{huang}
+S. Huang, Y. Li, and Y. Li, ``An SVM-Based Prediction Method for Solving SAT Problems,'' \emph{Chinese Journal of Electronics}, vol. 28, no. 2, pp. 246--252, 2019. [Online]. Available: \url{https://doi.org/10.1049/cje.2019.01.004}.
+
+\bibitem{neurocore}
+D. Selsam and N. Bj{\o}rner, ``Guiding High-Performance SAT Solvers with Unsat-Core Predictions,'' 2019. [Online]. Available: \url{https://arxiv.org/abs/1903.04671}.
 \end{thebibliography}
 
 \end{document}

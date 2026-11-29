@@ -1,18 +1,26 @@
-# P = NP [status]
+# P = NP [open]
 
-P = NP is still open. This repo does not contain a proof. The [Clay Institute lists the question as unsolved](https://www.claymath.org/problem/unsolved/).
+P = NP is still open. This repo has useful work, but no proof. The [Clay Institute lists the problem as unsolved](https://www.claymath.org/problem/unsolved/).
 
-We start with SAT. The program checks each possible assignment and gives an exact answer, but it can take exponential time. That does not prove P = NP.
+## Goal
 
-![SAT solver flow](final_solution/diagrams/sat-search.svg)
+Find a deterministic polynomial-time algorithm for SAT and prove it works on every input. SAT is NP-complete, so this would prove that every NP problem can be solved in polynomial time, and therefore prove P = NP. The runtime bound must hold in the worst case.
 
-## Work
+## In short
+
+P=NP asks if every problem thats quick to check is also quick to solve. I tried this on 3-SAT. A proposed assignment is quick to check. My program finds one by trying every assignment, which can take exponential time. This is a correct baseline, but it does not prove P=NP.
+
+## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
 - [Lean finite-search proof](final_solution/proof.lean)
+- [3-SAT to CLIQUE reduction and Lean proof](final_solution/solved_clique/README.md)
+- [SVM phase-guess results](final_solution/solved_3sat/svm_phase_results.md)
+- [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
 - [Short paper](final_solution/IEEE_paper.pdf)
-- [50-word statement](final_solution/statement.md)
-- [Merge sort base case](final_solution/BASE_CASE_merge_sort/README.md)
+- [Short statement](final_solution/statement.md)
+
+![SAT solver flow](final_solution/diagrams/sat-search.svg)
 
 ## Run
 
@@ -20,9 +28,8 @@ We start with SAT. The program checks each possible assignment and gives an exac
 cargo run --manifest-path final_solution/Cargo.toml -- final_solution/solved_3sat/example_3sat.cnf
 lean final_solution/proof.lean
 lean final_solution/BASE_CASE_merge_sort/proof.lean
+lean final_solution/solved_clique/proof.lean
 ```
-
-The Rust code forbids `unsafe` code. Lean checks the math separately. Neither check proves P = NP.
 
 ## License
 
