@@ -2,8 +2,8 @@
 Copyright (C) 2026 Adi (Noor Tauqir)
 Licensed under the GNU Affero General Public License, version 3.
 
-Exact 0/1 knapsack decision baseline. This is capacity-indexed dynamic
-programming, so its time and memory use depend on the numeric capacity.
+Exact 0/1 knapsack decision solver. It uses a capacity table or an exact
+baseline-plus-deviation table, chosen by a work estimate.
 */
 use std::io::{self, Read};
 
@@ -16,7 +16,85 @@ fn gcd(mut left: u64, mut right: u64) -> u64 {
     left
 }
 
-fn solve(items: &[(u64, u64)], capacity: u64, target: u64) -> Result<bool, String> {
+fn try_solve_spread(
+    items: &[(u64, u64)],
+    divisor: u64,
+    capacity: u64,
+    target: u64,
+    capacity_states_estimate: u128,
+) -> Option<bool> {
+    let mut item_count = 0usize;
+    let mut base: Option<u64> = None;
+    let mut max_weight = 0u64;
+    for &(weight, _) in items {
+        let weight = weight / divisor;
+        if weight <= capacity {
+            item_count += 1;
+            base = Some(base.map_or(weight, |old| old.min(weight)));
+            max_weight = max_weight.max(weight);
+        }
+    }
+    if item_count == 0 {
+        return Some(false);
+    }
+    let base = base?;
+    let max_delta = max_weight - base;
+    // For a chosen subset, total weight is count * base + summed deviations.
+    // Lean proves this representation preserves every subset outcome.
+    let max_delta = usize::try_from(max_delta).ok()?;
+    let deviation_span = item_count.checked_mul(max_delta)?;
+    let width = deviation_span.checked_add(1)?;
+    let rows = item_count.checked_add(1)?;
+    let cells = rows.checked_mul(width)?;
+
+    // Work bounds are O(n^3 * spread) here and O(n * capacity) for the table DP.
+    let spread_work = (item_count as u128).checked_mul(cells as u128)?;
+    let capacity_work = (items.len() as u128).checked_mul(capacity_states_estimate)?;
+    if spread_work >= capacity_work {
+        return None;
+    }
+
+    const UNREACHABLE: u128 = u128::MAX;
+    let mut best = Vec::new();
+    best.try_reserve_exact(cells).ok()?;
+    best.resize(cells, UNREACHABLE);
+    best[0] = 0;
+
+    let mut processed = 0usize;
+    for &(original_weight, item_value) in items.iter().rev() {
+        let weight = original_weight / divisor;
+        if weight > capacity {
+            continue;
+        }
+        let delta = usize::try_from(weight - base).ok()?;
+        let previous_deviation_limit = processed.checked_mul(max_delta)?;
+        for count in (0..=processed).rev() {
+            for deviation in 0..=previous_deviation_limit {
+                let previous = best[count * width + deviation];
+                if previous == UNREACHABLE {
+                    continue;
+                }
+                let next_count = count + 1;
+                let next_deviation = deviation + delta;
+                let index = next_count * width + next_deviation;
+                let value = (previous + u128::from(item_value)).min(u128::from(target));
+                if best[index] == UNREACHABLE || value > best[index] {
+                    best[index] = value;
+                }
+                let weight = (next_count as u128)
+                    .checked_mul(u128::from(base))?
+                    .checked_add(next_deviation as u128)?;
+                if value >= u128::from(target) && weight <= u128::from(capacity) {
+                    return Some(true);
+                }
+            }
+        }
+        processed += 1;
+    }
+    Some(false)
+}
+
+pub fn solve(items: &[(u64, u64)], capacity: u64, target: u64) -> Result<bool, String> {
     if target == 0 {
         return Ok(true);
     }
@@ -27,11 +105,25 @@ fn solve(items: &[(u64, u64)], capacity: u64, target: u64) -> Result<bool, Strin
         .fold(0u64, |factor, (weight, _)| gcd(factor, *weight));
     let divisor = common_factor.max(1);
     let capacity = capacity / divisor;
-    let total_weight = items.iter().try_fold(0u128, |sum, (weight, _)| {
-        sum.checked_add(u128::from(*weight / divisor))
-            .ok_or_else(|| "sum of scaled item weights overflows u128".to_string())
-    })?;
+    let total_weight = items
+        .iter()
+        .filter(|(weight, _)| *weight / divisor <= capacity)
+        .try_fold(0u128, |sum, (weight, _)| {
+            sum.checked_add(u128::from(*weight / divisor))
+                .ok_or_else(|| "sum of scaled item weights overflows u128".to_string())
+        })?;
     let limit = u128::from(capacity).min(total_weight);
+    let capacity_states_estimate = limit + 1;
+    if let Some(answer) = try_solve_spread(
+        items,
+        divisor,
+        capacity,
+        target,
+        capacity_states_estimate,
+    ) {
+        return Ok(answer);
+    }
+
     let limit = usize::try_from(limit)
         .map_err(|_| "capacity range does not fit this machine's address size".to_string())?;
     let state_count = limit

@@ -101,6 +101,40 @@ def subsetOutcome : List Item → Nat → Nat → Prop
             weight = item.weight + tailWeight ∧
             value = item.value + tailValue
 
+/-- Items above capacity cannot occur in any feasible subset. -/
+def eligibleItems (capacity : Nat) (items : List Item) : List Item :=
+  items.filter (fun item => decide (item.weight ≤ capacity))
+
+theorem subsetOutcome_filter_fits_iff (items : List Item)
+    (capacity weight value : Nat) (hweight : weight ≤ capacity) :
+    subsetOutcome items weight value ↔
+      subsetOutcome (eligibleItems capacity items) weight value := by
+  induction items generalizing weight value with
+  | nil => simp [subsetOutcome, eligibleItems]
+  | cons item rest ih =>
+      by_cases hitem : item.weight ≤ capacity
+      · simp only [eligibleItems, List.filter_cons, decide_eq_true_eq, hitem]
+        constructor
+        · intro hout
+          rcases hout with skip | ⟨tailWeight, tailValue, htail, rfl, rfl⟩
+          · exact Or.inl ((ih weight value hweight).mp skip)
+          · apply Or.inr
+            refine ⟨tailWeight, tailValue, (ih tailWeight tailValue (by omega)).mp htail, rfl, rfl⟩
+        · intro hout
+          rcases hout with skip | ⟨tailWeight, tailValue, htail, rfl, rfl⟩
+          · exact Or.inl ((ih weight value hweight).mpr skip)
+          · apply Or.inr
+            refine ⟨tailWeight, tailValue, (ih tailWeight tailValue (by omega)).mpr htail, rfl, rfl⟩
+      · simp only [eligibleItems, List.filter_cons, decide_eq_true_eq, hitem]
+        constructor
+        · intro hout
+          rcases hout with skip | ⟨tailWeight, tailValue, htail, rfl, rfl⟩
+          · exact (ih weight value hweight).mp skip
+          · have hbad : item.weight ≤ capacity := by omega
+            exact False.elim (hitem hbad)
+        · intro hout
+          exact Or.inl ((ih weight value hweight).mpr hout)
+
 theorem mul_div_eq_of_dvd {g weight : Nat} (hdiv : g ∣ weight) :
     g * (weight / g) = weight := by
   have h := Nat.div_add_mod weight g
@@ -175,6 +209,21 @@ theorem fits_iff_scaled (g weight capacity : Nat)
 def subsetFeasible (items : List Item) (capacity target : Nat) : Prop :=
   ∃ weight value, subsetOutcome items weight value ∧
     weight ≤ capacity ∧ target ≤ value
+
+theorem overweight_items_preserve_decision (items : List Item)
+    (capacity target : Nat) :
+    subsetFeasible items capacity target ↔
+      subsetFeasible (eligibleItems capacity items) capacity target := by
+  unfold subsetFeasible
+  constructor
+  · rintro ⟨weight, value, hout, hweight, htarget⟩
+    exact ⟨weight, value,
+      (subsetOutcome_filter_fits_iff items capacity weight value hweight).mp hout,
+      hweight, htarget⟩
+  · rintro ⟨weight, value, hout, hweight, htarget⟩
+    exact ⟨weight, value,
+      (subsetOutcome_filter_fits_iff items capacity weight value hweight).mpr hout,
+      hweight, htarget⟩
 
 theorem scaling_preserves_decision (g : Nat) (items : List Item)
     (hpos : 0 < g)
@@ -279,3 +328,25 @@ theorem subset_shifted_iff (base : Nat) (items : List Item)
             _ = item.weight + (tailCount * base + tailDeviation) := by
               symm
               exact shift_decompose base item.weight tailCount tailDeviation itemFit
+
+/-!
+For one fixed count/deviation cell, the greatest reachable value is enough
+for a threshold decision. This states the semantic pruning rule; it does not
+verify how the Rust table computes that greatest value.
+-/
+
+def isMaximumShiftedValue (base : Nat) (items : List Item)
+    (count deviation maximum : Nat) : Prop :=
+  shiftedStats base items count deviation maximum ∧
+    ∀ value, shiftedStats base items count deviation value → value ≤ maximum
+
+theorem keeping_maximum_preserves_threshold (base : Nat) (items : List Item)
+    (count deviation maximum target : Nat)
+    (hmax : isMaximumShiftedValue base items count deviation maximum) :
+    (∃ value, shiftedStats base items count deviation value ∧ target ≤ value) ↔
+      target ≤ maximum := by
+  constructor
+  · rintro ⟨value, hstate, htarget⟩
+    exact Nat.le_trans htarget (hmax.2 value hstate)
+  · intro htarget
+    exact ⟨maximum, hmax.1, htarget⟩

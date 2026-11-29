@@ -16,9 +16,9 @@ Let `D(i, c)` be the greatest value reachable using the first `i` items with tot
 
 `D(i, c) = D(i-1, c)` if `weight_i > c`, otherwise `max(D(i-1, c), value_i + D(i-1, c - weight_i))`.
 
-The Lean file proves the recurrence returns the greatest value achievable under a capacity and decides whether the target is reached. It also proves that dividing all item weights and the capacity by any positive common divisor preserves the yes/no answer. The Rust code applies this gcd scaling, then stores the best value for each capacity and visits capacities in descending order, so each item is used at most once. It processes items in reverse input order to match the Lean recurrence.
+Lean proves the capacity recurrence, the gcd feasibility transform, and the shifted subset identity `weight = count * base + deviation`. It also proves that removing overweight items preserves the decision and, assuming a cell contains an attained maximum, that this value preserves the threshold decision for that count/deviation. These are mathematical properties, not a verification of Rust's filtering or table updates. Rust chooses between the capacity table and a count/deviation table; the latter has no capacity-sized dimension.
 
-Let `g` be the gcd of item weights (use 1 if all weights are zero) and `C = min(floor(W/g), sum_i floor(weight_i/g))`. This implementation uses O(n(C + 1)) time and O(C + 1) memory. Gcd scaling removes a shared factor, but when `g = 1`, C can still be about W. Since W is binary encoded, that is pseudo-polynomial, not polynomial in input length.
+After scaling by gcd `g`, let `C` be the smaller of scaled capacity and the sum of eligible scaled weights. The capacity path uses O(n(C + 1)) time and O(C + 1) memory. The alternate path uses base `B = min(weight_i/g)` over eligible items and spread `Δ = max(weight_i/g) - B` over those items; it uses O(n²(nΔ + 1)) time and O(n(nΔ + 1)) memory. Items over capacity cannot appear in a feasible subset and are skipped. Both bounds depend on numeric magnitudes. The selector estimates work, tries the count/deviation table when it looks cheaper, and falls back to capacity DP if that table cannot be allocated. The worst-case bound remains nonpolynomial in binary input length because C or Δ can be large.
 
 ## Further search
 
@@ -28,8 +28,9 @@ Let `g` be the gcd of item weights (use 1 if all weights are zero) and `C = min(
 
 - Lean 4.36.0: `lean final_solution/open_knapsack/proof.lean` succeeds with no warnings.
 - Rust 1.99.1: `rustc --edition=2024 final_solution/open_knapsack/solution.rs -o /tmp/pnp-knapsack/knapsack` succeeds.
-- Five manual runs in `/tmp` returned `YES`, `NO`, `YES`, `YES`, and `YES` for: a feasible case, a capacity-blocked target, a common-factor scaled feasible case, zero capacity with zero-weight items, and target zero. No test artifacts were added to the repository.
-- These checks cover basic behavior. They do not prove the time bound or P = NP.
+- Manual checks in `/tmp` covered common-factor scaling, gcd 1, zero-weight items, target zero, and near-`u64::MAX` weights.
+- Two external Rust differential runs matched brute-force subset enumeration: one checked 4,000 seeded small and large-offset cases; the parent independently checked 20,000 seeded small cases, including `u64::MAX`-capacity cases. A case with capacity `u64::MAX`, weights `u64::MAX` and `u64::MAX - 1`, and spread 1 returned `YES`; it exercises the alternate path before capacity-table index conversion. No harness files were added to the repository.
+- Lean checks the recurrence and the pruning facts above, not the Rust implementation. Finite differential checks do not prove the implementation for all inputs, a polynomial-time bound, or P = NP.
 
 ## Source
 
