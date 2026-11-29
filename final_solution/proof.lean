@@ -50,3 +50,45 @@ theorem exhaustiveSat_correct (n : Nat) (predicate : Bits n → Bool) :
 
 /- This theorem is about finite search only. The definition branches twice
    at each level, which is why it does not give a polynomial-time bound. -/
+
+/- CNF formulas are lists of clauses; a literal gives a variable index and
+   whether that variable is used positively or negatively. -/
+inductive Literal where
+  | positive (index : Nat)
+  | negative (index : Nat)
+
+abbrev Clause := List Literal
+abbrev Cnf := List Clause
+
+def bitAt : (n : Nat) → Bits n → Nat → Bool
+  | 0, _, _ => false
+  | _ + 1, (head, _), 0 => head
+  | n + 1, (_, tail), index + 1 => bitAt n tail index
+
+def literalInRange : (n : Nat) → Literal → Prop
+  | n, .positive index => index < n
+  | n, .negative index => index < n
+
+def cnfWellFormed (n : Nat) (formula : Cnf) : Prop :=
+  ∀ clause ∈ formula, ∀ literal ∈ clause, literalInRange n literal
+
+def evaluateLiteral {n : Nat} (bits : Bits n) : Literal → Bool
+  | .positive index => bitAt n bits index
+  | .negative index => !(bitAt n bits index)
+
+def evaluateClause {n : Nat} (bits : Bits n) (clause : Clause) : Bool :=
+  clause.any (evaluateLiteral bits)
+
+def evaluateCnf {n : Nat} (bits : Bits n) (formula : Cnf) : Bool :=
+  formula.all (evaluateClause bits)
+
+def decideCnf (n : Nat) (formula : Cnf) : Bool :=
+  exhaustiveSat n (fun bits => evaluateCnf bits formula)
+
+/- In this finite model, search accepts exactly when one assignment satisfies
+   every clause. This proves correctness, not a runtime bound. -/
+theorem decideCnf_correct (n : Nat) (formula : Cnf) :
+    decideCnf n formula = true ↔
+      ∃ bits : Bits n, evaluateCnf bits formula = true := by
+  unfold decideCnf
+  exact exhaustiveSat_correct n (fun bits => evaluateCnf bits formula)
