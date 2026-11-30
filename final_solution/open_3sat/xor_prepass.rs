@@ -522,6 +522,256 @@ fn solve_affine_two_cnf(
     formula_satisfied(clauses, &assignment).then_some(Ok(assignment))
 }
 
+#[derive(Clone)]
+struct BoolFactor {
+    scope: Vec<usize>,
+    values: Vec<bool>,
+}
+
+struct EliminationRecord {
+    variable: usize,
+    scope: Vec<usize>,
+    choices: Vec<Option<bool>>,
+}
+
+#[derive(Clone, Copy)]
+enum FactorSolveError {
+    Unsupported,
+    Unsat,
+}
+
+fn factor_index(scope: &[usize], assignment: &[bool]) -> usize {
+    scope.iter().enumerate().fold(0, |index, (bit, &variable)| {
+        index | (usize::from(assignment[variable]) << bit)
+    })
+}
+
+fn make_affine_clause_factor(
+    clause: &Clause,
+    forms: &[AffineForm],
+    basis: &CoordinateBasis,
+) -> Option<BoolFactor> {
+    let mut literals = Vec::with_capacity(clause.len());
+    let mut scope = BTreeSet::new();
+    for literal in clause {
+        let form = coordinate_form(&forms[literal.variable], basis)?;
+        for (coordinate, &uses_coordinate) in form.coefficients.iter().enumerate() {
+            if uses_coordinate {
+                scope.insert(coordinate);
+            }
+        }
+        literals.push((form, literal.positive));
+    }
+    let scope: Vec<usize> = scope.into_iter().collect();
+    let table_size = 1_usize.checked_shl(u32::try_from(scope.len()).ok()?)?;
+    let mut values = Vec::with_capacity(table_size);
+    for row in 0..table_size {
+        let mut assignment = vec![false; basis.offsets.len()];
+        for (bit, &variable) in scope.iter().enumerate() {
+            assignment[variable] = row & (1 << bit) != 0;
+        }
+        values.push(literals.iter().any(|(form, positive)| {
+            let value = form
+                .coefficients
+                .iter()
+                .zip(&assignment)
+                .fold(form.constant, |value, (&uses_coordinate, &bit)| {
+                    value ^ (uses_coordinate && bit)
+                });
+            value == *positive
+        }));
+    }
+    Some(BoolFactor { scope, values })
+}
+
+/// Return a deterministic min-fill elimination order and its induced width.
+/// This is a sufficient width finder, not a treewidth approximation guarantee.
+fn min_fill_order(graph: &[BTreeSet<usize>]) -> (Vec<usize>, usize) {
+    let mut graph = graph.to_vec();
+    let mut active = vec![true; graph.len()];
+    let mut order = Vec::with_capacity(graph.len());
+    let mut width = 0;
+    for _ in 0..graph.len() {
+        let mut best: Option<(usize, usize, usize)> = None;
+        for vertex in 0..graph.len() {
+            if !active[vertex] {
+                continue;
+            }
+            let neighbors: Vec<usize> = graph[vertex]
+                .iter()
+                .copied()
+                .filter(|&neighbor| active[neighbor])
+                .collect();
+            let mut fill = 0;
+            for left in 0..neighbors.len() {
+                for right in (left + 1)..neighbors.len() {
+                    if !graph[neighbors[left]].contains(&neighbors[right]) {
+                        fill += 1;
+                    }
+                }
+            }
+            let score = (fill, neighbors.len(), vertex);
+            if best.is_none_or(|current| score < current) {
+                best = Some(score);
+            }
+        }
+        let (_, _, vertex) = best.expect("an active vertex remains");
+        let neighbors: Vec<usize> = graph[vertex]
+            .iter()
+            .copied()
+            .filter(|&neighbor| active[neighbor])
+            .collect();
+        width = width.max(neighbors.len());
+        for left in 0..neighbors.len() {
+            for right in (left + 1)..neighbors.len() {
+                graph[neighbors[left]].insert(neighbors[right]);
+                graph[neighbors[right]].insert(neighbors[left]);
+            }
+        }
+        active[vertex] = false;
+        order.push(vertex);
+    }
+    (order, width)
+}
+
+fn solve_factor_elimination(
+    factors: Vec<BoolFactor>,
+    variable_count: usize,
+    order: &[usize],
+) -> Result<Vec<bool>, FactorSolveError> {
+    let mut factors = factors;
+    let mut records = Vec::with_capacity(order.len());
+    for &variable in order {
+        let bucket: Vec<BoolFactor> = factors
+            .iter()
+            .filter(|factor| factor.scope.binary_search(&variable).is_ok())
+            .cloned()
+            .collect();
+        let scope: Vec<usize> = bucket
+            .iter()
+            .flat_map(|factor| factor.scope.iter().copied())
+            .filter(|&other| other != variable)
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let table_size = 1_usize
+            .checked_shl(
+                u32::try_from(scope.len()).map_err(|_| FactorSolveError::Unsupported)?,
+            )
+            .ok_or(FactorSolveError::Unsupported)?;
+        let mut assignment = vec![false; variable_count];
+        let mut values = Vec::with_capacity(table_size);
+        let mut choices = Vec::with_capacity(table_size);
+        for row in 0..table_size {
+            for (bit, &other) in scope.iter().enumerate() {
+                assignment[other] = row & (1 << bit) != 0;
+            }
+            let feasible = |value: bool, assignment: &mut [bool]| {
+                assignment[variable] = value;
+                bucket.iter().all(|factor| {
+                    factor.values[factor_index(&factor.scope, assignment)]
+                })
+            };
+            let choice = if feasible(false, &mut assignment) {
+                Some(false)
+            } else if feasible(true, &mut assignment) {
+                Some(true)
+            } else {
+                None
+            };
+            values.push(choice.is_some());
+            choices.push(choice);
+        }
+        factors.retain(|factor| factor.scope.binary_search(&variable).is_err());
+        factors.push(BoolFactor { scope: scope.clone(), values });
+        records.push(EliminationRecord { variable, scope, choices });
+    }
+
+    if factors.iter().any(|factor| !factor.values[0]) {
+        return Err(FactorSolveError::Unsat);
+    }
+    let mut assignment = vec![false; variable_count];
+    for record in records.iter().rev() {
+        let row = factor_index(&record.scope, &assignment);
+        assignment[record.variable] = record.choices[row].ok_or(FactorSolveError::Unsat)?;
+    }
+    Ok(assignment)
+}
+
+/// Solve residual affine clauses when deterministic min-fill finds a
+/// logarithmic-width primal graph. None means the width gate was not met.
+fn solve_affine_treewidth(
+    system: &ReducedSystem,
+    clauses: &[Clause],
+    consumed: &[bool],
+    input_measure: usize,
+) -> Option<Result<Vec<bool>, ()>> {
+    let forms = affine_forms(system);
+    let basis = choose_coordinate_basis(&forms, clauses, consumed)?;
+    let mut residual_clauses = Vec::new();
+    let mut clause_scopes = Vec::new();
+    for (clause_index, clause) in clauses.iter().enumerate() {
+        if !consumed[clause_index] {
+            let mut scope = BTreeSet::new();
+            for literal in clause {
+                let form = coordinate_form(&forms[literal.variable], &basis)?;
+                for (coordinate, &uses_coordinate) in form.coefficients.iter().enumerate() {
+                    if uses_coordinate {
+                        scope.insert(coordinate);
+                    }
+                }
+            }
+            residual_clauses.push(clause);
+            clause_scopes.push(scope.into_iter().collect::<Vec<_>>());
+        }
+    }
+
+    let dimension = basis.offsets.len();
+    let mut graph = vec![BTreeSet::new(); dimension];
+    for scope in &clause_scopes {
+        for left in 0..scope.len() {
+            for right in (left + 1)..scope.len() {
+                graph[scope[left]].insert(scope[right]);
+                graph[scope[right]].insert(scope[left]);
+            }
+        }
+    }
+    let (order, width) = min_fill_order(&graph);
+    let width_limit = usize::BITS as usize - 1 - input_measure.leading_zeros() as usize;
+    if width > width_limit {
+        return None;
+    }
+
+    let clause_factors = residual_clauses
+        .into_iter()
+        .map(|clause| make_affine_clause_factor(clause, &forms, &basis))
+        .collect::<Option<Vec<_>>>()?;
+
+    let coordinate_values = match solve_factor_elimination(clause_factors, dimension, &order) {
+        Ok(values) => values,
+        Err(FactorSolveError::Unsat) => return Some(Err(())),
+        Err(FactorSolveError::Unsupported) => return None,
+    };
+    let inverse = invert_matrix(&basis.selected_rows)?;
+    let shifted: Vec<bool> = coordinate_values
+        .iter()
+        .zip(&basis.offsets)
+        .map(|(&value, &offset)| value ^ offset)
+        .collect();
+    let free_values: Vec<bool> = inverse
+        .iter()
+        .map(|row| {
+            row.iter()
+                .zip(&shifted)
+                .fold(false, |value, (&uses_coordinate, &coordinate)| {
+                    value ^ (uses_coordinate && coordinate)
+                })
+        })
+        .collect();
+    let assignment = assignment_from_free(system, &free_values);
+    formula_satisfied(clauses, &assignment).then_some(Ok(assignment))
+}
+
 fn increment_binary(bits: &mut [bool]) -> bool {
     for bit in bits {
         if !*bit {
@@ -625,6 +875,16 @@ pub fn solve_xor_cnf_with_model(cnf: &Cnf) -> XorSolveOutcome {
         .saturating_add(1);
     let log_measure = usize::BITS as usize - 1 - input_measure.leading_zeros() as usize;
     if system.free_columns.len() > log_measure {
+        match solve_affine_treewidth(&system, &compact_clauses, &consumed, input_measure) {
+            Some(Err(())) => return XorSolveOutcome::Unsat,
+            Some(Ok(assignment)) => {
+                return XorSolveOutcome::Sat(SparseModel {
+                    active_variables,
+                    values: assignment,
+                });
+            }
+            None => {}
+        }
         return XorSolveOutcome::Unsupported;
     }
 
