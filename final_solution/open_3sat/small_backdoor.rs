@@ -4,7 +4,7 @@
  */
 #![forbid(unsafe_code)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 // This is a known restricted strong-backdoor method, not a complete SAT
 // algorithm. It handles 3-CNF formulas with a strong 2-CNF backdoor within
@@ -236,39 +236,164 @@ fn satisfies(variable_count: usize, clauses: &[Vec<i64>], assignment: &[bool]) -
         })
 }
 
+fn find_root(parent: &mut [usize], value: usize) -> usize {
+    let mut root = value;
+    while parent[root] != root {
+        root = parent[root];
+    }
+    let mut current = value;
+    while parent[current] != current {
+        let next = parent[current];
+        parent[current] = root;
+        current = next;
+    }
+    root
+}
+
+fn join(parent: &mut [usize], sizes: &mut [usize], left: usize, right: usize) {
+    let mut left_root = find_root(parent, left);
+    let mut right_root = find_root(parent, right);
+    if left_root == right_root {
+        return;
+    }
+    if sizes[left_root] < sizes[right_root] {
+        std::mem::swap(&mut left_root, &mut right_root);
+    }
+    parent[right_root] = left_root;
+    sizes[left_root] = sizes[left_root].saturating_add(sizes[right_root]);
+}
+
+fn split_components(
+    variable_count: usize,
+    clauses: &[Vec<i64>],
+) -> Vec<(Vec<usize>, Vec<Vec<i64>>)> {
+    let mut parent: Vec<usize> = (0..variable_count).collect();
+    let mut sizes = vec![1; variable_count];
+    for clause in clauses {
+        let mut variables = clause
+            .iter()
+            .map(|literal| literal.unsigned_abs() as usize - 1);
+        if let Some(first) = variables.next() {
+            for variable in variables {
+                join(&mut parent, &mut sizes, first, variable);
+            }
+        }
+    }
+
+    let mut groups: BTreeMap<usize, (BTreeSet<usize>, Vec<Vec<i64>>)> = BTreeMap::new();
+    for clause in clauses {
+        let Some(&first) = clause.first() else {
+            continue;
+        };
+        let first_variable = first.unsigned_abs() as usize - 1;
+        let root = find_root(&mut parent, first_variable);
+        let entry = groups.entry(root).or_default();
+        entry.1.push(clause.clone());
+        for &literal in clause {
+            entry.0.insert(literal.unsigned_abs() as usize - 1);
+        }
+    }
+
+    groups
+        .into_values()
+        .map(|(variables, clauses)| (variables.into_iter().collect(), clauses))
+        .collect()
+}
+
+fn localize_component(
+    variables: &[usize],
+    clauses: &[Vec<i64>],
+) -> Result<Vec<Vec<i64>>, String> {
+    let positions: BTreeMap<usize, i64> = variables
+        .iter()
+        .enumerate()
+        .map(|(index, &variable)| {
+            i64::try_from(index + 1)
+                .map(|local| (variable, local))
+                .map_err(|_| "too many variables in one component".to_string())
+        })
+        .collect::<Result<_, _>>()?;
+    clauses
+        .iter()
+        .map(|clause| {
+            clause
+                .iter()
+                .map(|&literal| {
+                    let global = usize::try_from(literal.unsigned_abs())
+                        .map_err(|_| format!("literal {literal} is too large"))?
+                        - 1;
+                    let local = *positions
+                        .get(&global)
+                        .ok_or_else(|| "component map missed a variable".to_string())?;
+                    Ok(if literal > 0 { local } else { -local })
+                })
+                .collect::<Result<Vec<_>, String>>()
+        })
+        .collect()
+}
+
 /// Decide 3-CNF formulas with a strong 2-CNF backdoor of size at most
-/// `floor(log2(L + 2))`, where `L` is active variables plus clauses plus raw
-/// literal occurrences plus one. This measure is at most linear in the input
-/// length when variables are compact. If `variable_count` is larger than the
-/// active variable set, the prepass returns `Unsupported`; the DPLL caller
-/// compacts variables before calling it. `Unsupported` also means no such
-/// backdoor was found within the cap.
+/// `floor(log2(L + 2))`, where `L` is variables plus clauses plus literal
+/// occurrences plus one. Variables must be compact in the input range; the
+/// DPLL caller compacts them before calling this function. Independent
+/// components each get their own cap. `Unsupported` means some component did
+/// not fit the cap or the input is outside the supported format.
 pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, String> {
     let size = input_measure(variable_count, clauses)
         .saturating_add(2)
         .max(1);
-    let Some(clauses) = normalize(variable_count, clauses)? else {
+    let Some(normalized) = normalize(variable_count, clauses)? else {
         return Ok(Outcome::Unsupported);
     };
-    if clauses.iter().any(Vec::is_empty) {
+    if normalized.iter().any(Vec::is_empty) {
         return Ok(Outcome::Unsat);
     }
-
-    let mut active_variables = BTreeSet::new();
+    let mut input_variables = BTreeSet::new();
     for &literal in clauses.iter().flatten() {
         let variable = usize::try_from(literal.unsigned_abs())
             .map_err(|_| format!("literal {literal} is too large"))?;
-        active_variables.insert(variable - 1);
+        input_variables.insert(variable - 1);
     }
-    if active_variables.len() != variable_count {
+    if input_variables.len() != variable_count {
         return Ok(Outcome::Unsupported);
+    }
+    if normalized.is_empty() {
+        return Ok(Outcome::Sat(vec![false; variable_count]));
+    }
+
+    let components = split_components(variable_count, &normalized);
+    if components.len() > 1 {
+        let mut combined = vec![false; variable_count];
+        let mut unsupported = false;
+        for (variables, component) in components {
+            let local_clauses = localize_component(&variables, &component)?;
+            match decide(variables.len(), &local_clauses)? {
+                Outcome::Unsupported => unsupported = true,
+                Outcome::Unsat => return Ok(Outcome::Unsat),
+                Outcome::Sat(model) => {
+                    if model.len() != variables.len() {
+                        return Err("component returned a malformed model".to_string());
+                    }
+                    for (local, &global) in variables.iter().enumerate() {
+                        combined[global] = model[local];
+                    }
+                }
+            }
+        }
+        if unsupported {
+            return Ok(Outcome::Unsupported);
+        }
+        if !satisfies(variable_count, &normalized, &combined) {
+            return Err("componentwise 2-SAT route produced an invalid model".to_string());
+        }
+        return Ok(Outcome::Sat(combined));
     }
 
     let cap = floor_log2(size);
-    let Some(core) = find_core(&clauses, cap) else {
+    let Some(core) = find_core(&normalized, cap) else {
         return Ok(Outcome::Unsupported);
     };
-    if !is_strong_core(&clauses, &core) {
+    if !is_strong_core(&normalized, &core) {
         return Ok(Outcome::Unsupported);
     }
 
@@ -280,7 +405,7 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
         for (index, &variable) in core.iter().enumerate() {
             core_values[variable] = Some((mask >> index) & 1 != 0);
         }
-        let residual = match restrict(&clauses, &core_values) {
+        let residual = match restrict(&normalized, &core_values) {
             Err(()) => return Ok(Outcome::Unsupported),
             Ok(None) => continue,
             Ok(Some(residual)) => residual,
@@ -289,7 +414,7 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
             for &variable in &core {
                 model[variable] = core_values[variable].unwrap();
             }
-            if !satisfies(variable_count, &clauses, &model) {
+            if !satisfies(variable_count, &normalized, &model) {
                 return Err("2-SAT backdoor prepass produced an invalid model".to_string());
             }
             return Ok(Outcome::Sat(model));

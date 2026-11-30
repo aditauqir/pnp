@@ -67,7 +67,18 @@ theorem capped_assignments_le_square (m : Nat) (hm : m ≠ 0) :
       assignment_count_le_four_pow (Nat.log2 m)
     _ ≤ m ^ 2 := four_pow_log2_le_square m hm
 
+theorem componentwise_calls_le_cube (m componentCount : Nat)
+    (hCount : componentCount ≤ m) :
+    componentCount * m ^ 2 ≤ m ^ 3 := by
+  calc
+    componentCount * m ^ 2 ≤ m * m ^ 2 :=
+      Nat.mul_le_mul_right (m ^ 2) hCount
+    _ = m ^ 2 * m := Nat.mul_comm _ _
+    _ = m ^ 3 := by
+      rw [← Nat.pow_succ]
+
 #print axioms searchNodes_le_four_pow
 #print axioms assignment_count_le_four_pow
 #print axioms capped_search_nodes_le_square
 #print axioms capped_assignments_le_square
+#print axioms componentwise_calls_le_cube
