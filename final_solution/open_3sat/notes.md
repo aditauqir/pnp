@@ -11,6 +11,14 @@ The project's plain-language reminder is: NP-Complete: “I can't solve it fast,
 - SAT is NP-complete: it is in NP, and every problem in NP reduces to it in polynomial time.
 - Thus `SAT in P` is equivalent to `P = NP`.
 
+## Certificate size in the input encoding
+
+Certificate size is bounded in total by a polynomial in the encoded input length `L`. Each item need not use only `O(1)` or `O(log L)` bits; one item may use polynomially many. For 3-SAT, one bit per variable that occurs is enough. At most `L` variables can occur, even if a DIMACS header declares a much larger count; unused variables default to false. A verifier can map occurrence IDs to these bits and scan the clauses in polynomial time. The current Rust helper takes a dense `variable_count`-bit vector, so that interface alone gives no verifier-time bound for very large declared counts. In 3-coloring, each color takes `O(1)` bits; in CLIQUE, each vertex ID takes `O(log n)` bits.
+
+## Fixed `k` in CLIQUE
+
+With `k` fixed, checking all `k`-vertex subsets takes `O(n^k)`, which is polynomial for that fixed `k`. When `k` is input, the same bound is not a polynomial in the full input length; at `k≈n/2`, the subset count is exponential. Checking one supplied clique still takes only `O(k^2)` pair checks. Fast verification does not provide fast search.
+
 ## Why sorting is not the same task
 
 Bubble sort and merge sort solve a sorting task. Complexity classes P and NP classify decision problems, which have yes/no answers. One can ask the decision question “is this list already sorted?” and solve it in linear time, but that does not model SAT. P is contained in NP because a polynomial-time decision can be checked in polynomial time. The hard part is whether every NP decision problem can be solved in polynomial time.
