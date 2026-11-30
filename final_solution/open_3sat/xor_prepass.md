@@ -1,26 +1,26 @@
-# XOR-only SAT prepass
+# XOR and small-nullity SAT prepass
 
-Status: open route. This is an exact polynomial fast path for formulas encoded entirely as complete parity groups. It is not a solver for general 3-SAT.
+Status: open route. This is an exact fast path for formulas with useful parity clauses or a small remaining solution space. It does not decide every 3-CNF.
 
-## Rule
+## Method
 
-A 3-clause with three distinct variables excludes exactly one assignment to those variables. Four clauses on the same three variables form an XOR equation when their four excluded assignments have the same parity. The Lean theorem `four_clauses_are_exactly_xor` checks this truth-table equivalence for both right-hand sides.
+A 3-clause on three different variables excludes one assignment. Four clauses on the same variables exclude all four assignments of one parity, which is exactly one XOR equation. Lean theorem `four_clauses_are_exactly_xor` checks this truth-table equivalence for both right-hand sides.
 
-`xor_prepass.rs` groups clauses by variable set. It accepts a group only when all four clauses for one forbidden parity occur once. If every clause belongs to such a group, it builds a binary linear system and uses Gaussian elimination. It returns `Some(true)` or `Some(false)` only for this recognized class. It returns `None` for other formulas, so a complete SAT solver must continue with another exact method.
+The Rust code extracts every complete parity group it finds, then row-reduces those equations over GF(2). A conflict proves the CNF unsatisfiable. If the equations are consistent and cover every clause, the CNF is satisfiable. Otherwise, let `d` be the number of free variables left by elimination. When `d <= floor(log2 S)`, where `S = clauses + literals + active variables + 1`, it checks all `2^d` assignments against the full original formula. It returns `Some(answer)` only when that exact check settles the result. For larger `d`, it returns `None`, meaning a complete solver must keep working.
 
-The row system has `q` equations and `v` active variables, with `v ≤ 3q`. The simple elimination uses `O(q v²)` bit entries and `O(q v²)` Boolean operations, plus polynomial-time clause grouping. Unused declared variables are removed before building the matrix. This is a bound for the abstract procedure; the current Rust API does not include or formally bound parsing arbitrary-length DIMACS identifiers.
+The matrix has `q` equations and `v` active variables, with `v` no larger than the number of literal occurrences. Elimination uses `O(q v^2)` Boolean operations. The small-nullity path checks at most `S` assignments, each against the input formula, so both paths take polynomially many operations in the explicit formula size. Unused declared variables are compacted away. The current Rust API does not parse or formally bound arbitrary-length DIMACS variable identifiers.
 
-## Check
+## Checks
 
-The Rust probe is outside the repository at `/Users/aditauqir/Code/pnp_xor_probe/probe.rs`; it imports this source file. Run it with:
+The external Rust probe is `/Users/aditauqir/Code/pnp_xor_probe/probe.rs`; it imports `xor_prepass.rs`. Run it with:
 
 ```sh
 rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp_xor_probe/probe.rs -o /tmp/pnp_xor_probe
 /tmp/pnp_xor_probe
 ```
 
-It checked odd-charge and zero-charge parity formulas on 3-regular Möbius ladders with up to 192 vertices, 288 variables, and 768 clauses. The odd total charge is inconsistent because every edge variable occurs twice; zero charge has the all-false assignment. It also checked all 256 subsets of the eight signed clauses on three variables against brute force: every SAT answer returned by the prepass matched, and the ordinary single-clause case returned `None`. A huge declared variable count with only 12 active variables also returned the correct answer without allocating by the declared count.
+It checked parity formulas on 3-regular Möbius ladders up to 192 vertices, 288 variables, and 768 clauses. Odd total charge is inconsistent because each edge variable occurs twice; zero charge has the all-false model. It also compared every one of the 256 formulas over three variables and eight signed 3-clauses with brute force, checked parity formulas with extra tautological and contradictory clauses, and confirmed that a 20-variable residual case returns `None`. A huge declared variable count with only 12 active variables did not enlarge the matrix.
 
-The Lean theorem proves the four-clause encoding only. The Rust checks do not prove the general Gaussian-elimination implementation, and this route leaves arbitrary non-XOR clauses unresolved.
+The Lean theorem proves the local four-clause encoding. The finite Rust checks do not prove the implementation for every formula. General formulas with many free variables and no useful parity groups still need another exact method.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
