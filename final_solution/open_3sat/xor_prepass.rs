@@ -220,6 +220,308 @@ fn formula_satisfied(clauses: &[Clause], assignment: &[bool]) -> bool {
     })
 }
 
+#[derive(Clone)]
+struct AffineForm {
+    coefficients: Vec<bool>,
+    constant: bool,
+}
+
+fn affine_forms(system: &ReducedSystem) -> Vec<AffineForm> {
+    let dimension = system.free_columns.len();
+    let mut forms = vec![
+        AffineForm {
+            coefficients: vec![false; dimension],
+            constant: false,
+        };
+        system.variable_count
+    ];
+    for (index, &column) in system.free_columns.iter().enumerate() {
+        forms[column].coefficients[index] = true;
+    }
+    for (row_index, &column) in system.pivot_columns.iter().enumerate() {
+        let row = &system.rows[row_index];
+        forms[column].constant = row[system.variable_count] != 0;
+        for (index, &free_column) in system.free_columns.iter().enumerate() {
+            forms[column].coefficients[index] = row[free_column] != 0;
+        }
+    }
+    forms
+}
+
+struct CoordinateBasis {
+    pivots: Vec<Option<(Vec<bool>, Vec<bool>)>>,
+    selected_rows: Vec<Vec<bool>>,
+    offsets: Vec<bool>,
+}
+
+impl CoordinateBasis {
+    fn new(dimension: usize) -> Self {
+        Self {
+            pivots: vec![None; dimension],
+            selected_rows: Vec::new(),
+            offsets: Vec::new(),
+        }
+    }
+
+    fn reduce(&self, row: &[bool]) -> (Vec<bool>, Vec<bool>) {
+        let mut remainder = row.to_vec();
+        let mut coordinates = vec![false; self.pivots.len()];
+        for pivot in 0..self.pivots.len() {
+            if !remainder[pivot] {
+                continue;
+            }
+            if let Some((basis_row, basis_coordinates)) = &self.pivots[pivot] {
+                for index in 0..remainder.len() {
+                    remainder[index] ^= basis_row[index];
+                    coordinates[index] ^= basis_coordinates[index];
+                }
+            }
+        }
+        (remainder, coordinates)
+    }
+
+    fn insert(&mut self, row: &[bool], offset: bool) -> Option<usize> {
+        let (remainder, mut coordinates) = self.reduce(row);
+        let pivot = remainder.iter().position(|&bit| bit)?;
+        let index = self.selected_rows.len();
+        coordinates[index] ^= true;
+        self.pivots[pivot] = Some((remainder, coordinates));
+        self.selected_rows.push(row.to_vec());
+        self.offsets.push(offset);
+        Some(index)
+    }
+
+    fn express(&self, row: &[bool]) -> Option<Vec<bool>> {
+        let (remainder, coordinates) = self.reduce(row);
+        remainder.iter().all(|&bit| !bit).then_some(coordinates)
+    }
+
+    fn full(&self) -> bool {
+        self.selected_rows.len() == self.pivots.len()
+    }
+}
+
+fn choose_coordinate_basis(
+    forms: &[AffineForm],
+    clauses: &[Clause],
+    consumed: &[bool],
+) -> Option<CoordinateBasis> {
+    let dimension = forms.first()?.coefficients.len();
+    let mut basis = CoordinateBasis::new(dimension);
+    for (clause_index, clause) in clauses.iter().enumerate() {
+        if consumed[clause_index] {
+            continue;
+        }
+        for literal in clause {
+            let form = &forms[literal.variable];
+            basis.insert(&form.coefficients, form.constant);
+        }
+        if basis.full() {
+            break;
+        }
+    }
+    for free_index in 0..dimension {
+        if basis.full() {
+            break;
+        }
+        let mut unit = vec![false; dimension];
+        unit[free_index] = true;
+        basis.insert(&unit, false);
+    }
+    basis.full().then_some(basis)
+}
+
+fn coordinate_form(form: &AffineForm, basis: &CoordinateBasis) -> Option<AffineForm> {
+    let coefficients = basis.express(&form.coefficients)?;
+    let constant = coefficients
+        .iter()
+        .zip(&basis.offsets)
+        .fold(form.constant, |value, (&uses_coordinate, &offset)| {
+            value ^ (uses_coordinate && offset)
+        });
+    Some(AffineForm {
+        coefficients,
+        constant,
+    })
+}
+
+fn invert_matrix(rows: &[Vec<bool>]) -> Option<Vec<Vec<bool>>> {
+    let dimension = rows.len();
+    let mut augmented = Vec::with_capacity(dimension);
+    for (row_index, row) in rows.iter().enumerate() {
+        if row.len() != dimension {
+            return None;
+        }
+        let mut augmented_row = row.clone();
+        augmented_row.extend((0..dimension).map(|column| row_index == column));
+        augmented.push(augmented_row);
+    }
+    for column in 0..dimension {
+        let pivot = (column..dimension).find(|&row| augmented[row][column])?;
+        augmented.swap(column, pivot);
+        for row in 0..dimension {
+            if row != column && augmented[row][column] {
+                for entry in column..(2 * dimension) {
+                    augmented[row][entry] ^= augmented[column][entry];
+                }
+            }
+        }
+    }
+    Some(
+        augmented
+            .into_iter()
+            .map(|row| row[dimension..].to_vec())
+            .collect(),
+    )
+}
+
+fn strongly_connected_components(graph: &[Vec<usize>], reverse: &[Vec<usize>]) -> Vec<usize> {
+    let mut seen = vec![false; graph.len()];
+    let mut order = Vec::with_capacity(graph.len());
+    for start in 0..graph.len() {
+        if seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut stack = vec![(start, 0_usize)];
+        while let Some((vertex, next_index)) = stack.last_mut() {
+            if *next_index < graph[*vertex].len() {
+                let next = graph[*vertex][*next_index];
+                *next_index += 1;
+                if !seen[next] {
+                    seen[next] = true;
+                    stack.push((next, 0));
+                }
+            } else {
+                let (finished, _) = stack.pop().expect("the DFS stack is nonempty");
+                order.push(finished);
+            }
+        }
+    }
+
+    seen.fill(false);
+    let mut components = vec![0; graph.len()];
+    let mut component = 0;
+    for &start in order.iter().rev() {
+        if seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut stack = vec![start];
+        while let Some(vertex) = stack.pop() {
+            components[vertex] = component;
+            for &next in &reverse[vertex] {
+                if !seen[next] {
+                    seen[next] = true;
+                    stack.push(next);
+                }
+            }
+        }
+        component += 1;
+    }
+    components
+}
+
+fn solve_two_cnf(clauses: &[Clause], variable_count: usize) -> Option<Option<Vec<bool>>> {
+    let mut graph = vec![Vec::new(); variable_count.saturating_mul(2)];
+    let mut reverse = vec![Vec::new(); variable_count.saturating_mul(2)];
+    for clause in clauses {
+        if clause.is_empty() {
+            return Some(None);
+        }
+        let node = |literal: Literal| 2 * literal.variable + usize::from(!literal.positive);
+        let first = node(clause[0]);
+        let second = node(*clause.get(1).unwrap_or(&clause[0]));
+        for (from, to) in [(first ^ 1, second), (second ^ 1, first)] {
+            graph[from].push(to);
+            reverse[to].push(from);
+        }
+    }
+    let components = strongly_connected_components(&graph, &reverse);
+    if (0..variable_count).any(|variable| components[2 * variable] == components[2 * variable + 1])
+    {
+        return Some(None);
+    }
+    let assignment = (0..variable_count)
+        .map(|variable| components[2 * variable] > components[2 * variable + 1])
+        .collect();
+    Some(Some(assignment))
+}
+
+fn solve_affine_two_cnf(
+    system: &ReducedSystem,
+    clauses: &[Clause],
+    consumed: &[bool],
+) -> Option<Result<Vec<bool>, ()>> {
+    if system.pivot_columns.is_empty()
+        && clauses
+            .iter()
+            .zip(consumed)
+            .any(|(clause, &is_consumed)| !is_consumed && clause.len() > 2)
+    {
+        return None;
+    }
+    let forms = affine_forms(system);
+    let basis = choose_coordinate_basis(&forms, clauses, consumed)?;
+    let mut transformed = Vec::new();
+    for (clause_index, clause) in clauses.iter().enumerate() {
+        if consumed[clause_index] {
+            continue;
+        }
+        let mut output_clause = Vec::new();
+        let mut already_true = false;
+        let mut unsupported = false;
+        for literal in clause {
+            let form = coordinate_form(&forms[literal.variable], &basis)?;
+            let support = form.coefficients.iter().filter(|&&bit| bit).count();
+            if support == 0 {
+                if form.constant == literal.positive {
+                    already_true = true;
+                    break;
+                }
+            } else if support == 1 {
+                let variable = form.coefficients.iter().position(|&bit| bit)?;
+                output_clause.push(Literal {
+                    variable,
+                    positive: literal.positive ^ form.constant,
+                });
+            } else {
+                unsupported = true;
+            }
+        }
+        if already_true {
+            continue;
+        }
+        if unsupported || clause.len() > 2 {
+            return None;
+        }
+        transformed.push(output_clause);
+    }
+
+    let coordinate_values = match solve_two_cnf(&transformed, basis.offsets.len())? {
+        None => return Some(Err(())),
+        Some(values) => values,
+    };
+    let inverse = invert_matrix(&basis.selected_rows)?;
+    let shifted: Vec<bool> = coordinate_values
+        .iter()
+        .zip(&basis.offsets)
+        .map(|(&value, &offset)| value ^ offset)
+        .collect();
+    let free_values: Vec<bool> = inverse
+        .iter()
+        .map(|row| {
+            row.iter()
+                .zip(&shifted)
+                .fold(false, |value, (&uses_coordinate, &coordinate)| {
+                    value ^ (uses_coordinate && coordinate)
+                })
+        })
+        .collect();
+    let assignment = assignment_from_free(system, &free_values);
+    formula_satisfied(clauses, &assignment).then_some(Ok(assignment))
+}
+
 fn increment_binary(bits: &mut [bool]) -> bool {
     for bit in bits {
         if !*bit {
@@ -301,6 +603,17 @@ pub fn solve_xor_cnf_with_model(cnf: &Cnf) -> XorSolveOutcome {
             });
         }
         return XorSolveOutcome::Unsupported;
+    }
+
+    match solve_affine_two_cnf(&system, &compact_clauses, &consumed) {
+        Some(Err(())) => return XorSolveOutcome::Unsat,
+        Some(Ok(assignment)) => {
+            return XorSolveOutcome::Sat(SparseModel {
+                active_variables,
+                values: assignment,
+            });
+        }
+        None => {}
     }
 
     let literal_count: usize = cnf.clauses.iter().map(Vec::len).sum();
