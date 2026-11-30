@@ -40,6 +40,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `count_quotient_complexity.md` gives a conservative polynomial work bound for that prepass. Inputs it cannot handle return to DPLL, which still has exponential worst-case time.
 
+`symmetry_refinement_filter.md` explains the safe color filter now used before the exact variable-swap checks.
+
 `symmetry_padding_attack.md` proves that a fresh forced tag can preserve SAT while redundant clauses make the current quotient reject a high-width formula; the full solver's affine prepass still solves the example with zero search nodes.
 
 `residual_symmetry.lean` proves that simplifying a formula under a partial assignment keeps exactly the same satisfying extensions. It proves this reduction step, not the Rust prepass or a general SAT runtime bound.

@@ -165,6 +165,77 @@ impl UnionFind {
     }
 }
 
+fn canonical_colors(signatures: &[Vec<usize>]) -> Vec<usize> {
+    let mut distinct: Vec<Vec<usize>> = signatures.to_vec();
+    distinct.sort_unstable();
+    distinct.dedup();
+    let ids: BTreeMap<Vec<usize>, usize> = distinct
+        .into_iter()
+        .enumerate()
+        .map(|(id, signature)| (signature, id))
+        .collect();
+    signatures.iter().map(|signature| ids[signature]).collect()
+}
+
+// Refine the signed variable-clause incidence graph. Any variable swap that
+// preserves the formula must keep the same final color, so other pairs can be
+// skipped before the exact transposition check.
+fn incidence_refinement_colors(active: &[usize], formula: &Formula) -> Vec<usize> {
+    let variable_positions: BTreeMap<usize, usize> = active
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(position, variable)| (variable, position))
+        .collect();
+    let node_count = active.len().saturating_add(formula.len());
+    let mut neighbors = vec![Vec::<(usize, usize)>::new(); node_count];
+    for (clause_position, clause) in formula.iter().enumerate() {
+        let clause_node = active.len() + clause_position;
+        for literal in clause {
+            let variable_node = variable_positions[&literal.variable];
+            let sign = usize::from(literal.positive);
+            neighbors[variable_node].push((sign, clause_node));
+            neighbors[clause_node].push((sign, variable_node));
+        }
+    }
+
+    let mut initial = Vec::with_capacity(node_count);
+    initial.extend((0..active.len()).map(|_| vec![0, 0]));
+    initial.extend(formula.iter().map(|clause| vec![1, clause.len()]));
+    let mut colors = canonical_colors(&initial);
+    let mut color_count = colors.iter().copied().max().map_or(0, |color| color + 1);
+
+    for _ in 0..node_count {
+        let signatures: Vec<Vec<usize>> = neighbors
+            .iter()
+            .enumerate()
+            .map(|(node, adjacent)| {
+                let mut adjacent_colors: Vec<(usize, usize)> = adjacent
+                    .iter()
+                    .map(|&(sign, neighbor)| (sign, colors[neighbor]))
+                    .collect();
+                adjacent_colors.sort_unstable();
+                let mut signature = Vec::with_capacity(2 + 2 * adjacent_colors.len());
+                signature.push(colors[node]);
+                signature.push(adjacent_colors.len());
+                for (sign, neighbor_color) in adjacent_colors {
+                    signature.push(sign);
+                    signature.push(neighbor_color);
+                }
+                signature
+            })
+            .collect();
+        let refined = canonical_colors(&signatures);
+        let refined_count = refined.iter().copied().max().map_or(0, |color| color + 1);
+        if refined_count == color_count {
+            return refined;
+        }
+        colors = refined;
+        color_count = refined_count;
+    }
+    colors
+}
+
 fn find_classes(formula: &Formula) -> (Vec<usize>, Vec<Vec<usize>>) {
     let active: Vec<usize> = formula
         .iter()
@@ -182,9 +253,17 @@ fn find_classes(formula: &Formula) -> (Vec<usize>, Vec<Vec<usize>>) {
                 .push(clause);
         }
     }
+    let colors = incidence_refinement_colors(&active, formula);
     for left in 0..active.len() {
         for right in (left + 1)..active.len() {
-            if swap_preserves_formula(formula, &clauses_by_variable, active[left], active[right]) {
+            if colors[left] == colors[right]
+                && swap_preserves_formula(
+                    formula,
+                    &clauses_by_variable,
+                    active[left],
+                    active[right],
+                )
+            {
                 sets.join(left, right);
             }
         }
