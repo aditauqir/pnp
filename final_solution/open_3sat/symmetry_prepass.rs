@@ -200,53 +200,116 @@ fn find_classes(formula: &Formula) -> (Vec<usize>, Vec<Vec<usize>>) {
     (active, classes)
 }
 
-fn find_class_complements(
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ClassFlip {
+    None,
+    Global,
+    Even,
+    Full,
+}
+
+fn find_class_flips(
     formula: &Formula,
     active: &[usize],
     classes: &[Vec<usize>],
-) -> Vec<bool> {
+) -> Vec<ClassFlip> {
     classes
         .iter()
         .map(|class| {
             let variables: BTreeSet<usize> =
                 class.iter().map(|&position| active[position]).collect();
-            class_complement_preserves_formula(formula, &variables)
+            let global = class_complement_preserves_formula(formula, &variables);
+            let single = class.first().is_some_and(|&position| {
+                class_complement_preserves_formula(
+                    formula,
+                    &BTreeSet::from([active[position]]),
+                )
+            });
+            let pair = class.len() >= 2
+                && class_complement_preserves_formula(
+                    formula,
+                    &BTreeSet::from([active[class[0]], active[class[1]]]),
+                );
+
+            if single || (pair && global && class.len() % 2 == 1) {
+                ClassFlip::Full
+            } else if pair {
+                ClassFlip::Even
+            } else if global {
+                ClassFlip::Global
+            } else {
+                ClassFlip::None
+            }
         })
         .collect()
 }
 
-fn class_count_domains(classes: &[Vec<usize>], complements: &[bool]) -> Vec<usize> {
+fn class_count_domains(classes: &[Vec<usize>], flips: &[ClassFlip]) -> Vec<usize> {
     classes
         .iter()
-        .zip(complements)
-        .map(|(class, &has_complement)| {
-            if has_complement {
-                class.len() / 2 + 1
-            } else {
-                class.len() + 1
-            }
+        .zip(flips)
+        .map(|(class, &flip)| match flip {
+            ClassFlip::None => class.len() + 1,
+            ClassFlip::Global => class.len() / 2 + 1,
+            ClassFlip::Even if class.len() >= 2 => 2,
+            ClassFlip::Even => class.len() + 1,
+            ClassFlip::Full => 1,
         })
         .collect()
 }
 
-fn canonical_clause_shape(mut shape: Vec<(usize, bool)>, complements: &[bool]) -> Vec<(usize, bool)> {
+fn canonical_clause_shape(
+    mut shape: Vec<(usize, bool)>,
+    flips: &[ClassFlip],
+    classes: &[Vec<usize>],
+) -> Vec<(usize, bool)> {
     shape.sort_unstable();
-    let classes: BTreeSet<usize> = shape.iter().map(|(class, _)| *class).collect();
-    for class in classes {
-        if !complements[class] {
-            continue;
-        }
-        let mut flipped = shape.clone();
-        for (shape_class, positive) in &mut flipped {
-            if *shape_class == class {
-                *positive = !*positive;
+    let class_indices: BTreeSet<usize> = shape.iter().map(|(class, _)| *class).collect();
+    for class in class_indices {
+        match flips[class] {
+            ClassFlip::None => {}
+            ClassFlip::Global => {
+                let mut flipped = shape.clone();
+                for (shape_class, positive) in &mut flipped {
+                    if *shape_class == class {
+                        *positive = !*positive;
+                    }
+                }
+                flipped.sort_unstable();
+                if flipped < shape {
+                    shape = flipped;
+                }
+            }
+            ClassFlip::Even => {
+                let occurrences = shape.iter().filter(|(shape_class, _)| *shape_class == class).count();
+                let class_size = classes[class].len();
+                let negative_count = if occurrences == class_size {
+                    shape
+                        .iter()
+                        .filter(|(shape_class, positive)| *shape_class == class && !*positive)
+                        .count()
+                        % 2
+                } else {
+                    0
+                };
+                let mut needs_negative = negative_count == 1;
+                for (shape_class, positive) in &mut shape {
+                    if *shape_class == class {
+                        *positive = !needs_negative;
+                        needs_negative = false;
+                    }
+                }
+            }
+            ClassFlip::Full => {
+                for (shape_class, positive) in &mut shape {
+                    if *shape_class == class {
+                        *positive = true;
+                    }
+                }
             }
         }
-        flipped.sort_unstable();
-        if flipped < shape {
-            shape = flipped;
-        }
     }
+    shape.sort_unstable();
     shape
 }
 
@@ -285,12 +348,12 @@ fn advance_counts(counts: &mut [usize], scope: &[usize], domains: &[usize]) -> b
     false
 }
 
-/// Build one exact count factor for each variable-permutation orbit of clauses.
+/// Build one exact count factor for each class-local signed-symmetry orbit of clauses.
 fn build_count_factors(
     formula: &Formula,
     active: &[usize],
     classes: &[Vec<usize>],
-    complements: &[bool],
+    flips: &[ClassFlip],
     cap: usize,
 ) -> Option<Vec<CountFactor>> {
     let positions: BTreeMap<usize, usize> = active
@@ -316,11 +379,11 @@ fn build_count_factors(
                 )
             })
             .collect();
-        let shape = canonical_clause_shape(shape, complements);
+        let shape = canonical_clause_shape(shape, flips, classes);
         clause_orbits.entry(shape).or_default().push(clause);
     }
 
-    let domains = class_count_domains(classes, complements);
+    let domains = class_count_domains(classes, flips);
     let mut factors = Vec::with_capacity(clause_orbits.len());
     for (shape, orbit_clauses) in clause_orbits {
         let mut scope: Vec<usize> = shape.iter().map(|(class, _)| *class).collect();
@@ -486,12 +549,12 @@ fn quotient_decide(
     formula: &Formula,
     active: &[usize],
     classes: &[Vec<usize>],
-    complements: &[bool],
+    flips: &[ClassFlip],
     input_measure: usize,
 ) -> Option<Outcome> {
     let cap = input_measure.checked_pow(4)?;
-    let factors = build_count_factors(formula, active, classes, complements, cap)?;
-    let domains = class_count_domains(classes, complements);
+    let factors = build_count_factors(formula, active, classes, flips, cap)?;
+    let domains = class_count_domains(classes, flips);
     let mut fixed = vec![None; classes.len()];
     match run_count_elimination(&factors, &domains, &fixed, cap)? {
         false => {
@@ -548,13 +611,13 @@ fn satisfies(formula: &[Vec<(usize, bool)>], assignment: &[bool]) -> bool {
     })
 }
 
-/// Decide CNF by exact orbits under independently permutable variable classes.
+/// Decide CNF by exact orbits under verified class-local signed symmetries.
 /// Falls back to count-factor elimination when direct orbit enumeration is too large.
 pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, String> {
     let formula = normalize_formula(variable_count, clauses)?;
     let (active, classes) = find_classes(&formula);
-    let complements = find_class_complements(&formula, &active, &classes);
-    let domains = class_count_domains(&classes, &complements);
+    let flips = find_class_flips(&formula, &active, &classes);
+    let domains = class_count_domains(&classes, &flips);
     let class_sizes: Vec<usize> = classes.iter().map(Vec::len).collect();
     let Some(cap) = representative_cap(&formula) else {
         return Ok(Outcome::Unsupported {
@@ -585,7 +648,7 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
             .saturating_add(active.len())
             .saturating_add(1);
         if let Some(outcome) =
-            quotient_decide(&formula, &active, &classes, &complements, input_measure)
+            quotient_decide(&formula, &active, &classes, &flips, input_measure)
         {
             return Ok(outcome);
         }
