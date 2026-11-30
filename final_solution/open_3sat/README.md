@@ -28,6 +28,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `vv_hash_factor_probe.rs` measures raw min-fill widths for dense and weight-three parity rows; `../agent_reports/vv_hash_width_sweep.md` gives the results and limits.
 
+`vv_nullspace_scale_probe.rs` scales the unique-hash generator through 44 pairs; `../agent_reports/vv_nullspace_scale.md` records its exponential nullity and where the current prepass hands off to DPLL.
+
 `small_backdoor.md` records a componentwise capped route through formulas that become 2-SAT after a small variable set is assigned.
 
 `renamable_horn.md` records a componentwise route for formulas that become Horn after variable sign flips. Other formulas still fall through to DPLL.

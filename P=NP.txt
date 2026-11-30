@@ -66,6 +66,7 @@ add it to the this_prompt.txt in this fashion
 
 List:
 [NUDGE 1] "Noor (Author): look into how neural nets, SVM works and see if something can be transplanted from that"
+[NUDGE 2] "Noor (Author): A perfect isolating hash still leaves f≈n−log₂|S|; polynomial prepass work needs f=O(log n). Use a nullspace generator to measure larger unique-hash cases, then move on if this gives no general algorithm."
 
 Deliverable:
 
