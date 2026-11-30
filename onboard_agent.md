@@ -4,9 +4,9 @@ Read [`P=NP.txt`](P=NP.txt) first. It is the project brief and sets the goal, ru
 
 ## Your assignment
 
-Work on the route assigned to you. Before starting, read the relevant files in `final_solution/open_3sat/` and check the current Git changes and agent assignments. Send the coordinator a short message with your route and the files you plan to own. Check for duplicate work before exploring a route already assigned to another agent.
+Work on the route assigned to you. Before starting, read the relevant files in `final_solution/open_3sat/`, the [agent report index](final_solution/agent_reports/README.md), and check the current Git changes and agent assignments. Send the coordinator a short message with your route and the files you plan to own. Check for duplicate work before exploring a route already assigned to another agent.
 
-Use Rust for helper programs when useful, and Lean to check mathematical claims. Put throwaway programs and test data outside the repository, such as in `/tmp` or `/Users/aditauqir/Code/pnp-check`. Use internet sources directly when needed; do not start a local literature agent or model.
+Use Rust for helper programs when useful, and Lean to check mathematical claims. Keep every probe, test file, and temporary executable inside this repository under `probes/` or beside the problem file; remove generated executables when done. Use internet sources directly when needed; do not start a local literature agent or model.
 
 ## Work safely together
 
@@ -22,4 +22,4 @@ To solve the chosen NP-complete problem, give one correct algorithm for every va
 
 ## Prompt for a problem-solving agent
 
-> Read `P=NP.txt` and this onboarding file. Work on the assigned route toward a polynomial-time algorithm for unrestricted 3-SAT, or the specific NP-complete problem assigned to you. Inspect existing notes first, coordinate ownership with the other agents, and do not disturb their files or processes. Use Rust helpers outside the repository and Lean checks where they help. Share concise progress through the coordinator's agent-message channel, and save your durable findings in your own `final_solution/agent_reports/<agent-id>.md` file. State evidence, limitations, and the next step. Do not claim P=NP, or mark a folder solved, unless the full unrestricted algorithm and polynomial worst-case proof are complete.
+> Read `P=NP.txt` and this onboarding file. Work on the assigned route toward a polynomial-time algorithm for unrestricted 3-SAT, or the specific NP-complete problem assigned to you. Inspect existing notes first, coordinate ownership with the other agents, and do not disturb their files or processes. Keep Rust probes in this repository and use Lean checks where they help. Share concise progress through the coordinator's agent-message channel, and save your durable findings in your own `final_solution/agent_reports/<agent-id>.md` file. State evidence, limitations, and the next step. Do not claim P=NP, or mark a folder solved, unless the full unrestricted algorithm and polynomial worst-case proof are complete.

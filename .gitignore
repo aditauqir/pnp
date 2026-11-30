@@ -1,4 +1,6 @@
 .DS_Store
 __pycache__/
 *.py[cod]
+/probes/pnp-check/
+/final_solution/target/
 

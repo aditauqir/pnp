@@ -91,6 +91,11 @@ List:
 [NUDGE 23] "Noor (Author): hmm resume the goal but focus on cracking on np complete proem right now and no literature agent running delete that local model off the device and use the internet on the own, look in rsa keys and crypography and see if osmething can be inferrred from there"
 [NUDGE 24] "Noor (Author): read the P=NP.txt file and start working on it this licence is gnu.org/licenses/agpl-3.0.txt and add it tot he githb repo make ocmmits worth 200/300 lines only with shitty engliush documentation but formal so its is easy to understand repo https://github.com/aditauqir/pnp.git"
 [NUDGE 25] "Noor (Author): okay what you do is have thtt rsa, and look into the recent riemman hyptohsis solution, and pick any one np hard solution to work on right now so that way if something is found it can lead to a general algorithm and i need the onboardinf file so other agents can pick up the work"
+[NUDGE 26] "Noor (Author): also clean up unnecessary files without distrubing the codebase"
+[NUDGE 27] "Noor (Author): look into the claudes proof look into this one try extrapolation of this maybe https://en.wikipedia.org/wiki/Alp%C3%B6ge%27s_proof_of_the_Riemann_hypothesis"
+[NUDGE 28] "Noor (Author): also spawn a subagent evenrthing should be in the transgender/pnp folder you just made a mess by going outside of the direcoty"
+[NUDGE 29] "Noor (Author): no you can commit the probes start working on the proof with the riemman probe i gave you"
+[NUDGE 30] "Noor (Author): and my deepseek agent is working on it as well"
 
 Deliverable:
 
