@@ -48,11 +48,23 @@ Primary source: [Flint et al., arXiv:1903.10081v9](https://arxiv.org/html/1903.1
 
 The simulator applies vertex updates stated in the paper. The paper does not define Rules 1–2 for vertex sequences in the same detail as for edge sequences. No vertex sequence becomes zero during this formula's construction phase, but later updates still use the simulator's explicit interpretation. This is why the full-loop output is conditional on those readings.
 
+## The “both outside” repair also fails
+
+I also tested the natural repair to Phi: require **both** zero polarities to occur outside the four endpoint cells. The formula is an odd-charge Tseitin system on the Petersen graph. It has 15 edge variables and 10 equations, one at each degree-3 vertex. Each equation is encoded by its four 3-clauses that forbid the wrong parity, for 40 clauses total.
+
+XOR all ten equations. Every edge variable occurs at its two endpoints and cancels; the right sides XOR to 1. The system is therefore inconsistent. `flint_petersen_tseitin.lean` independently enumerates all 32,768 assignments to the generated CNF and proves there are zero models. Lean also checks 40 unique clauses, three distinct variables per clause, and both signs of every variable. No pure-literal, duplicate-clause, or quantum-clause cleanup changes this input.
+
+The external Rust replay with `--both-outside` keeps all 120 vertices and 6,780 edges, completes 36,738,780 intersections with no refinements and no Phi hits, then reports SAT. Every live edge has 1 entries, yet this formula has no solution. Under these simulator readings, that contradicts Theorem 4.1's claim that each surviving 1 belongs to a full solution. The run uses `/Users/aditauqir/Code/pnp-check/flint_general.rs` and `/Users/aditauqir/Code/pnp-check/flint_tseitin_petersen_check.rs`; it is still conditional on the paper's underspecified Rule 1–2 handling for vertex sequences. It does not prove P ≠ NP.
+
+`flint_phi_preservation_contract.lean` states the local invariant needed to justify the stronger Phi test: if each input edge retains every assignment-true literal outside its own endpoints, their intersection cannot have both polarities zero outside all four endpoint cells. The full simulator failure shows that this local condition alone does not establish global completeness.
+
 ## Lean checks and literature
 
 [`flint_phi_rule_counterexample.lean`](flint_phi_rule_counterexample.lean) checks the two finite intersections, satisfying choices, endpoint filters, and Phi predicates. It does not formalize the full Rust loop.
 
 [`flint_phi_both_outside.lean`](flint_phi_both_outside.lean) proves a general local fact: if both edge sequences start from endpoints chosen by one satisfying assignment and only LCR steps follow, the true polarity remains available outside the four endpoint cells. Thus both polarities cannot each have a zero occurrence outside. This theorem assumes no prior cross-S-set refinements; it does not prove the full SAT method correct.
+
+[`flint_petersen_tseitin.lean`](flint_petersen_tseitin.lean) exhaustively checks the unsatisfiable 40-clause Petersen instance. [`flint_phi_preservation_contract.lean`](flint_phi_preservation_contract.lean) proves the conditional preservation lemma used to state the stronger Phi rule's local requirement.
 
 A focused Pi/Exa search returned the arXiv paper and an earlier viXra version, but no separate critique of this exact mismatch. The search was narrow, so it does not establish novelty.
 
@@ -67,6 +79,14 @@ rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_full_s
 /tmp/flint_full_sim --reverse
 /tmp/flint_full_sim --no-phi
 /tmp/flint_full_sim --both-outside
+```
+
+Run the larger Petersen check with:
+
+```sh
+rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_general.rs -o /tmp/flint_general
+rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_tseitin_petersen_check.rs -o /tmp/flint_tseitin_petersen_check
+/tmp/flint_tseitin_petersen_check
 ```
 
 The source-to-model notes and full output are at `/Users/aditauqir/Code/pnp-check/flint_full_sim_notes.md`. No result here proves P ≠ NP, and the P = NP goal remains open.
