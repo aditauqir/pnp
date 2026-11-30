@@ -40,6 +40,10 @@ The formula is true exactly on cyclic bit strings avoiding `100`. Concatenating 
 
 So extending the pass from transposition classes to the entire easily visible cyclic group still leaves exponentially many assignment orbits on this family. This refutes the idea that a nontrivial variable orbit, by itself, is enough for polynomial orbit counting. It does not rule out other representations or algorithms.
 
+## Follow-up: eliminate count factors
+
+The exponential orbit count does not block low-width factor elimination. [`symmetry_quotient_dp.md`](symmetry_quotient_dp.md) groups clauses into factors and eliminates class-count variables. On `F_n` at `n=30`, the current solver uses 240 initial factor-table cells and returns a checked SAT model without DPLL branches. This is a positive result for that family; it gives no bound for dense quotient graphs.
+
 ## Reproduction
 
 ```sh

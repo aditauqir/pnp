@@ -34,6 +34,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `prism_fixed_radius_descent.md` extends that trap to every fixed move radius. `res_xor_bit_php_audit.md` checks the scope of a recent parity-proof lower bound.
 
+`symmetry_quotient_dp.md` eliminates true-count factors when the symmetry classes interact through low-width links.
+
 `positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
 `dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass. It checks direct variable swaps, then tries at most a cubic number of orbit representatives. If that is too many, DPLL continues its normal search.
