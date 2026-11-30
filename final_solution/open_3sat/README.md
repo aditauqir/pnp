@@ -40,6 +40,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `flint_tseitin_family.md` records the small cubic-graph probes; `rh_method_transfer.md` records the RH-to-SAT transfer attempt, `rh_cover_lift.lean` checks the cover counterexample, and `rh_count_modulus.lean` checks the count bound. The oriented charge version is checked by `rh_oriented_lift_probe.rs` and `rh_oriented_lift_bound.lean`.
 
+`rsa_50digit_known_prime_probe.rs` tests small-prime trial division on two 50-digit products. `rsa_50digit_check.lean` checks their arithmetic and the finite divisor bound. This is a factoring probe, not a SAT result.
+
 `bounded_flip_local_search.md` and `parity_radius2_trap.md` check limits of strict local descent.
 
 `prism_fixed_radius_descent.md` extends that trap to every fixed move radius. `res_xor_bit_php_audit.md` checks the scope of a recent parity-proof lower bound.

@@ -15,3 +15,8 @@ Reports should include the route, files changed, evidence, limits, and next step
 - [`lead_rsa_pnp.md`](lead_rsa_pnp.md): RSA/factoring vs P=NP: the consequence direction only, the NP∩coNP barrier, and a factoring-to-CNF test harness.
 - [`rh_oriented_lift.md`](rh_oriented_lift.md): a modular-charge lift test; the first cancellation takes exponentially many explicit sheets.
 - [`sparse_promise_transfer.md`](sparse_promise_transfer.md): checks whether the supplied sparse-promise monotoneization bound helps unrestricted SAT.
+
+## Other checks
+
+- [`rsa_50digit_probe.md`](rsa_50digit_probe.md): small-prime trial division on easy and balanced 50-digit semiprimes.
+- [`rsa_50digit_probe_review.md`](rsa_50digit_probe_review.md): independent review of the test design and its proof limits.
