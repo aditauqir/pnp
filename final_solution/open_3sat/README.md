@@ -38,6 +38,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `flint_petersen_tseitin.lean` checks an unsatisfiable Tseitin formula where the tested Flint variant reports SAT. `flint_phi_preservation_contract.lean` states the local preservation condition for the stronger Phi rule.
 
+`flint_tseitin_family.md` records the small cubic-graph probes; `rh_method_transfer.md` records the checked RH proof and the limits of its relevance to SAT.
+
 `bounded_flip_local_search.md` and `parity_radius2_trap.md` check limits of strict local descent.
 
 `prism_fixed_radius_descent.md` extends that trap to every fixed move radius. `res_xor_bit_php_audit.md` checks the scope of a recent parity-proof lower bound.

@@ -54,4 +54,4 @@ For `example_3sat.cnf`, `SAT` with `v -1 -2 3 0` means x1=false, x2=false, x3=tr
 
 ## License
 
-GNU AGPL v3. See [LICENSE](LICENSE).
+GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE) or the [official text](https://www.gnu.org/licenses/agpl-3.0.txt).
