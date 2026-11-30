@@ -220,34 +220,104 @@ fn choose_branch(clauses: &[Clause], assignment: &[Option<bool>]) -> Option<(usi
     best.map(|(variable, _, phase)| (variable, phase))
 }
 
+enum ResidualSymmetry {
+    Unsupported,
+    Unsat,
+    Sat(Vec<bool>),
+}
+
+fn try_residual_symmetry(
+    clauses: &[Clause],
+    assignment: &[Option<bool>],
+) -> Result<ResidualSymmetry, String> {
+    let mut residual = Vec::new();
+    for clause in clauses {
+        let mut open = Vec::new();
+        let mut satisfied = false;
+        for &literal in clause {
+            let variable = usize::try_from(literal.unsigned_abs())
+                .map_err(|_| format!("literal {literal} is too large"))?
+                .checked_sub(1)
+                .ok_or_else(|| "literal zero in compact formula".to_string())?;
+            let value = assignment
+                .get(variable)
+                .ok_or_else(|| "literal outside compact assignment".to_string())?;
+            match value {
+                Some(value) if *value == (literal > 0) => {
+                    satisfied = true;
+                    break;
+                }
+                Some(_) => {}
+                None => open.push(literal),
+            }
+        }
+        if !satisfied {
+            residual.push(open);
+        }
+    }
+
+    match symmetry_prepass::decide(assignment.len(), &residual)? {
+        symmetry_prepass::Outcome::Unsupported { .. } => Ok(ResidualSymmetry::Unsupported),
+        symmetry_prepass::Outcome::Unsat { .. } => Ok(ResidualSymmetry::Unsat),
+        symmetry_prepass::Outcome::Sat { model, .. } => {
+            let mut complete: Vec<bool> = assignment
+                .iter()
+                .map(|value| value.unwrap_or(false))
+                .collect();
+            for (variable, value) in model {
+                let index = variable
+                    .checked_sub(1)
+                    .ok_or_else(|| "residual prepass returned variable zero".to_string())?;
+                if index >= assignment.len() || assignment[index].is_some() {
+                    return Err("residual prepass returned an invalid variable".to_string());
+                }
+                complete[index] = value;
+            }
+            if !sat::assignment_satisfies(assignment.len(), clauses, &complete)? {
+                return Err("residual prepass produced an invalid model".to_string());
+            }
+            Ok(ResidualSymmetry::Sat(complete))
+        }
+    }
+}
+
 fn search(
     clauses: &[Clause],
     mut assignment: Vec<Option<bool>>,
+    try_symmetry: bool,
     stats: &mut SearchStats,
-) -> Option<Vec<bool>> {
+) -> Result<Option<Vec<bool>>, String> {
     stats.nodes = stats.nodes.saturating_add(1);
     if !propagate(clauses, &mut assignment, stats) {
-        return None;
+        return Ok(None);
     }
 
     let Some((variable, preferred_phase)) = choose_branch(clauses, &assignment) else {
-        return Some(
+        return Ok(Some(
             assignment
                 .into_iter()
                 .map(|value| value.unwrap_or(false))
                 .collect(),
-        );
+        ));
     };
+
+    if try_symmetry {
+        match try_residual_symmetry(clauses, &assignment)? {
+            ResidualSymmetry::Unsupported => {}
+            ResidualSymmetry::Unsat => return Ok(None),
+            ResidualSymmetry::Sat(model) => return Ok(Some(model)),
+        }
+    }
 
     stats.decisions = stats.decisions.saturating_add(1);
     for phase in [preferred_phase, !preferred_phase] {
         let mut child = assignment.clone();
         child[variable] = Some(phase);
-        if let Some(model) = search(clauses, child, stats) {
-            return Some(model);
+        if let Some(model) = search(clauses, child, true, stats)? {
+            return Ok(Some(model));
         }
     }
-    None
+    Ok(None)
 }
 
 pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, String> {
@@ -330,7 +400,7 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
 
     let mut stats = SearchStats::default();
     let initial = vec![None; compact_variable_count];
-    let compact_model = search(&compact_clauses, initial, &mut stats);
+    let compact_model = search(&compact_clauses, initial, false, &mut stats)?;
     if let Some(ref assignment) = compact_model {
         if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, assignment)? {
             return Err("solver produced an invalid assignment".to_string());

@@ -38,9 +38,13 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `symmetry_quotient_dp.md` eliminates true-count factors when the symmetry classes interact through low-width links.
 
+`residual_symmetry.lean` proves that simplifying a formula under a partial assignment keeps exactly the same satisfying extensions. It proves this reduction step, not the Rust prepass or a general SAT runtime bound.
+
+`signed_flip_orbits.lean` proves that even sign flips connect exactly the rows with matching true-count parity, and unrestricted flips connect every two equal-length rows.
+
 `positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
-`dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass. It checks direct swaps and class complements, then uses exact count factors when the orbit list is too large. Elimination stops at a polynomial table cap; unsupported cases continue to DPLL, whose worst case is exponential.
+`dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass and after DPLL branches. It checks direct swaps and class sign flips, then uses exact count factors when the orbit list is too large. Elimination stops at a polynomial table cap; unsupported cases continue to DPLL, whose worst case is exponential.
 
 `svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
 
