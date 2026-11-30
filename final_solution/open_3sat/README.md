@@ -22,6 +22,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `notes.md` records certificate-size and input bit-cost checks.
 
+`small_backdoor.md` records a capped route through formulas that become 2-SAT after a small variable set is assigned.
+
 `xor_residual_route.md` gives an exact polynomial-time route when the post-parity factor graph has logarithmic treewidth. General SAT remains open.
 
 `basis_change_route.md` records a non-unit family where a different affine basis shrinks the residual graph from width `d-1` to width 2.

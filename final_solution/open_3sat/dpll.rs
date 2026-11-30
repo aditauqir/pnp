@@ -4,9 +4,15 @@
  */
 #![forbid(unsafe_code)]
 
+#[path = "recursive_horn.rs"]
+mod recursive_horn;
 #[allow(dead_code)]
 #[path = "../solution.rs"]
 mod sat;
+#[path = "small_backdoor.rs"]
+mod small_backdoor;
+#[path = "strong_horn_backdoor.rs"]
+mod strong_horn_backdoor;
 #[path = "symmetry_prepass.rs"]
 mod symmetry_prepass;
 #[path = "xor_prepass.rs"]
@@ -398,6 +404,72 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
         symmetry_prepass::Outcome::Unsupported { .. } => {}
     }
 
+    // Restricted exact fast path: if no capped strong 2-CNF backdoor is
+    // found, `Unsupported` falls through to the existing exact DPLL search.
+    match small_backdoor::decide(compact_variable_count, &compact_clauses)? {
+        small_backdoor::Outcome::Unsupported => {}
+        small_backdoor::Outcome::Unsat => {
+            return Ok(SolveOutcome {
+                model: None,
+                stats: SearchStats::default(),
+            });
+        }
+        small_backdoor::Outcome::Sat(compact_model) => {
+            if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, &compact_model)?
+            {
+                return Err("2-SAT backdoor prepass produced an invalid assignment".to_string());
+            }
+            return Ok(SolveOutcome {
+                model: Some(lift_model(&active_variables, compact_model)?),
+                stats: SearchStats::default(),
+            });
+        }
+    }
+
+    // Another restricted exact path: assignments to a small strong Horn core
+    // leave Horn formulas, which are solved by forward chaining.
+    match strong_horn_backdoor::decide(compact_variable_count, &compact_clauses)? {
+        strong_horn_backdoor::Outcome::Unsupported => {}
+        strong_horn_backdoor::Outcome::Unsat => {
+            return Ok(SolveOutcome {
+                model: None,
+                stats: SearchStats::default(),
+            });
+        }
+        strong_horn_backdoor::Outcome::Sat(compact_model) => {
+            if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, &compact_model)?
+            {
+                return Err("Horn backdoor prepass produced an invalid assignment".to_string());
+            }
+            return Ok(SolveOutcome {
+                model: Some(lift_model(&active_variables, compact_model)?),
+                stats: SearchStats::default(),
+            });
+        }
+    }
+
+    // A second Horn route branches only to logarithmic depth and solves
+    // disconnected residual components independently.
+    match recursive_horn::decide(compact_variable_count, &compact_clauses)? {
+        recursive_horn::Outcome::Unsupported => {}
+        recursive_horn::Outcome::Unsat => {
+            return Ok(SolveOutcome {
+                model: None,
+                stats: SearchStats::default(),
+            });
+        }
+        recursive_horn::Outcome::Sat(compact_model) => {
+            if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, &compact_model)?
+            {
+                return Err("recursive Horn prepass produced an invalid assignment".to_string());
+            }
+            return Ok(SolveOutcome {
+                model: Some(lift_model(&active_variables, compact_model)?),
+                stats: SearchStats::default(),
+            });
+        }
+    }
+
     let mut stats = SearchStats::default();
     let initial = vec![None; compact_variable_count];
     let compact_model = search(&compact_clauses, initial, false, &mut stats)?;
@@ -412,6 +484,34 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
     Ok(SolveOutcome { model, stats })
 }
 
+fn validate_original_model(
+    variable_count: usize,
+    clauses: &[Clause],
+    model: &[(usize, bool)],
+) -> Result<(), String> {
+    let mut values = BTreeMap::new();
+    for &(variable, value) in model {
+        if variable == 0 || variable > variable_count || values.insert(variable, value).is_some() {
+            return Err("solver returned an invalid variable in its model".to_string());
+        }
+    }
+    for (clause_index, clause) in clauses.iter().enumerate() {
+        let satisfied = clause.iter().any(|&literal| {
+            let variable = literal.unsigned_abs() as usize;
+            values
+                .get(&variable)
+                .is_some_and(|&value| value == (literal > 0))
+        });
+        if !satisfied {
+            return Err(format!(
+                "solver returned a model that fails original clause {}",
+                clause_index + 1
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let path = env::args()
         .nth(1)
@@ -419,6 +519,9 @@ fn run() -> Result<(), String> {
     let input = fs::read_to_string(&path).map_err(|error| format!("{path}: {error}"))?;
     let (variable_count, clauses) = parse_dimacs(&input)?;
     let outcome = solve(variable_count, &clauses)?;
+    if let Some(model) = &outcome.model {
+        validate_original_model(variable_count, &clauses, model)?;
+    }
 
     match outcome.model {
         None => println!("UNSAT"),

@@ -239,7 +239,10 @@ fn satisfies(variable_count: usize, clauses: &[Vec<i64>], assignment: &[bool]) -
 /// Decide 3-CNF formulas with a strong 2-CNF backdoor of size at most
 /// `floor(log2(L + 2))`, where `L` is active variables plus clauses plus raw
 /// literal occurrences plus one. This measure is at most linear in the input
-/// length. `Unsupported` means no such backdoor was found within the cap.
+/// length when variables are compact. If `variable_count` is larger than the
+/// active variable set, the prepass returns `Unsupported`; the DPLL caller
+/// compacts variables before calling it. `Unsupported` also means no such
+/// backdoor was found within the cap.
 pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, String> {
     let size = input_measure(variable_count, clauses)
         .saturating_add(2)
@@ -249,6 +252,16 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
     };
     if clauses.iter().any(Vec::is_empty) {
         return Ok(Outcome::Unsat);
+    }
+
+    let mut active_variables = BTreeSet::new();
+    for &literal in clauses.iter().flatten() {
+        let variable = usize::try_from(literal.unsigned_abs())
+            .map_err(|_| format!("literal {literal} is too large"))?;
+        active_variables.insert(variable - 1);
+    }
+    if active_variables.len() != variable_count {
+        return Ok(Outcome::Unsupported);
     }
 
     let cap = floor_log2(size);
