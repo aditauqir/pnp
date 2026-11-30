@@ -33,7 +33,7 @@ For three variables, take all four 3-clauses whose negative-literal sets have ev
 
 The formula `(x₁ ∨ x₂ ∨ x₃) ∧ (¬x₁ ∨ ¬x₂ ∨ ¬x₃)` is true exactly when the true count is one or two. It is unchanged by permutations and by complementing all three variables, so counts one and two are a single orbit.
 
-An external Rust probe enumerated the generated groups and compared their orbits with the representatives above for every class size from one through seven. A second external probe checked the implemented global-complement path against exhaustive SAT on 1,000 random formulas through seven variables and on 30-class SAT/UNSAT instances. These checks do not prove a general solver bound.
+An external Rust probe enumerated the generated groups and compared their orbits with the representatives above for every class size from one through seven. A second external probe checked the implemented global-complement path against exhaustive SAT on 1,000 random formulas through seven variables and on 30-class SAT/UNSAT instances. Lean proves the global-complement representative rule for any rowwise-invariant predicate; it does not prove the Rust detector or factor builder. These checks do not prove a general solver bound.
 
 ## Limit
 

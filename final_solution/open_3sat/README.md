@@ -6,6 +6,8 @@ SAT asks whether a Boolean formula can be made true by choosing true or false fo
 
 `dpll.rs` first tries the exact affine prepass for units and complete 2- and 3-variable XOR groups. It can change affine coordinates for residual 2-CNF, then use factor elimination if min-fill finds logarithmic width. If no prepass route settles it, DPLL continues. The full method is exact, but its worst case is still exponential.
 
+The solver compacts variables that occur in clauses and prints only their values. Declared but unused variables can be set false later, so a large binary-encoded variable count does not force a huge assignment vector.
+
 The example files include a satisfiable 3-SAT formula and an unsatisfiable formula. 3-SAT limits each clause to at most three literals.
 
 Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpll -- final_solution/open_3sat/example_3sat.cnf`. The fixed random comparison is in `dpll_results.md`.
@@ -38,7 +40,7 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
-`dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass. It checks direct variable swaps, then tries at most a cubic number of orbit representatives. If that is too many, DPLL continues its normal search.
+`dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass. It checks direct swaps and class complements, then uses exact count factors when the orbit list is too large. Elimination stops at a polynomial table cap; unsupported cases continue to DPLL, whose worst case is exponential.
 
 `svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
 

@@ -13,7 +13,7 @@ The project's plain-language reminder is: NP-Complete: “I can't solve it fast,
 
 ## Certificate size in the input encoding
 
-Certificate size is bounded in total by a polynomial in the encoded input length `L`. Each item need not use only `O(1)` or `O(log L)` bits; one item may use polynomially many. For 3-SAT, one bit per variable that occurs is enough. At most `L` variables can occur, even if a DIMACS header declares a much larger count; unused variables default to false. A verifier can map occurrence IDs to these bits and scan the clauses in polynomial time. The current Rust helper takes a dense `variable_count`-bit vector, so that interface alone gives no verifier-time bound for very large declared counts. In 3-coloring, each color takes `O(1)` bits; in CLIQUE, each vertex ID takes `O(log n)` bits.
+Certificate size is bounded in total by a polynomial in the encoded input length `L`. Each item need not use only `O(1)` or `O(log L)` bits; one item may use polynomially many. For 3-SAT, one bit per variable that occurs is enough. At most `L` variables can occur, even if a DIMACS header declares a much larger count; unused variables default to false. A verifier can map occurrence IDs to these bits and scan the clauses in polynomial time. The Rust DPLL helper now compacts occurring variables and returns only their values. In 3-coloring, each color takes `O(1)` bits; in CLIQUE, each vertex ID takes `O(log n)` bits.
 
 ## Fixed `k` in CLIQUE
 
@@ -68,7 +68,7 @@ Huang, Li, and Li describe an SVM phase predictor for complete SAT search. Their
 3. Prove a polynomial upper bound in the encoded input length, for all inputs.
 4. Use the NP-completeness reduction to derive `P = NP`.
 
-The current solver meets the first two items for its DIMACS parser and solver behavior. It fails the third item because it may inspect every assignment. This is the main unresolved step, not a missing benchmark.
+The current solver is exact and returns verifiable assignments, but its fallback may inspect every assignment. It therefore fails the third item. This is the main unresolved step, not a missing benchmark.
 
 `complexity_transfer.lean` proves the conditional reduction step: a correct polynomial SAT decider gives a polynomial decider for every language supplied with a polynomial-time reduction to SAT. It proves the bound survives composing the reduction and SAT solver. The reduction for every NP language is an assumption, and the Lean cost model is abstract rather than a Turing-machine model. The theorem does not provide a polynomial SAT solver.
 

@@ -13,6 +13,7 @@ mod symmetry_prepass;
 mod xor_prepass;
 
 pub use sat::{Clause, parse_dimacs};
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::process;
@@ -26,7 +27,7 @@ pub struct SearchStats {
 
 #[derive(Debug)]
 pub struct SolveOutcome {
-    pub model: Option<Vec<bool>>,
+    pub model: Option<Vec<(usize, bool)>>,
     pub stats: SearchStats,
 }
 
@@ -44,6 +45,58 @@ fn validate_cnf(variable_count: usize, clauses: &[Clause]) -> Result<(), String>
         }
     }
     Ok(())
+}
+
+fn compact_cnf(
+    variable_count: usize,
+    clauses: &[Clause],
+) -> Result<(Vec<usize>, Vec<Clause>), String> {
+    validate_cnf(variable_count, clauses)?;
+    let active: Vec<usize> = clauses
+        .iter()
+        .flat_map(|clause| clause.iter())
+        .map(|literal| {
+            usize::try_from(literal.unsigned_abs())
+                .map_err(|_| format!("literal {literal} is too large"))
+        })
+        .collect::<Result<BTreeSet<_>, _>>()?
+        .into_iter()
+        .collect();
+    let positions: BTreeMap<usize, usize> = active
+        .iter()
+        .enumerate()
+        .map(|(position, &variable)| (variable, position + 1))
+        .collect();
+    let compact_clauses = clauses
+        .iter()
+        .map(|clause| {
+            clause
+                .iter()
+                .map(|&literal| {
+                    let original = usize::try_from(literal.unsigned_abs())
+                        .map_err(|_| format!("literal {literal} is too large"))?;
+                    let compact = i64::try_from(positions[&original])
+                        .map_err(|_| "too many active variables to compact".to_string())?;
+                    Ok(if literal > 0 { compact } else { -compact })
+                })
+                .collect::<Result<Vec<_>, String>>()
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok((active, compact_clauses))
+}
+
+fn lift_model(
+    active_variables: &[usize],
+    compact_model: Vec<bool>,
+) -> Result<Vec<(usize, bool)>, String> {
+    if active_variables.len() != compact_model.len() {
+        return Err("solver returned a malformed compact model".to_string());
+    }
+    Ok(active_variables
+        .iter()
+        .copied()
+        .zip(compact_model)
+        .collect())
 }
 
 fn literal_value(literal: i64, assignment: &[Option<bool>]) -> Option<bool> {
@@ -198,10 +251,11 @@ fn search(
 }
 
 pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, String> {
-    validate_cnf(variable_count, clauses)?;
+    let (active_variables, compact_clauses) = compact_cnf(variable_count, clauses)?;
+    let compact_variable_count = active_variables.len();
     let xor_cnf = xor_prepass::Cnf {
-        variable_count,
-        clauses: clauses
+        variable_count: compact_variable_count,
+        clauses: compact_clauses
             .iter()
             .map(|clause| {
                 clause
@@ -226,48 +280,42 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
             if sparse.active_variables.len() != sparse.values.len() {
                 return Err("XOR prepass returned a malformed sparse model".to_string());
             }
-            let mut model = Vec::new();
-            model
-                .try_reserve_exact(variable_count)
-                .map_err(|error| format!("could not allocate assignment: {error}"))?;
-            model.resize(variable_count, false);
+            let mut compact_model = vec![false; compact_variable_count];
             for (variable, value) in sparse.active_variables.into_iter().zip(sparse.values) {
-                if variable >= variable_count {
+                if variable >= compact_variable_count {
                     return Err("XOR prepass returned an invalid variable".to_string());
                 }
-                model[variable] = value;
+                compact_model[variable] = value;
             }
-            if !sat::assignment_satisfies(variable_count, clauses, &model)? {
+            if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, &compact_model)?
+            {
                 return Err("XOR prepass produced an invalid assignment".to_string());
             }
             return Ok(SolveOutcome {
-                model: Some(model),
+                model: Some(lift_model(&active_variables, compact_model)?),
                 stats: SearchStats::default(),
             });
         }
     }
 
-    match symmetry_prepass::decide(variable_count, clauses)? {
+    match symmetry_prepass::decide(compact_variable_count, &compact_clauses)? {
         symmetry_prepass::Outcome::Sat { model: sparse, .. } => {
-            let mut model = Vec::new();
-            model
-                .try_reserve_exact(variable_count)
-                .map_err(|error| format!("could not allocate assignment: {error}"))?;
-            model.resize(variable_count, false);
+            let mut compact_model = vec![false; compact_variable_count];
             for (variable, value) in sparse {
                 let index = variable
                     .checked_sub(1)
                     .ok_or_else(|| "symmetry prepass returned variable zero".to_string())?;
-                if index >= variable_count {
+                if index >= compact_variable_count {
                     return Err("symmetry prepass returned an invalid variable".to_string());
                 }
-                model[index] = value;
+                compact_model[index] = value;
             }
-            if !sat::assignment_satisfies(variable_count, clauses, &model)? {
+            if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, &compact_model)?
+            {
                 return Err("symmetry prepass produced an invalid assignment".to_string());
             }
             return Ok(SolveOutcome {
-                model: Some(model),
+                model: Some(lift_model(&active_variables, compact_model)?),
                 stats: SearchStats::default(),
             });
         }
@@ -281,17 +329,16 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
     }
 
     let mut stats = SearchStats::default();
-    let mut initial = Vec::new();
-    initial
-        .try_reserve_exact(variable_count)
-        .map_err(|error| format!("could not allocate assignment: {error}"))?;
-    initial.resize(variable_count, None);
-    let model = search(clauses, initial, &mut stats);
-    if let Some(ref assignment) = model {
-        if !sat::assignment_satisfies(variable_count, clauses, assignment)? {
+    let initial = vec![None; compact_variable_count];
+    let compact_model = search(&compact_clauses, initial, &mut stats);
+    if let Some(ref assignment) = compact_model {
+        if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, assignment)? {
             return Err("solver produced an invalid assignment".to_string());
         }
     }
+    let model = compact_model
+        .map(|assignment| lift_model(&active_variables, assignment))
+        .transpose()?;
     Ok(SolveOutcome { model, stats })
 }
 
@@ -308,9 +355,12 @@ fn run() -> Result<(), String> {
         Some(model) => {
             println!("SAT");
             print!("v");
-            for (index, value) in model.iter().enumerate() {
-                let variable = index as i64 + 1;
-                print!(" {}", if *value { variable } else { -variable });
+            for (variable, value) in model {
+                if value {
+                    print!(" {variable}");
+                } else {
+                    print!(" -{variable}");
+                }
             }
             println!(" 0");
         }
