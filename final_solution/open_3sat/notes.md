@@ -47,6 +47,8 @@ The linked OpenAI paper dated November 24, 2026 claims the square matrix multipl
 
 There is no direct SAT speedup in this result. The 3-SAT-to-CLIQUE graph has a target clique size that grows with the formula. Matrix powers can detect fixed-length walks, but walks may repeat vertices and do not certify a clique of an input-sized target. The usual assignment-matrix encoding also has `2^n` rows, so a polynomial matrix algorithm in that expanded size remains exponential in the SAT input. A useful next step would need a smaller encoding plus a proven exact mapping; none is known here.
 
+One limited connection is already in `xor_prepass.rs`: it uses Gaussian elimination over GF(2) on detected parity clauses. Faster matrix multiplication could improve that polynomial fast path, but it does not handle arbitrary formulas whose residual affine space is too large.
+
 Neural nets and SVMs are worth investigating as ways to guide branching, order variables, or identify patterns in a chosen data set. Such guidance may improve practical runtime. It does not change the proof obligations: soundness, completeness, and a polynomial worst-case bound for every encoded formula. If the learned component only proposes a model, the independent verifier handles soundness, while completeness still needs a way to find a model whenever one exists.
 
 ## SVM phase-guess experiment

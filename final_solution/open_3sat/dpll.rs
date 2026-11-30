@@ -7,8 +7,10 @@
 #[allow(dead_code)]
 #[path = "../solution.rs"]
 mod sat;
+#[path = "xor_prepass.rs"]
+mod xor_prepass;
 
-pub use sat::{Clause, parse_dimacs};
+pub use sat::{parse_dimacs, Clause};
 use std::env;
 use std::fs;
 use std::process;
@@ -195,6 +197,54 @@ fn search(
 
 pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, String> {
     validate_cnf(variable_count, clauses)?;
+    let xor_cnf = xor_prepass::Cnf {
+        variable_count,
+        clauses: clauses
+            .iter()
+            .map(|clause| {
+                clause
+                    .iter()
+                    .map(|&literal| xor_prepass::Literal {
+                        variable: literal.unsigned_abs() as usize - 1,
+                        positive: literal > 0,
+                    })
+                    .collect()
+            })
+            .collect(),
+    };
+    match xor_prepass::solve_xor_cnf_with_model(&xor_cnf) {
+        xor_prepass::XorSolveOutcome::Unsupported => {}
+        xor_prepass::XorSolveOutcome::Unsat => {
+            return Ok(SolveOutcome {
+                model: None,
+                stats: SearchStats::default(),
+            });
+        }
+        xor_prepass::XorSolveOutcome::Sat(sparse) => {
+            if sparse.active_variables.len() != sparse.values.len() {
+                return Err("XOR prepass returned a malformed sparse model".to_string());
+            }
+            let mut model = Vec::new();
+            model
+                .try_reserve_exact(variable_count)
+                .map_err(|error| format!("could not allocate assignment: {error}"))?;
+            model.resize(variable_count, false);
+            for (variable, value) in sparse.active_variables.into_iter().zip(sparse.values) {
+                if variable >= variable_count {
+                    return Err("XOR prepass returned an invalid variable".to_string());
+                }
+                model[variable] = value;
+            }
+            if !sat::assignment_satisfies(variable_count, clauses, &model)? {
+                return Err("XOR prepass produced an invalid assignment".to_string());
+            }
+            return Ok(SolveOutcome {
+                model: Some(model),
+                stats: SearchStats::default(),
+            });
+        }
+    }
+
     let mut stats = SearchStats::default();
     let mut initial = Vec::new();
     initial

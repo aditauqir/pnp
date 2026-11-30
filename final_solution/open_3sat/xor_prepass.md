@@ -4,9 +4,11 @@ Status: open route. This is an exact fast path for formulas with useful parity c
 
 ## Method
 
-A 3-clause on three different variables excludes one assignment. Four clauses on the same variables exclude all four assignments of one parity, which is exactly one XOR equation. Lean theorem `four_clauses_are_exactly_xor` checks this truth-table equivalence for both right-hand sides.
+A unit clause fixes one bit, so it is one linear equation. For two distinct variables, two clauses that exclude one parity class also give one XOR equation. Four 3-clauses on three distinct variables that exclude one parity class give a 3-variable XOR equation. Lean file [`xor_clause_family.lean`](xor_clause_family.lean) checks both truth tables and the unit equation.
 
-The Rust code extracts every complete parity group it finds, then row-reduces those equations over GF(2). A conflict proves the CNF unsatisfiable. If the equations are consistent and cover every clause, the CNF is satisfiable. Otherwise, let `d` be the number of free variables left by elimination. When `d <= floor(log2 S)`, where `S = clauses + literals + active variables + 1`, it checks all `2^d` assignments against the full original formula. It returns `Some(answer)` only when that exact check settles the result. For larger `d`, it returns `None`, meaning a complete solver must keep working.
+The Rust code extracts unit equations and complete 2-variable and 3-variable parity groups, then row-reduces them over GF(2). If the equations conflict, the CNF is unsatisfiable. If they are consistent and cover every clause, it is satisfiable. Otherwise, let `d` be the number of free variables left. When `d <= floor(log2 S)`, where `S = clauses + literals + active variables + 1`, it checks all `2^d` assignments against the full formula. It returns `Some(answer)` only when that exact check settles the result. For larger `d`, it returns `None`, so a complete solver must keep working.
+
+`dpll.rs` calls the model-returning version first. It expands the sparse values for variables used by clauses, checks the resulting model, and returns it when the prepass settles SAT. If the prepass returns `Unsupported`, DPLL continues its full search.
 
 The matrix has `q` equations and `v` active variables, with `v` no larger than the number of literal occurrences. Elimination uses `O(q v^2)` Boolean operations. The small-nullity path checks at most `S` assignments, each against the input formula, so both paths take polynomially many operations in the explicit formula size. Unused declared variables are compacted away. The current Rust API does not parse or formally bound arbitrary-length DIMACS variable identifiers.
 
@@ -21,6 +23,13 @@ rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp_xor_probe/probe.rs
 
 It checked parity formulas on 3-regular Möbius ladders up to 192 vertices, 288 variables, and 768 clauses. Odd total charge is inconsistent because each edge variable occurs twice; zero charge has the all-false model. It also compared every one of the 256 formulas over three variables and eight signed 3-clauses with brute force, checked parity formulas with extra tautological and contradictory clauses, and confirmed that a 20-variable residual case returns `None`. A huge declared variable count with only 12 active variables did not enlarge the matrix.
 
-The Lean theorem proves the local four-clause encoding. The finite Rust checks do not prove the implementation for every formula. General formulas with many free variables and no useful parity groups still need another exact method.
+An additional probe at `/Users/aditauqir/Code/pnp-check/xor-affine-extensions/probe.rs` checks all 256 subsets of the four unit clauses and four 2-variable clauses on two variables against brute force:
+
+```sh
+rustc --edition 2021 -D warnings -O /Users/aditauqir/Code/pnp-check/xor-affine-extensions/probe.rs -o /tmp/xor-affine-extensions
+/tmp/xor-affine-extensions
+```
+
+The basis-change probe checks the d=20 XOR-gate family; the updated prepass now absorbs its unit clauses and returns SAT instead of falling back at nullity 20. These finite checks do not prove the implementation for every formula. General formulas with many free variables and no useful parity groups still need another exact method.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

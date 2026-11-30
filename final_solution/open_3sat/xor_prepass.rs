@@ -20,10 +20,14 @@ pub struct Cnf {
     pub clauses: Vec<Clause>,
 }
 
-/// A clause is handled only when it excludes one assignment to three
-/// distinct variables. Return that assignment in sorted-variable order.
-fn forbidden_pattern(clause: &Clause, variable_count: usize) -> Option<(Vec<usize>, u8)> {
-    if clause.len() != 3 {
+/// Return the assignment excluded by a 2- or 3-literal clause on distinct
+/// variables, in sorted-variable order.
+fn forbidden_pattern(
+    clause: &Clause,
+    variable_count: usize,
+    arity: usize,
+) -> Option<(Vec<usize>, u8)> {
+    if !(2..=3).contains(&arity) || clause.len() != arity {
         return None;
     }
     let mut variables: Vec<usize> = clause.iter().map(|literal| literal.variable).collect();
@@ -32,7 +36,7 @@ fn forbidden_pattern(clause: &Clause, variable_count: usize) -> Option<(Vec<usiz
     }
     variables.sort_unstable();
     variables.dedup();
-    if variables.len() != 3 {
+    if variables.len() != arity {
         return None;
     }
 
@@ -46,10 +50,13 @@ fn forbidden_pattern(clause: &Clause, variable_count: usize) -> Option<(Vec<usiz
     Some((variables, pattern))
 }
 
-/// Extract every complete four-clause parity group found in the formula.
+/// Extract unit equations and every complete 2- or 3-variable parity group.
 /// Clauses that do not form a whole group stay available for later checking.
 fn extract_xor_system(cnf: &Cnf) -> Option<(Vec<(Vec<usize>, bool)>, Vec<bool>)> {
+    let mut pair_groups = BTreeMap::<Vec<usize>, [Vec<usize>; 4]>::new();
     let mut groups = BTreeMap::<Vec<usize>, [Vec<usize>; 8]>::new();
+    let mut equations = Vec::new();
+    let mut consumed = vec![false; cnf.clauses.len()];
     for (clause_index, clause) in cnf.clauses.iter().enumerate() {
         if clause
             .iter()
@@ -57,16 +64,55 @@ fn extract_xor_system(cnf: &Cnf) -> Option<(Vec<(Vec<usize>, bool)>, Vec<bool>)>
         {
             return None;
         }
-        if let Some((variables, pattern)) = forbidden_pattern(clause, cnf.variable_count) {
-            groups
-                .entry(variables)
-                .or_insert_with(|| std::array::from_fn(|_| Vec::new()))[pattern as usize]
-                .push(clause_index);
+        match clause.len() {
+            1 => {
+                let literal = clause[0];
+                equations.push((vec![literal.variable], literal.positive));
+                consumed[clause_index] = true;
+            }
+            2 => {
+                if let Some((variables, pattern)) = forbidden_pattern(clause, cnf.variable_count, 2)
+                {
+                    pair_groups
+                        .entry(variables)
+                        .or_insert_with(|| std::array::from_fn(|_| Vec::new()))
+                        [pattern as usize]
+                        .push(clause_index);
+                }
+            }
+            3 => {
+                if let Some((variables, pattern)) = forbidden_pattern(clause, cnf.variable_count, 3)
+                {
+                    groups
+                        .entry(variables)
+                        .or_insert_with(|| std::array::from_fn(|_| Vec::new()))
+                        [pattern as usize]
+                        .push(clause_index);
+                }
+            }
+            _ => {}
         }
     }
 
-    let mut equations = Vec::new();
-    let mut consumed = vec![false; cnf.clauses.len()];
+    for (variables, patterns) in pair_groups {
+        for forbidden_parity in 0_u32..=1 {
+            let pattern_ids: Vec<usize> = (0_usize..4)
+                .filter(|&pattern| pattern.count_ones() % 2 == forbidden_parity)
+                .collect();
+            if pattern_ids
+                .iter()
+                .all(|&pattern| !patterns[pattern].is_empty())
+            {
+                for pattern in pattern_ids {
+                    for &clause_index in &patterns[pattern] {
+                        consumed[clause_index] = true;
+                    }
+                }
+                equations.push((variables.clone(), forbidden_parity == 0));
+            }
+        }
+    }
+
     for (variables, patterns) in groups {
         for forbidden_parity in 0_u32..=1 {
             let pattern_ids: Vec<usize> = (0_usize..8)
@@ -81,8 +127,7 @@ fn extract_xor_system(cnf: &Cnf) -> Option<(Vec<(Vec<usize>, bool)>, Vec<bool>)>
                         consumed[clause_index] = true;
                     }
                 }
-                equations.push((variables, forbidden_parity == 0));
-                break;
+                equations.push((variables.clone(), forbidden_parity == 0));
             }
         }
     }
@@ -186,11 +231,25 @@ fn increment_binary(bits: &mut [bool]) -> bool {
     false
 }
 
-/// Try exact parity elimination, then enumerate a small affine solution set.
-/// Some(answer) is returned only after an exact check; None means a caller
-/// must use another exact SAT method.
-pub fn solve_xor_cnf(cnf: &Cnf) -> Option<bool> {
-    let (equations, consumed) = extract_xor_system(cnf)?;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SparseModel {
+    pub active_variables: Vec<usize>,
+    pub values: Vec<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum XorSolveOutcome {
+    Unsupported,
+    Unsat,
+    Sat(SparseModel),
+}
+
+/// Try exact affine elimination, then enumerate a small remaining solution
+/// set. SAT results include values for every variable used by a clause.
+pub fn solve_xor_cnf_with_model(cnf: &Cnf) -> XorSolveOutcome {
+    let Some((equations, consumed)) = extract_xor_system(cnf) else {
+        return XorSolveOutcome::Unsupported;
+    };
     let active: BTreeSet<usize> = cnf
         .clauses
         .iter()
@@ -202,6 +261,7 @@ pub fn solve_xor_cnf(cnf: &Cnf) -> Option<bool> {
         .enumerate()
         .map(|(compact, original)| (original, compact))
         .collect();
+    let active_variables: Vec<usize> = active.iter().copied().collect();
     let compact_equations: Vec<(Vec<usize>, bool)> = equations
         .iter()
         .map(|(variables, rhs)| {
@@ -229,11 +289,18 @@ pub fn solve_xor_cnf(cnf: &Cnf) -> Option<bool> {
         .collect();
     let system = match reduce_system(active.len(), &compact_equations) {
         Ok(system) => system,
-        Err(()) => return Some(false),
+        Err(()) => return XorSolveOutcome::Unsat,
     };
 
     if consumed.iter().all(|&is_consumed| is_consumed) {
-        return Some(true);
+        let assignment = assignment_from_free(&system, &vec![false; system.free_columns.len()]);
+        if formula_satisfied(&compact_clauses, &assignment) {
+            return XorSolveOutcome::Sat(SparseModel {
+                active_variables,
+                values: assignment,
+            });
+        }
+        return XorSolveOutcome::Unsupported;
     }
 
     let literal_count: usize = cnf.clauses.iter().map(Vec::len).sum();
@@ -245,17 +312,30 @@ pub fn solve_xor_cnf(cnf: &Cnf) -> Option<bool> {
         .saturating_add(1);
     let log_measure = usize::BITS as usize - 1 - input_measure.leading_zeros() as usize;
     if system.free_columns.len() > log_measure {
-        return None;
+        return XorSolveOutcome::Unsupported;
     }
 
     let mut free_values = vec![false; system.free_columns.len()];
     loop {
         let assignment = assignment_from_free(&system, &free_values);
         if formula_satisfied(&compact_clauses, &assignment) {
-            return Some(true);
+            return XorSolveOutcome::Sat(SparseModel {
+                active_variables,
+                values: assignment,
+            });
         }
         if !increment_binary(&mut free_values) {
-            return Some(false);
+            return XorSolveOutcome::Unsat;
         }
+    }
+}
+
+/// Decision-only wrapper. None means another exact SAT method must continue.
+#[allow(dead_code)]
+pub fn solve_xor_cnf(cnf: &Cnf) -> Option<bool> {
+    match solve_xor_cnf_with_model(cnf) {
+        XorSolveOutcome::Unsupported => None,
+        XorSolveOutcome::Unsat => Some(false),
+        XorSolveOutcome::Sat(_) => Some(true),
     }
 }
