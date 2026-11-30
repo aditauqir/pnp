@@ -7,10 +7,12 @@
 #[allow(dead_code)]
 #[path = "../solution.rs"]
 mod sat;
+#[path = "symmetry_prepass.rs"]
+mod symmetry_prepass;
 #[path = "xor_prepass.rs"]
 mod xor_prepass;
 
-pub use sat::{parse_dimacs, Clause};
+pub use sat::{Clause, parse_dimacs};
 use std::env;
 use std::fs;
 use std::process;
@@ -243,6 +245,39 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
                 stats: SearchStats::default(),
             });
         }
+    }
+
+    match symmetry_prepass::decide(variable_count, clauses)? {
+        symmetry_prepass::Outcome::Sat { model: sparse, .. } => {
+            let mut model = Vec::new();
+            model
+                .try_reserve_exact(variable_count)
+                .map_err(|error| format!("could not allocate assignment: {error}"))?;
+            model.resize(variable_count, false);
+            for (variable, value) in sparse {
+                let index = variable
+                    .checked_sub(1)
+                    .ok_or_else(|| "symmetry prepass returned variable zero".to_string())?;
+                if index >= variable_count {
+                    return Err("symmetry prepass returned an invalid variable".to_string());
+                }
+                model[index] = value;
+            }
+            if !sat::assignment_satisfies(variable_count, clauses, &model)? {
+                return Err("symmetry prepass produced an invalid assignment".to_string());
+            }
+            return Ok(SolveOutcome {
+                model: Some(model),
+                stats: SearchStats::default(),
+            });
+        }
+        symmetry_prepass::Outcome::Unsat { .. } => {
+            return Ok(SolveOutcome {
+                model: None,
+                stats: SearchStats::default(),
+            });
+        }
+        symmetry_prepass::Outcome::Unsupported { .. } => {}
     }
 
     let mut stats = SearchStats::default();

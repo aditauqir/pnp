@@ -30,6 +30,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
+`dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass. It checks direct variable swaps, then tries at most a cubic number of orbit representatives. If that is too many, DPLL continues its normal search.
+
 `svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
 
 The Lean proof covers finite search. It does not prove P = NP or show that this search is fast.
