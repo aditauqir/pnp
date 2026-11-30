@@ -13,16 +13,16 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine and [symmetry prepasses](final_solution/open_3sat/symmetry_partition_attack.md), plus [algebraic limits](final_solution/open_3sat/polynomial_calculus_route.md)
+- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine and [symmetry prepasses](final_solution/open_3sat/symmetry_partition_attack.md), [signed-flip proof](final_solution/open_3sat/signed_flip_orbits.lean), and a [prepass work bound](final_solution/open_3sat/count_quotient_complexity.md)
 - [Lean finite-search proof](final_solution/proof.lean)
 - [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
 - [Lean affine-factor elimination checks](final_solution/open_3sat/affine_factor_elimination.lean)
 - [Lean conditional SAT-to-NP cost transfer](final_solution/complexity_transfer.lean)
-- [CLIQUE (open): 3-SAT reduction, exact search, and Lean proof](final_solution/open_clique/README.md), plus [state-merge](final_solution/open_clique/common_neighborhood_route.md) and [LP-kernel](final_solution/open_clique/lp_vertex_cover_route.md) limits
+- [CLIQUE (open): 3-SAT reduction, exact search, and Lean proof](final_solution/open_clique/README.md), plus [state-merge](final_solution/open_clique/common_neighborhood_route.md), [LP-kernel](final_solution/open_clique/lp_vertex_cover_route.md), and [degeneracy-search](final_solution/open_clique/degeneracy_order_route.md) limits
 - [Lean counterexample to a claimed polynomial CLIQUE method](final_solution/open_clique/omegaMAX_counterexample.lean)
-- [Hamiltonian Path (open): exact subset search](final_solution/open_hamiltonian_path/README.md), plus [degree-cost](final_solution/open_hamiltonian_path/degree_cost_spanning_tree_route.md) and [Kronecker](final_solution/open_hamiltonian_path/kronecker_coefficient_route.md) routes
+- [Hamiltonian Path (open): exact subset search](final_solution/open_hamiltonian_path/README.md), plus [degree-cost](final_solution/open_hamiltonian_path/degree_cost_spanning_tree_route.md), [Kronecker](final_solution/open_hamiltonian_path/kronecker_coefficient_route.md), and [A* MST](final_solution/open_hamiltonian_path/astar_mst_relaxation.md) routes
 - [Knapsack (open): exact capacity table](final_solution/open_knapsack/README.md), plus [interval-list](final_solution/open_knapsack/generating_function_pack.md) and [CRT](final_solution/open_knapsack/modular_crt_route.md) route checks
-- [TSP (open): exact search and cycle-cover filter](final_solution/open_tsp/README.md), plus [Petersen](final_solution/open_tsp/assignment_branch_petersen.md), [log-determinant](final_solution/open_tsp/logdet_full_support_route.md), and [Kronecker collision](final_solution/open_tsp/logdet_kronecker_collision.md) routes
+- [TSP (open): exact search and cycle-cover filter](final_solution/open_tsp/README.md), plus [Petersen](final_solution/open_tsp/assignment_branch_petersen.md), [log-determinant](final_solution/open_tsp/logdet_full_support_route.md), [Kronecker collision](final_solution/open_tsp/logdet_kronecker_collision.md), [matrix](final_solution/open_tsp/matrix_multiplication_route.md), and [circuit-bound](final_solution/open_tsp/algebraic_lower_bound_vs_pnp.md) audits
 - [SVM phase-guess results](final_solution/open_3sat/svm_phase_results.md)
 - [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
 - [Short paper](final_solution/IEEE_paper.pdf)

@@ -38,6 +38,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `symmetry_quotient_dp.md` eliminates true-count factors when the symmetry classes interact through low-width links.
 
+`count_quotient_complexity.md` gives a conservative polynomial work bound for that prepass. Inputs it cannot handle return to DPLL, which still has exponential worst-case time.
+
 `residual_symmetry.lean` proves that simplifying a formula under a partial assignment keeps exactly the same satisfying extensions. It proves this reduction step, not the Rust prepass or a general SAT runtime bound.
 
 `signed_flip_orbits.lean` proves that even sign flips connect exactly the rows with matching true-count parity, and unrestricted flips connect every two equal-length rows.

@@ -16,3 +16,4 @@ Input is `n m`, then `m` undirected edges on vertices `0` through `n-1`. Run `ru
 - [Fixed DAG orientation](dag_orientation_route.md)
 - [Degree-cost spanning-tree reformulation](degree_cost_spanning_tree_route.md)
 - [Kronecker coefficient extraction attempt](kronecker_coefficient_route.md)
+- [A* with an MST relaxation](astar_mst_relaxation.md)

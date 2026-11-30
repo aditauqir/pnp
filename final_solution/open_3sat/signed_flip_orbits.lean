@@ -23,6 +23,11 @@ def trueCount : List Bool → Nat
   | false :: rest => trueCount rest
   | true :: rest => trueCount rest + 1
 
+def parityRepresentative : Nat → Bool → List Bool
+  | 0, _ => []
+  | n + 1, false => false :: parityRepresentative n false
+  | n + 1, true => true :: parityRepresentative n false
+
 theorem flipBit_self_cancel (left right : Bool) :
     flipBit left (flipBit left right) = right := by
   cases left <;> cases right <;> rfl
@@ -83,6 +88,55 @@ theorem even_flip_reaches_iff_same_parity (left right : List Bool)
       omega
     exact ⟨mask, hMaskLength, hEven, hReach⟩
 
+theorem parityRepresentative_length (n : Nat) (odd : Bool) :
+    (parityRepresentative n odd).length = n := by
+  induction n generalizing odd with
+  | zero => simp [parityRepresentative]
+  | succ n ih => cases odd <;> simp [parityRepresentative, ih false]
+
+theorem parityRepresentative_even_count (n : Nat) :
+    trueCount (parityRepresentative n false) = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simpa [parityRepresentative, trueCount] using ih
+
+theorem parityRepresentative_count_parity (n : Nat) (odd : Bool) (hLength : 0 < n) :
+    trueCount (parityRepresentative n odd) % 2 = (if odd then 1 else 0) := by
+  cases n with
+  | zero => omega
+  | succ n =>
+      cases odd <;>
+        simp [parityRepresentative, trueCount, parityRepresentative_even_count]
+
+theorem every_row_even_flip_to_parity_representative (row : List Bool)
+    (hLength : 0 < row.length) :
+    ∃ odd mask, mask.length = row.length ∧ trueCount mask % 2 = 0 ∧
+      flipMask row mask = parityRepresentative row.length odd := by
+  by_cases hOdd : trueCount row % 2 = 1
+  · let representative := parityRepresentative row.length true
+    have hRepresentativeLength : representative.length = row.length :=
+      parityRepresentative_length row.length true
+    have hRepresentativeParity : trueCount representative % 2 = 1 := by
+      exact parityRepresentative_count_parity row.length true hLength
+    have hSameParity : trueCount row % 2 = trueCount representative % 2 := by
+      omega
+    rcases (even_flip_reaches_iff_same_parity row representative
+      (by simp [hRepresentativeLength])).2 hSameParity with
+      ⟨mask, hMaskLength, hEven, hReach⟩
+    exact ⟨true, mask, hMaskLength, hEven, hReach⟩
+  · let representative := parityRepresentative row.length false
+    have hRepresentativeLength : representative.length = row.length :=
+      parityRepresentative_length row.length false
+    have hRepresentativeParity : trueCount representative % 2 = 0 := by
+      exact parityRepresentative_count_parity row.length false hLength
+    have hRowEven : trueCount row % 2 = 0 := by omega
+    have hSameParity : trueCount row % 2 = trueCount representative % 2 := by
+      omega
+    rcases (even_flip_reaches_iff_same_parity row representative
+      (by simp [hRepresentativeLength])).2 hSameParity with
+      ⟨mask, hMaskLength, hEven, hReach⟩
+    exact ⟨false, mask, hMaskLength, hEven, hReach⟩
+
 theorem full_flip_reaches (left right : List Bool)
     (hLength : left.length = right.length) :
     ∃ mask, mask.length = left.length ∧ flipMask left mask = right := by
@@ -91,4 +145,5 @@ theorem full_flip_reaches (left right : List Bool)
     flipMask_cancel left right hLength⟩
 
 #print axioms even_flip_reaches_iff_same_parity
+#print axioms every_row_even_flip_to_parity_representative
 #print axioms full_flip_reaches

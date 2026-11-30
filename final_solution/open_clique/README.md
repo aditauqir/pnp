@@ -14,6 +14,8 @@ Example: `(x1 or x2) and (not x1 or x2)` gives four vertices: `C1:x1`, `C1:x2`, 
 
 The [common-neighborhood route](common_neighborhood_route.md) gives an exact state merge and a family where this merge keeps exponentially many distinct states.
 
+The [degeneracy-order route](degeneracy_order_route.md) is polynomial when graph degeneracy is logarithmic, then shows a complete multipartite family where that search grows exponentially.
+
 The [vertex-cover LP route](lp_vertex_cover_route.md) keeps a `2s`-vertex kernel, but a balanced odd-cycle family retains all `2s` vertices and still needs exact search.
 
 The [Hoffman and theta bounds](hoffman_lex_family.md) stay above the true clique number on an explicit product family.

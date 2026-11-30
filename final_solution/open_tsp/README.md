@@ -28,5 +28,7 @@ The [Kronecker collision note](logdet_kronecker_collision.md) shows why binary w
 
 The [prefix-state bound](prefix_language_state_bound.md) shows why endpoint, visited count, and cost do not make an exact polynomial-size path DP.
 
+The [matrix-multiplication paper audit](matrix_multiplication_route.md) finds no way to remove TSP's exponential subset states. The [Hamiltonian-cycle circuit-bound audit](algebraic_lower_bound_vs_pnp.md) explains why that arithmetic result does not prove `P ≠ NP`.
+
 author: Adi (Noor Tauqir)<br>
 license: GNU AGPL v3.0
