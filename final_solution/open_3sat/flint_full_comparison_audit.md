@@ -56,6 +56,8 @@ XOR all ten equations. Every edge variable occurs at its two endpoints and cance
 
 The external Rust replay with `--both-outside` keeps all 120 vertices and 6,780 edges, completes 36,738,780 intersections with no refinements and no Phi hits, then reports SAT. Every live edge has 1 entries, yet this formula has no solution. Under these simulator readings, that contradicts Theorem 4.1's claim that each surviving 1 belongs to a full solution. The run uses `/Users/aditauqir/Code/pnp-check/flint_general.rs` and `/Users/aditauqir/Code/pnp-check/flint_tseitin_petersen_check.rs`; it is still conditional on the paper's underspecified Rule 1–2 handling for vertex sequences. It does not prove P ≠ NP.
 
+The repository's separate XOR prepass returns UNSAT on the same formula by collecting the ten four-clause parity groups and row-reducing them over GF(2). The full DPLL wrapper also returns UNSAT with zero search nodes. This is an exact result for parity-structured formulas, not unrestricted 3-SAT.
+
 `flint_phi_preservation_contract.lean` states the local invariant needed to justify the stronger Phi test: if each input edge retains every assignment-true literal outside its own endpoints, their intersection cannot have both polarities zero outside all four endpoint cells. The full simulator failure shows that this local condition alone does not establish global completeness.
 
 ## Lean checks and literature

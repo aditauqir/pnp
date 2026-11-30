@@ -88,6 +88,7 @@ List:
 [NUDGE 20] "Noor (Author): woah what do you mean? what is the polynomial?"
 [NUDGE 21] "Noor (Author): infodump on polynomial-size NP certificates, 3-COLORING, fixed versus input k for CLIQUE, binary-encoded arithmetic bit costs, adding constants to negative edge weights, and stating certificate size and verifier time explicitly."
 [NUDGE 22] "Noor (Author): the SAT work has a useful restricted result. A new probe encodes parity constraints whose original graph has treewidth 99; after eliminating those constraints, the remaining factors form a p what do you mwan by unrestricted?"
+[NUDGE 23] "Noor (Author): hmm resume the goal but focus on cracking on np complete proem right now and no literature agent running delete that local model off the device and use the internet on the own, look in rsa keys and crypography and see if osmething can be inferrred from there"
 
 Deliverable:
 
