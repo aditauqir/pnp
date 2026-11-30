@@ -4,7 +4,7 @@ SAT asks whether a Boolean formula can be made true by choosing true or false fo
 
 `solution.rs` tries every assignment. With `n` variables, it may try `2^n` choices. The program is exact, but this is not a polynomial-time algorithm.
 
-`dpll.rs` first tries the exact affine prepass for units and complete 2- and 3-variable XOR groups. It can also change affine coordinates and solve a residual 2-CNF with strongly connected components. If these checks do not settle it, DPLL takes over. The full method is exact, but its worst case is still exponential.
+`dpll.rs` first tries the exact affine prepass for units and complete 2- and 3-variable XOR groups. It can change affine coordinates for residual 2-CNF, then use factor elimination if min-fill finds logarithmic width. If no prepass route settles it, DPLL continues. The full method is exact, but its worst case is still exponential.
 
 The example files include a satisfiable 3-SAT formula and an unsatisfiable formula. 3-SAT limits each clause to at most three literals.
 
@@ -13,6 +13,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 `dpll.lean` checks pure-literal assignment, unit propagation, both branch values, and the full-tree count `2^(n+1)-1`.
 
 `xor_clause_family.lean` checks the unit and XOR clause encodings. `affine_basis_change.lean` checks the small coordinate-change example.
+
+`affine_factor_elimination.lean` checks the exact Boolean projection and saved-choice rule used by factor elimination.
 
 `mixed_xor_2cnf.lean` checks the finite relation facts behind the known NP-complete boundary for mixed XOR and 2-CNF.
 

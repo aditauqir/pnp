@@ -16,6 +16,25 @@ The matrix has `q` equations and `v` active variables, with `v` no larger than t
 
 ## Checks
 
+`affine_factor_elimination.lean` states the local DP rule: eliminate one Boolean variable by OR-ing the two bucket rows. Its theorems prove the result is true exactly when some extension satisfies every bucket factor; the saved false-first choice is sound and complete. It also proves that width `W <= log2(S)` bounds a table by `2S` rows. This is a finite recurrence proof, not a proof of the Rust implementation or of general SAT.
+
+For a separator row `z` and bucket `B`, the transition is `G(z) = (AND over F in B of F(z, false)) OR (AND over F in B of F(z, true))`. A true row stores `false` when the first side works, otherwise `true`. During reverse backtracking, `z` is already assigned because it contains only variables eliminated later. This reconstructs one full coordinate assignment without saving every complete solution.
+
+The external factor-DP probe is `/Users/aditauqir/Code/pnp-check/xor-treewidth-dp/factor_dp_probe.rs`. It checks a width-2 3-CNF chain with 80 variables, a padded unsatisfiable core on the same low-width structure, and 300 random 7-variable formulas against brute force. It verifies every SAT model and rejects false SAT/UNSAT outcomes. Run it outside the repository:
+
+```sh
+rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/xor-treewidth-dp/factor_dp_probe.rs -o /tmp/pnp_affine_treewidth_probe
+/tmp/pnp_affine_treewidth_probe
+```
+
+The expected output is:
+
+```text
+low-width SAT chain: SAT model validates
+low-width padded contradiction: UNSAT
+random CNF cross-check: 300 formulas, no false SAT/UNSAT
+```
+
 The external Rust probe is `/Users/aditauqir/Code/pnp_xor_probe/probe.rs`; it imports `xor_prepass.rs`. Run it with:
 
 ```sh
