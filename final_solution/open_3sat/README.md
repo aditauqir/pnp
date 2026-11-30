@@ -26,6 +26,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `renamable_horn.md` records a componentwise route for formulas that become Horn after variable sign flips. Other formulas still fall through to DPLL.
 
+`ie_nilpotent_collapse.md` checks that a square-zero conflict marker collapses under the idempotent force rules used by the inclusion–exclusion circuit.
+
 `xor_residual_route.md` gives an exact polynomial-time route when the post-parity factor graph has logarithmic treewidth. General SAT remains open.
 
 `basis_change_route.md` records a non-unit family where a different affine basis shrinks the residual graph from width `d-1` to width 2.
