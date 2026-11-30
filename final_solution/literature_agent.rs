@@ -14,6 +14,7 @@ const MODEL_ID: &str = "Ternary-Bonsai-2.5-27B-PTQ1_0";
 const MODEL_FILE: &str = "/Users/aditauqir/Code/pnp-check/local_models/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf";
 const SERVER_BIN: &str = "/Users/aditauqir/Code/pnp-check/local_models/prism-llama/llama-prism-b12232-f702476/llama-server";
 const PI_AGENT_DIR: &str = "/Users/aditauqir/Code/pnp-check/pi-literature-agent";
+const PI_MCP_HELPER: &str = "/Users/aditauqir/Code/transgender/pnp/final_solution/pi_mcp_call.mjs";
 const REPO_DIR: &str = "/Users/aditauqir/Code/transgender/pnp";
 const QUEUE_DIR: &str = "/Users/aditauqir/Code/pnp-check/literature-queue";
 const SERVER_URL: &str = "http://127.0.0.1:8088/v1/models";
@@ -113,6 +114,85 @@ fn server_is_ready() -> bool {
         && String::from_utf8_lossy(&output.stdout).contains(MODEL_ID)
 }
 
+fn first_url(text: &str) -> Option<&str> {
+    let start = [text.find("https://"), text.find("http://")]
+        .into_iter()
+        .flatten()
+        .min()?;
+    let tail = &text[start..];
+    let end = tail.find(char::is_whitespace).unwrap_or(tail.len());
+    let mut url = &tail[..end];
+    while url.ends_with(['.', ',', ';', ')', ']']) {
+        url = &url[..url.len() - 1];
+    }
+    (!url.is_empty()).then_some(url)
+}
+
+fn json_string(value: &str) -> String {
+    let mut encoded = String::from("\"");
+    for character in value.chars() {
+        match character {
+            '"' => encoded.push_str("\\\""),
+            '\\' => encoded.push_str("\\\\"),
+            '\n' => encoded.push_str("\\n"),
+            '\r' => encoded.push_str("\\r"),
+            '\t' => encoded.push_str("\\t"),
+            character if character.is_control() => {
+                encoded.push_str(&format!("\\u{:04x}", character as u32));
+            }
+            character => encoded.push(character),
+        }
+    }
+    encoded.push('"');
+    encoded
+}
+
+/// Run the Pi web-access MCP tool directly, so a model tool-call guess cannot
+/// replace an actual search or page fetch.
+fn fetch_pi_evidence(query: &str, pi_dir: &Path) -> Result<String, Box<dyn Error>> {
+    let helper = env_path("PNP_PI_MCP_HELPER", PI_MCP_HELPER);
+    if !helper.is_file() {
+        return Err(format!("Pi MCP bridge is missing: {}", helper.display()).into());
+    }
+
+    let (tool, arguments) = if let Some(url) = first_url(query) {
+        ("fetch_content", format!("{{\"url\":{}}}", json_string(url)))
+    } else {
+        (
+            "web_search",
+            format!(
+                "{{\"query\":{},\"numResults\":1}}",
+                json_string(query)
+            ),
+        )
+    };
+    let output = Command::new("node")
+        .arg(&helper)
+        .arg(tool)
+        .arg(arguments)
+        .env("PI_CODING_AGENT_DIR", pi_dir)
+        .current_dir(env_path("PNP_LITERATURE_REPO", REPO_DIR))
+        .output()?;
+    if !output.status.success() {
+        return Err(format!(
+            "Pi {tool} failed with {}; stdout: {}; stderr: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stdout).trim(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        )
+        .into());
+    }
+    let evidence = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if evidence.is_empty() || !evidence.contains("https://") {
+        return Err(format!(
+            "Pi {tool} returned no linked source; query remains pending. stderr: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        )
+        .into());
+    }
+    Ok(evidence)
+}
+
 fn start_server_if_needed(root: &Path) -> Result<(), Box<dyn Error>> {
     if server_is_ready() {
         return Ok(());
@@ -143,6 +223,9 @@ fn start_server_if_needed(root: &Path) -> Result<(), Box<dyn Error>> {
             "--ubatch-size", "128",
             "--n-gpu-layers", "99",
             "--api-key", "none",
+            "--reasoning", "off",
+            "--reasoning-format", "none",
+            "--reasoning-budget", "0",
             "--no-reasoning-preserve",
         ])
         .stdin(Stdio::null())
@@ -163,15 +246,16 @@ fn start_server_if_needed(root: &Path) -> Result<(), Box<dyn Error>> {
     Err(format!("llama-server did not become ready; see {}", log_path.display()).into())
 }
 
-fn make_prompt(batch: &[(String, String)]) -> String {
+fn make_prompt(batch: &[(String, String)], evidence: &str) -> String {
     let mut prompt = String::from(concat!(
-        "You are a local literature scout. Search the web, not memory. Use one web_search call for this query with numResults=1. Do not fetch. ",
-        "Return only: source title, exact URL, and one sentence under 25 words. Label unverified algorithm results as claims.\n\nQuery:\n"
+        "Summarize only the Pi web-tool evidence below. Do not add facts from memory. ",
+        "If the evidence does not answer the query, say so. Keep it under 60 words.\n\nQuery:\n"
     ));
     for (id, query) in batch {
         prompt.push_str(&format!("\n[{id}] {query}\n"));
     }
-    prompt.push_str("\nKeep the entire answer under 100 words.");
+    prompt.push_str("\nPi web-tool evidence:\n");
+    prompt.push_str(evidence);
     prompt
 }
 
@@ -190,19 +274,22 @@ fn run_batch(root: &Path) -> Result<(), Box<dyn Error>> {
         let query = fs::read_to_string(path)?.trim().to_owned();
         batch.push((id, query));
     }
+    let pi_dir = env_path("PNP_PI_AGENT_DIR", PI_AGENT_DIR);
+    let evidence = fetch_pi_evidence(&batch[0].1, &pi_dir)?;
     start_server_if_needed(root)?;
 
-    let prompt = make_prompt(&batch);
-    let pi_dir = env_path("PNP_PI_AGENT_DIR", PI_AGENT_DIR);
+    let prompt = make_prompt(&batch, &evidence);
     let repo = env_path("PNP_LITERATURE_REPO", REPO_DIR);
     let output = Command::new("pi")
         .args([
+            "--thinking", "off",
+            "--system-prompt",
+            "You summarize only supplied Pi web-tool evidence. Do not invent details. Give a short answer and mention when the evidence is incomplete.",
             "--provider", "local-ternary",
             "--model", MODEL_ID,
             "--no-session",
             "--no-mcp",
-            "--no-builtin-tools",
-            "--tools", "web_search",
+            "--no-tools",
             "--print", &prompt,
         ])
         .env("PI_CODING_AGENT_DIR", pi_dir)
@@ -232,7 +319,9 @@ fn run_batch(root: &Path) -> Result<(), Box<dyn Error>> {
     for (id, query) in &batch {
         result.push_str(&format!("- `{id}`: {query}\n"));
     }
-    result.push_str("\n## Pi report\n\n");
+    result.push_str("\n## Pi web-tool result\n\n");
+    result.push_str(&evidence);
+    result.push_str("\n\n## Local model summary (unverified)\n\n");
     result.push_str(&report);
     result.push('\n');
     fs::write(&result_path, result)?;
