@@ -22,7 +22,13 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `xor_residual_route.md` gives an exact polynomial-time route when the post-parity factor graph has logarithmic treewidth. General SAT remains open.
 
-`basis_change_route.md` records a non-unit family where a different affine basis shrinks the residual graph from width `d-1` to width 2. This does not work for every formula.
+`basis_change_route.md` records a non-unit family where a different affine basis shrinks the residual graph from width `d-1` to width 2.
+
+`product_symmetry_route.md` counts a high-treewidth family by fixed-class orbits. Its method needs a small supplied symmetry partition.
+
+`polynomial_calculus_route.md` checks a low-degree algebraic refutation route against random 3-CNF lower bounds.
+
+`positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
 `svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
 
