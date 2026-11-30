@@ -28,6 +28,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `polynomial_calculus_route.md` checks a low-degree algebraic refutation route against random 3-CNF lower bounds.
 
+`asher_3sat_claim_audit.md` records a Lean-checked counterexample to a claimed polynomial 3-SAT descent lemma. It does not prove P ≠ NP.
+
 `positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
 `dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass. It checks direct variable swaps, then tries at most a cubic number of orbit representatives. If that is too many, DPLL continues its normal search.
