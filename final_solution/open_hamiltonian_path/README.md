@@ -17,3 +17,4 @@ Input is `n m`, then `m` undirected edges on vertices `0` through `n-1`. Run `ru
 - [Degree-cost spanning-tree reformulation](degree_cost_spanning_tree_route.md)
 - [Kronecker coefficient extraction attempt](kronecker_coefficient_route.md)
 - [A* with an MST relaxation](astar_mst_relaxation.md)
+- [Twin-class count DP state growth](twin_class_dp_route.md)

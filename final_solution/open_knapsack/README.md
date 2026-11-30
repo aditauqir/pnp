@@ -26,7 +26,7 @@ After gcd scaling, the capacity table uses `C = min(scaled capacity, sum of elig
 
 Compile with `rustc --edition=2024 solution.rs -o knapsack`. Give `n capacity target`, then one `weight value` pair per item. It prints `YES` or `NO`.
 
-See `research.md` for other exact methods and their limits. `generating_function_pack.md` tests coefficient packing and interval lists; `modular_crt_route.md` checks separate and joint residue methods. These routes still have exponential worst cases in the binary input size.
+See `research.md` for other exact methods and their limits. `generating_function_pack.md` tests coefficient packing and interval lists; `modular_crt_route.md` checks separate and joint residue methods. These routes still have exponential worst cases in the binary input size. `bit_column_dp_route.lean` rejects carry-only column states and counts distinct residuals for that representation.
 
 `lattice_cvp_route.md` gives an exact subset-sum embedding in closest vector. `lattice_coordinate_descent_route.md` shows why one-coordinate search gets stuck.
 
