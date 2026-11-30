@@ -10,6 +10,10 @@ Valiant–Vazirani randomly adds GF(2) inner-product constraints. For an `n`-var
 
 This narrows the inclusion–exclusion target from exact `#SAT` to a promise counter, but does not supply the missing contraction. The existing coefficient table can still be dense on a unique-solution formula: one positive unit clause per variable has one model and `2^n` distinct coefficients, each `+1` or `-1`, hence nonzero modulo every prime. This blocks sparse explicit-table evaluation; a compact factored contraction remains unproved.
 
+## Recent affine-isolation barrier
+
+An October 2026 arXiv preprint by Ben Daniel claims that any polynomial-size, input-dependent isolator which outputs explicit affine equations and succeeds with probability `Ω(n^-δ)` for a fixed `δ < 1` on every circuit whose nonempty solution set is affine implies `NP ⊆ P/poly`. It does not cover the Valiant–Vazirani `Θ(1/n)` endpoint, arbitrary UniqueSAT algorithms, or a modular counter that does not output affine filters. The result is a scope warning for attempts to improve affine hashing; it does not derandomize Valiant–Vazirani or prove `P ≠ NP`. This is an arXiv preprint, not independently verified here. [Ben Daniel, arXiv:2610.11432](https://arxiv.org/abs/2610.11432).
+
 ## RSA benchmark and lower-bound scope
 
 The multiplier CNFs in [`rsa_factor_scale_probe.md`](rsa_factor_scale_probe.md) are a useful unique-witness test ladder. Their planted assignments are unique because the semiprime has only the two prime-factor orders, `p < q` keeps one, and each Tseitin gate output is forced. This says nothing about unrestricted SAT contraction: a solver that passes these structured cases has not handled the hard worst cases.

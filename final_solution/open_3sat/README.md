@@ -24,6 +24,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `../agent_reports/vv_modular_rsa.md` checks the Valiant–Vazirani/modular-count route. `vv_modular_unique.lean` checks the zero-or-one count lemma; `../agent_reports/rsa_factor_scale_probe.md` records the 4/16/32/64-bit multiplier-CNF benchmark.
 
+`sparse_hash_coverage.lean` checks a support limit for sparse homogeneous parity hashes. `../agent_reports/sparse_vv_isolation.md` compares that limit with the published sparse-isolation result.
+
 `small_backdoor.md` records a componentwise capped route through formulas that become 2-SAT after a small variable set is assigned.
 
 `renamable_horn.md` records a componentwise route for formulas that become Horn after variable sign flips. Other formulas still fall through to DPLL.
