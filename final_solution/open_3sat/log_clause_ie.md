@@ -1,6 +1,6 @@
 # SAT inclusion-exclusion check
 
-Status: this proves an exact counting identity for every finite CNF and a polynomial bound for a logarithmic-clause subcase. It does not solve unrestricted 3-SAT or P = NP.
+Status: this proves an exact counting identity for every finite CNF and a polynomial mask bound for a logarithmic-clause subcase. It does not solve unrestricted 3-SAT or P = NP.
 
 ## Lean result
 
@@ -14,13 +14,15 @@ The result applies to all clause widths and any finite list of candidate assignm
 
 ## Restricted polynomial case
 
-Let `m` be the number of clauses, `k` a fixed clause-width limit, and `c` a fixed constant. The Lean theorem `subset_masks_le_poly` proves that if
+Let `m` be the number of clauses, `k` the maximum clause width, and `c` a fixed constant. The Lean theorem `subset_masks_le_poly` proves that if
 
 `n > 0` and `m <= c * (Nat.log2 n + 1)`,
 
-then the number of clause masks is at most `(2*n)^c`. `subset_literal_budget_le_poly` bounds literal inspections across all masks by `k*m*(2*n)^c` when each clause has at most `k` literals.
+then the number of clause masks is at most `(2*n)^c`. `subset_literal_budget_le_poly` bounds literal inspections across all masks by `k*m*(2*n)^c` when each clause has at most `k` literals. In a standard encoding where all `n` variables appear, the input length is at least `n`, so this bound is polynomial in input length. Lean proves these mask and literal-count bounds; it does not formalize the full machine-level algorithm or bit-cost analysis.
 
-For each mask, compute its intersection count by making every selected literal false. At most `k*m` variable constraints are collected. A conflict gives count zero; otherwise, if `a` distinct variables are fixed, the intersection has `2^(n-a)` assignments. Sorting those constraints takes polynomial time, and the signed accumulator has at most `n+m+O(1)` bits. Thus this direct algorithm takes `2^m * poly(n,m,k)` bit operations, polynomial in `n` for fixed `c,k` under the displayed clause bound. The Lean file checks the mask and literal budgets; this note gives the constraint-counting and bit-cost argument.
+For each mask, compute its intersection count by making every selected literal false. At most `k*m` variable constraints are collected. A conflict gives count zero; otherwise, if `a` distinct variables are fixed, the intersection has `2^(n-a)` assignments. Sorting those constraints takes polynomial time, and the signed accumulator has at most `n+m+O(1)` bits. Thus this direct algorithm takes `2^m * poly(n,m,k)` bit operations, polynomial in input length under the displayed clause bound.
+
+This is not a useful asymptotic subcase of fixed-width 3-SAT: if all `n` variables appear and clauses have width at most 3, then `n <= 3m`. For fixed `c`, also requiring `m <= c log_2 n` leaves only bounded `n`. The nontrivial family is general CNF with a logarithmic number of possibly wide clauses. It gives no polynomial algorithm for unrestricted 3-SAT.
 
 ## Attempt to extend it to general 3-SAT
 

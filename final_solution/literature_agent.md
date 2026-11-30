@@ -1,6 +1,6 @@
 # Local literature agent
 
-The local Pi agent searches current pages with the Ternary Bonsai GGUF. Queries from several problem agents can wait in one queue; `run` sends up to three in one Pi session. Search reports keep source links and mark new algorithm results as claims for review. Fetch and proof checks are a separate follow-up after a promising result is found.
+The local Pi agent searches current pages with the Ternary Bonsai GGUF. Queries from several problem agents can wait in one queue; `run` handles one query per session to stay within the local model's output limit. Search reports keep source links and mark new algorithm results as claims for review. Fetch and proof checks are a separate follow-up after a promising result is found.
 
 ## Use
 
