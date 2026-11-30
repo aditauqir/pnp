@@ -24,7 +24,7 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `basis_change_route.md` records a non-unit family where a different affine basis shrinks the residual graph from width `d-1` to width 2.
 
-`product_symmetry_route.md` counts a high-treewidth family by fixed-class orbits. Its method needs a small supplied symmetry partition.
+`product_symmetry_route.md` counts a high-treewidth family by fixed-class orbits. `symmetry_prepass.rs` finds direct swap classes for the DPLL solver. `symmetry_partition_attack.md` records which symmetries this misses, and `symmetry_orbits.lean` checks the one- and two-class orbit rule.
 
 `polynomial_calculus_route.md` checks a low-degree algebraic refutation route against random 3-CNF lower bounds.
 

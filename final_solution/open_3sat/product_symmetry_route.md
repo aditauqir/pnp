@@ -55,6 +55,6 @@ rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/sat-product-
 /tmp/pnp-sat-product-symmetry
 ```
 
-[`product_symmetry.lean`](product_symmetry.lean) checks the direct model count and orbit sum agree at `m=4`. This finite check supports the example only; the general orbit formula follows from the group action and orbit sizes above.
+[`product_symmetry.lean`](product_symmetry.lean) checks the direct model count and orbit sum agree at `m=4`. This finite check supports the example only; the general orbit formula follows from the group action and orbit sizes above. `symmetry_orbits.lean` proves the one- and two-class SAT representative rule under adjacent-swap invariance.
 
 This is an exact method for formulas with a small, efficiently certified symmetry quotient. It gives no such partition or quotient for an arbitrary 3-CNF. Finding one for every input, or proving another polynomial representation exists, remains unresolved; 3-SAT stays open.

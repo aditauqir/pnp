@@ -13,7 +13,7 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine prepasses, [symmetry counting](final_solution/open_3sat/product_symmetry_route.md), and [algebraic limits](final_solution/open_3sat/polynomial_calculus_route.md)
+- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine and [symmetry prepasses](final_solution/open_3sat/symmetry_partition_attack.md), plus [algebraic limits](final_solution/open_3sat/polynomial_calculus_route.md)
 - [Lean finite-search proof](final_solution/proof.lean)
 - [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
 - [Lean affine-factor elimination checks](final_solution/open_3sat/affine_factor_elimination.lean)
@@ -40,6 +40,7 @@ lean final_solution/proof.lean
 lean final_solution/complexity_transfer.lean
 lean final_solution/open_3sat/dpll.lean
 lean final_solution/open_3sat/affine_factor_elimination.lean
+lean final_solution/open_3sat/symmetry_orbits.lean
 lean final_solution/BASE_CASE_merge_sort/proof.lean
 lean final_solution/open_clique/proof.lean
 lean final_solution/open_clique/omegaMAX_counterexample.lean
