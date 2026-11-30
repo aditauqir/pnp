@@ -9,3 +9,8 @@ The method is exponential: O(n²·2ⁿ) time and O(2ⁿ) machine words. It does 
 Input is `n m`, then `m` undirected edges on vertices `0` through `n-1`. Run `rustc solution.rs -o hamiltonian-path` and pass the input file name.
 
 `proof.lean` checks the certificate conditions and a local endpoint step. `audit.md` covers those checks and algebraic search attempts.
+
+## Other checked routes
+
+- [Color coding and trace inclusion-exclusion](color_coding_route.md)
+- [Fixed DAG orientation](dag_orientation_route.md)
