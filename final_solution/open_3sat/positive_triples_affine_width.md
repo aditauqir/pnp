@@ -14,6 +14,14 @@ The Rust probe at `/Users/aditauqir/Code/pnp-check/xor-treewidth-dp/positive_tri
 
 The full-solver probe is `/Users/aditauqir/Code/pnp-check/xor-treewidth-dp/positive_triples_full_solver.rs`; both Rust probes are outside the repo.
 
+## Bipolar asymmetric variant
+
+The same affine obstruction survives a less obvious, bipolar formula. Keep all 1,140 positive triples on 20 variables, then add 17 negative clauses along a path anchored at `x0` and one negative tag clause `(¬x0 ∨ ¬x1 ∨ ¬x2)`. The witness `x0=x1=false`, all other variables true, satisfies all 1,158 clauses. Lean checks the witness, both signs for every variable, three distinct variables per clause, and that every clause is all-positive or all-negative. So no triple has four distinct parity masks, and no pure-literal or complete-XOR cleanup applies.
+
+The positive triples already make every parameter pair share a factor scope after any invertible affine change, by [`positive_triples_affine_width.lean`](positive_triples_affine_width.lean). A Lean check also confirms that none of the 190 single variable transpositions preserves the negative marker block; the positive block is invariant under every variable permutation. The Rust affine prepass reports `Unsupported` on this input. The full DPLL solver returns the supplied easy model with zero search nodes, so this remains a limit of that prepass, not a hard instance or a P = NP result.
+
+The fixed formula and its Lean checks are in [`affine_bipolar_counterexample.lean`](affine_bipolar_counterexample.lean). The external Rust probe is `/Users/aditauqir/Code/pnp-check/affine_adversary.rs`.
+
 Run the Lean check from the repo root:
 
 ```sh

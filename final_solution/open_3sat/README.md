@@ -56,6 +56,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `positive_triples_affine_width.md` shows one easy formula that stays high-width under affine changes.
 
+`affine_bipolar_counterexample.lean` checks a no-pure, asymmetric version of that affine-width limit.
+
 `dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass and after DPLL branches. It checks direct swaps and class sign flips, then uses exact count factors when the orbit list is too large. Elimination stops at a polynomial table cap; unsupported cases continue to DPLL, whose worst case is exponential.
 
 `svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
