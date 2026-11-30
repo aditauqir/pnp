@@ -87,6 +87,7 @@ List:
 [NUDGE 19] "Noor (Author): are you working on this right? To prove $P = NP$, you need both: one single algorithm (a recipe) that solves an NP-Complete problem, and that algorithm must run in polynomial time."
 [NUDGE 20] "Noor (Author): woah what do you mean? what is the polynomial?"
 [NUDGE 21] "Noor (Author): infodump on polynomial-size NP certificates, 3-COLORING, fixed versus input k for CLIQUE, binary-encoded arithmetic bit costs, adding constants to negative edge weights, and stating certificate size and verifier time explicitly."
+[NUDGE 22] "Noor (Author): the SAT work has a useful restricted result. A new probe encodes parity constraints whose original graph has treewidth 99; after eliminating those constraints, the remaining factors form a p what do you mwan by unrestricted?"
 
 Deliverable:
 

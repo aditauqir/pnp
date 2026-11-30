@@ -32,6 +32,10 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `asher_3sat_claim_audit.md` records a Lean-checked counterexample to a claimed polynomial 3-SAT descent lemma. It does not prove P ≠ NP.
 
+`flint_full_comparison_audit.md` records a test where a claimed 3-SAT method says UNSAT for a formula with solutions. Some rule details need review; P = NP stays open.
+
+`flint_formula_count.lean` checks the witness formula has 188 satisfying assignments.
+
 `bounded_flip_local_search.md` and `parity_radius2_trap.md` check limits of strict local descent.
 
 `prism_fixed_radius_descent.md` extends that trap to every fixed move radius. `res_xor_bit_php_audit.md` checks the scope of a recent parity-proof lower bound.

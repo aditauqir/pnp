@@ -39,10 +39,22 @@ Here `1` means the literal occurrence remains possible. The intersection is nonz
 
 In this intersection, the occurrence of `z` in C1 is zero, and C1 is an endpoint cell. The occurrence of `-z` in C4 is zero, and C4 is outside the four endpoint cells C1, C2, C3, and C5. The rule's written “at least one” condition is therefore true, while its explanation uses the stronger case where both zero occurrences are outside the endpoint cells.
 
-Applying the written rule sets this intersection to zero. Since it is the only support for `I_xy` from `S_3,5`, that comparison removes a sequence used by a satisfying solution. This is a counterexample to the local safety of the Phi rule as written. The final answer of the complete method on this input remains unverified, and the status of P versus NP remains open. A version using a “both outside” condition would need separate checking.
+Applying the written rule sets this intersection to zero. Since it is the only support for `I_xy` from `S_3,5`, that comparison removes a sequence used by a satisfying solution. The full Rust replay now returns UNSAT on this formula under its explicit rule readings; see [`flint_full_comparison_audit.md`](flint_full_comparison_audit.md). The paper leaves some implementation details open, so the full-run claim is conditional. P = NP remains open. The “both outside” case has a separate local Lean check.
+
+The Lean file also checks a disjoint-pair example: target `I_(z,b)` from C1/C2 and support `I_(-x,s)` from C3/C4. Both endpoint filters pass, and the intersection keeps the satisfying selection `y=z=b=s=true`, `x=w=a=c=t=false`. Here `y` is zero at C2, an endpoint cell, and `-y` is zero at C5, outside all four endpoint cells. So the written OR condition fires, while the both-outside condition does not. The pairs use four distinct clauses, avoiding shared-cell ambiguity.
+
+## Full-loop replay
+
+An external Rust model at `/Users/aditauqir/Code/pnp-check/flint_full_sim.rs` runs the construction closure, all S-set comparisons and directions, and repeated rounds. Under the printed OR rule and the explicit readings listed in its companion notes, it returns **UNSAT in round 1** for this formula. Exhaustive assignment enumeration gives 188 satisfying assignments. The first lexicographic Phi hit is `I_xy` against `I_xz`; their intersection contains the satisfying assignment `x=y=z=w=s=true`.
+
+The result was reproduced under reversed, target-first, and ten seeded pair/direction orders. The simulator also returned UNSAT when restricted to disjoint S-set comparisons. With Phi disabled, or with the stronger both-outside condition, it completed a round with SAT and no refinements. These are runs of an explicit Rust model, not a Lean proof of the whole program.
+
+The paper does not say how Rules 1–2 apply to vertex sequences. The model follows the edge rules as written and applies the stated vertex updates; all 33 vertex sequences survive construction. So treat the full-loop output as conditional on those explicit readings. It is evidence against the written OR rule and the paper's preservation argument, not a proof that P ≠ NP. The P = NP goal stays open.
 
 ## Checks
 
-`flint_phi_rule_counterexample.lean` proves the finite formula is satisfiable, has no pure variables, and that the written condition holds while the both-outside condition fails. It also computes the unique nonzero support for this comparison and shows the written rule removes it. Lean reports no `sorryAx`.
+`flint_phi_rule_counterexample.lean` checks both finite intersections, the satisfying selections, the endpoint filters, and the written OR versus both-outside conditions. It also proves that the selected literals survive every initial edge sequence. `flint_phi_both_outside.lean` proves the stronger local LCR fact. Lean reports only standard axioms for these files; there is no `sorryAx`.
 
-External Rust helpers are in `/Users/aditauqir/Code/pnp-check/`: `flint_phi_saturation.rs`, `flint_phi_real_intersection.rs`, `flint_phi_copies.rs`, and `flint_phi_vertices.rs`. They are outside this repository. The saturation helper applies the construction-time rules before checking the comparison.
+`flint_formula_count.lean` independently checks all 512 assignments to the nine variables and proves this formula has exactly 188 models. Its proofs use kernel reduction and have no `sorryAx`.
+
+Rebuild the full replay outside this repository with `rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_full_sim.rs -o /tmp/flint_full_sim && /tmp/flint_full_sim`. The source mapping, output, and limits are in `/Users/aditauqir/Code/pnp-check/flint_full_sim_notes.md`.
