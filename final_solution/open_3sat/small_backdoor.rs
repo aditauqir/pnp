@@ -202,7 +202,7 @@ fn assign_components(order: &[usize], reverse: &[Vec<usize>]) -> Vec<usize> {
     components
 }
 
-fn solve_two_cnf(variable_count: usize, clauses: &[Vec<i64>]) -> Option<Vec<bool>> {
+pub(crate) fn solve_two_cnf(variable_count: usize, clauses: &[Vec<i64>]) -> Option<Vec<bool>> {
     let mut graph = vec![Vec::new(); variable_count.saturating_mul(2)];
     let mut reverse = graph.clone();
     for clause in clauses {
@@ -263,7 +263,7 @@ fn join(parent: &mut [usize], sizes: &mut [usize], left: usize, right: usize) {
     sizes[left_root] = sizes[left_root].saturating_add(sizes[right_root]);
 }
 
-fn split_components(
+pub(crate) fn split_components(
     variable_count: usize,
     clauses: &[Vec<i64>],
 ) -> Vec<(Vec<usize>, Vec<Vec<i64>>)> {
@@ -300,7 +300,7 @@ fn split_components(
         .collect()
 }
 
-fn localize_component(
+pub(crate) fn localize_component(
     variables: &[usize],
     clauses: &[Vec<i64>],
 ) -> Result<Vec<Vec<i64>>, String> {

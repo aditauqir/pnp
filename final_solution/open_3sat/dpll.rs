@@ -6,6 +6,8 @@
 
 #[path = "recursive_horn.rs"]
 mod recursive_horn;
+#[path = "renamable_horn.rs"]
+mod renamable_horn;
 #[allow(dead_code)]
 #[path = "../solution.rs"]
 mod sat;
@@ -402,6 +404,28 @@ pub fn solve(variable_count: usize, clauses: &[Clause]) -> Result<SolveOutcome, 
             });
         }
         symmetry_prepass::Outcome::Unsupported { .. } => {}
+    }
+
+    // Renamable-Horn clauses reduce their sign choices to 2-SAT, then use
+    // forward chaining. A failed class check continues to the next route.
+    match renamable_horn::decide(compact_variable_count, &compact_clauses)? {
+        renamable_horn::Outcome::Unsupported => {}
+        renamable_horn::Outcome::Unsat => {
+            return Ok(SolveOutcome {
+                model: None,
+                stats: SearchStats::default(),
+            });
+        }
+        renamable_horn::Outcome::Sat(compact_model) => {
+            if !sat::assignment_satisfies(compact_variable_count, &compact_clauses, &compact_model)?
+            {
+                return Err("renamable-Horn prepass produced an invalid assignment".to_string());
+            }
+            return Ok(SolveOutcome {
+                model: Some(lift_model(&active_variables, compact_model)?),
+                stats: SearchStats::default(),
+            });
+        }
     }
 
     // Restricted exact fast path: if no capped strong 2-CNF backdoor is
