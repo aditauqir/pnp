@@ -10,6 +10,10 @@ The next TXT step is the actual target: an exact, deterministic polynomial-time 
 
 I also tried the merge-sort analogy directly. Merge sort can combine two sorted halves using a short ordered summary. If SAT variables are split into halves, clauses crossing the split couple their assignments; a direct dynamic program must keep the separator assignments. With a separator of size `s`, that table can have `2^s` entries, and arbitrary formulas can have `s = Θ(n)`. This shows why the plain split-and-merge pattern fails; it does not rule out a different compact summary.
 
+## Certificate-size check
+
+The general NP rule is that the whole certificate has polynomially many bits in the input length. Individual fields need not be constant-size; a vertex ID needs `O(log n)` bits, and binary arithmetic must count the bits of the values. SAT uses an `n`-bit assignment; Clique can use `k` vertex IDs (`O(k log n)` bits); Hamiltonian Path and TSP can use one `n`-vertex order; Knapsack and Partition can use an `n`-bit chosen-item list. Each proposed witness is checked in polynomial bit time. An exponential truth table is a bad certificate choice, but that alone does not prove a problem has no other short certificate. The hard step here remains finding a satisfying witness in polynomial time for every input.
+
 ## Candidate routes
 
 - **A* and Dijkstra:** better ordering can cut many states on easy cases. TSP A* still uses up to `n * 2^n` states. Need a proof that every input uses only polynomially many states, or a different exact compressed state representation.

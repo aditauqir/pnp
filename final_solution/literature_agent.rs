@@ -17,7 +17,7 @@ const PI_AGENT_DIR: &str = "/Users/aditauqir/Code/pnp-check/pi-literature-agent"
 const REPO_DIR: &str = "/Users/aditauqir/Code/transgender/pnp";
 const QUEUE_DIR: &str = "/Users/aditauqir/Code/pnp-check/literature-queue";
 const SERVER_URL: &str = "http://127.0.0.1:8088/v1/models";
-const BATCH_SIZE: usize = 3;
+const BATCH_SIZE: usize = 1;
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -165,16 +165,13 @@ fn start_server_if_needed(root: &Path) -> Result<(), Box<dyn Error>> {
 
 fn make_prompt(batch: &[(String, String)]) -> String {
     let mut prompt = String::from(concat!(
-        "You are a local literature monitor. Search current web pages; do not answer from memory. ",
-        "Use one web_search call with a queries array for every item below and numResults=2. Do not fetch pages in this batch. ",
-        "For every item, return its id, up to two relevant result titles and exact URLs, the source's date if shown, and a short careful summary under 100 words. Do not show reasoning or the search process. ",
-        "Call a new result a claim or preprint unless the source itself establishes more. Never infer that a subexponential, fixed-k, approximate, randomized, or heuristic method proves P=NP. ",
-        "Do not say a result is accepted, independently checked, or correct unless a source directly supports that statement. Mark missing evidence plainly.\n\nQueued searches:\n"
+        "You are a local literature scout. Search the web, not memory. Use one web_search call for this query with numResults=1. Do not fetch. ",
+        "Return only: source title, exact URL, and one sentence under 25 words. Label unverified algorithm results as claims.\n\nQuery:\n"
     ));
     for (id, query) in batch {
         prompt.push_str(&format!("\n[{id}] {query}\n"));
     }
-    prompt.push_str("\nKeep the report concise and group findings by queue id.");
+    prompt.push_str("\nKeep the entire answer under 100 words.");
     prompt
 }
 

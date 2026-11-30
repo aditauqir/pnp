@@ -80,6 +80,13 @@ List:
 [NUDGE 12] "Noor (Author): infodump: 1. Why verifying ONE clique is polynomial ($O(k^2)$)If a friend hands you a list of $k$ people (your \"key\"), you only have to check every pair inside that single group to see if they are connected:$$\binom{k}{2} = \frac{k(k-1)}{2} \approx O(k^2)$$Checking one candidate group is fast. That puts Clique in NP.2. Why finding the clique from scratch is exponential ($O(2^n)$)When nobody gives you the key, you don't know which $k$ people belong to the clique. To find it by brute force, you have to test all possible combinations of $k$ people out of $n$:$$\binom{n}{k} \approx O(n^k) \quad \text{(which blows up to } O(2^n) \text{ when } k \approx n/2\text{)}$$For a network of just $n = 100$ people looking for a clique of $k = 50$, there are 100 octillion ($\approx 10^{29}$) possible subsets to check. Even if checking each one takes nanoseconds, testing all of them takes longer than the age of the universe. for clique"
 [NUDGE 13] "Noor (Author): im seeing subagents stopped because they all claim not do be able to solve...."
 [NUDGE 14] "Noor (Author): okay if a* is in vain try another. some idea dump also question, is it being built ypon the base case? like the initial p = np type as stated in the text file?"
+[NUDGE 15] "Noor (Author): is anything running? im not seeing any commits"
+[NUDGE 16] "Noor (Author): why did you stop??? who aask you to stop you are supposed to work"
+[NUDGE 17] "Noor (Author): remember the goal nbruh you are supposed to prove p = np and read the p=np text file"
+[NUDGE 18] "Noor (Author): you are never supposed to stop until it is solved"
+[NUDGE 19] "Noor (Author): are you working on this right? To prove $P = NP$, you need both: one single algorithm (a recipe) that solves an NP-Complete problem, and that algorithm must run in polynomial time."
+[NUDGE 20] "Noor (Author): woah what do you mean? what is the polynomial?"
+[NUDGE 21] "Noor (Author): infodump on polynomial-size NP certificates, 3-COLORING, fixed versus input k for CLIQUE, binary-encoded arithmetic bit costs, adding constants to negative edge weights, and stating certificate size and verifier time explicitly."
 
 Deliverable:
 
