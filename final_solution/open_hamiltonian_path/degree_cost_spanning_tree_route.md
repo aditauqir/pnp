@@ -6,7 +6,7 @@ For a connected graph on `n ≥ 2` vertices, a Hamilton path is exactly a spanni
 
 Every tree has `deg_T(v) ≥ 1` and `Σ_v deg_T(v) = 2n − 2`. For every positive integer `d`, `3d ≤ d² + 2`, with equality only at `d = 1` or `d = 2`. Summing gives `D(T) ≥ 4n − 6`. Equality holds exactly when every degree is 1 or 2; a connected tree with those degrees is a path. So `G` has a Hamilton path exactly when `min_T D(T) = 4n − 6`.
 
-This turns the decision problem into a precise optimization target: find a spanning tree minimizing a nonlinear cost on its vertex degrees. Computing the exact minimum would decide Hamiltonian Path by checking equality with `4n−6`, so this optimization is NP-hard unless `P = NP`. The reformulation does not remove the hard step. Lean checks the numerical lower bound and equality cases for one degree in [degree_cost_bound.lean](degree_cost_bound.lean); the graph argument above is stated directly.
+The decision question “is there a spanning tree with `D(T) <= 4n−6`?” is exactly Hamiltonian Path. A witness tree is polynomial to check, so this degree-cost decision version is NP-complete by the Hamiltonian Path reduction below. Computing the exact minimum would also decide Hamiltonian Path by checking equality with `4n−6`. This reformulation does not remove the hard step. Lean checks the numerical lower bound and equality cases for one degree in [degree_cost_bound.lean](degree_cost_bound.lean); the graph argument above is stated directly.
 
 ## Determinant encoding
 
@@ -31,5 +31,7 @@ So the total tree count, or an arbitrary single spanning tree, cannot decide the
 ## Connection to the P = NP goal
 
 Karp’s original paper gives reductions from Exact Cover to Directed Hamilton Circuit and from Directed to Undirected Hamilton Circuit ([paper, pp. 96–97](https://www2.seas.gwu.edu/~simhaweb/champalg/tsp/papers/KarpOriginal.pdf)). For inputs with at least three vertices, undirected Hamilton Circuit reduces to undirected Hamilton Path as follows: split one vertex `v` into `v_L,v_R`, connect each copy to every former neighbor of `v`, and attach a new leaf to each copy. A Hamilton path must use the new leaves as endpoints. Its middle segment runs from one neighbor of `v`, through every other vertex, to another neighbor of `v`; restoring `v` closes a cycle. Conversely, deleting `v` from a Hamilton cycle gives the required path between its two copies. A Rust brute-force probe checked this reduction on all 1,096 graphs with three through five vertices and found no mismatch. Thus a polynomial solver for this folder’s all-graph path problem would solve an NP-complete problem.
+
+Goemans’s 2006 paper defines minimum bounded-degree spanning tree, states that its `k=2` case is Hamiltonian Path, and gives a polynomial approximation that permits degree `k+2`; it does not study the squared-degree objective here. [Goemans, FOCS 2006, Theorem 2](https://math.mit.edu/~goemans/PAPERS/bmst-focs06.pdf).
 
 Björklund’s determinant-sum algorithm is a useful nearby result, but its undirected Hamiltonicity bound is randomized `O*(1.657^n)`; its label-subset sum remains exponential ([paper](https://arxiv.org/abs/1008.0541)). This route has not removed that exponential dependence or proved `P = NP`.

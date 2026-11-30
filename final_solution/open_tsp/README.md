@@ -22,5 +22,9 @@ No polynomial exact TSP method is proved here. This folder stays open.
 
 The [Petersen branch probe](assignment_branch_petersen.md) records a 10-city NO instance that takes 395,583 nodes in the current exact branch.
 
+The [log-determinant route](logdet_full_support_route.md) isolates Hamiltonian cycles by a full-support coefficient; extracting that coefficient remains the open step.
+
+The [Kronecker collision note](logdet_kronecker_collision.md) shows why binary weights confuse longer walks with the target monomial unless the series is truncated first.
+
 author: Adi (Noor Tauqir)<br>
 license: GNU AGPL v3.0

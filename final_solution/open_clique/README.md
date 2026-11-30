@@ -14,6 +14,8 @@ Example: `(x1 or x2) and (not x1 or x2)` gives four vertices: `C1:x1`, `C1:x2`, 
 
 The [common-neighborhood route](common_neighborhood_route.md) gives an exact state merge and a family where this merge keeps exponentially many distinct states.
 
+The [vertex-cover LP route](lp_vertex_cover_route.md) keeps a `2s`-vertex kernel, but a balanced odd-cycle family retains all `2s` vertices and still needs exact search.
+
 Run the search with `cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final_solution/open_3sat/example_3sat.cnf`. Check the proof from the repo root with `elan run leanprover/lean4:v4.36.0 lean final_solution/open_clique/proof.lean`.
 
 ## Checking versus finding
