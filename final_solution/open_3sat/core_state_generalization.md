@@ -73,3 +73,9 @@ The generator uses increasing `i` and `j` for the center pairs, then increasing 
 The next route is a proof-producing exact solver at the core: unit propagation, connected-component splitting, 2-SAT solving for residual components, and deterministic branching with memoized residual formulas and learned resolution clauses. Its run can be represented as a resolution DAG whose local steps and 2-SAT leaves are checkable in time polynomial in the DAG size.
 
 The missing claim is that a fixed deterministic branching and merging rule produces a polynomial-size DAG for **every** 3-CNF. No such bound is established here. The immediate experiment is to run this solver on the growing chain/core family above and on unsatisfiable Tseitin instances, recording residual-DAG nodes as `r` grows. For each merge rule, the next proof obligation is an invariant that bounds the number of distinct residuals polynomially. Until a uniform all-input bound is proved, SAT and the folder remain open.
+
+## A limit of resolution-only proof DAGs
+
+There is already a hard family for the resolution-only version of this plan. Ben-Sasson and Wigderson prove that a Tseitin contradiction on a connected 3-regular expander graph needs an exponential-size general resolution refutation (Theorem 4.4 and Corollary 4.5). These are 3-CNF formulas with size linear in the graph. So a solver that must finish by building a resolution DAG cannot have a polynomial bound on every 3-CNF.
+
+This does not rule out a polynomial SAT decision algorithm or stronger proof rules. The current solver's XOR prepass is one such stronger rule and can handle parity formulas. A general route would need to explain how it handles formulas that do not reduce to parity constraints. [Ben-Sasson and Wigderson, *Short Proofs Are Narrow*](https://people.inf.ethz.ch/emo/SatSem05/Papers/BensassonWidgerson01.pdf).

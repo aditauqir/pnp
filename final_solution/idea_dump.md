@@ -35,4 +35,13 @@ For Clique, `trace(A^k)` is a false test for variable `k`: a 4-cycle has 32 clos
 
 A local Pi literature search also found an OpenAI Math preprint claiming fixed-width SAT counting in subexponential time. Its paper theorem and Lean scope note use different `log log n` factors. Both exponents are `o(n)` and `ω(log n)`, so both bounds are subexponential but still superpolynomial. The separate `Final.lean` contains the formal proof; a comparator wrapper has a `sorry`. This is a useful newer baseline to study, not a P=NP result. A source-graph audit found no local `sorry` or custom `axiom` in its 2,619-module import closure; 51 imports are external Lean/Mathlib modules, and no independent upstream build was run.
 
+Fresh checks:
+
+- `open_3sat/prism_fixed_radius_descent.md` gives satisfiable parity 3-CNFs where a false-clause score has no improving move within any fixed radius. This rejects strict local descent. The repo's XOR prepass solves the checked cube example, so this is not a hard input for the current solver. A related Max-SAT local-search paper appeared in the Pi search; novelty of this construction is not claimed.
+- A resolution-DAG-only solver cannot have polynomial refutations for every 3-CNF: Tseitin contradictions on cubic expanders need exponential general-resolution proofs. The XOR prepass can use stronger reasoning on parity inputs, but mixed OR formulas remain open. See `open_3sat/core_state_generalization.md`.
+- A 2026 paper formalizes an unrestricted-depth exponential `Res(⊕)` lower bound for bit pigeonhole formulas in Lean: `2^{Ω(n/log² n)}` clauses. It is not a lower bound for all algorithms, and it does not directly target 3-CNF. [Braun, arXiv:2609.23015](https://arxiv.org/abs/2609.23015).
+- `open_tsp/prefix_language_state_bound.md` gives a metric family where equal endpoint, visited count, and cost still leave exponentially many distinct suffix languages. This rules out that exact prefix-DP merge key only.
+- `open_clique/hoffman_lex_family.md` and `schrijver_tensor_certificate.md` give product graphs where Hoffman, Lovász theta, and theta-prime bounds grow as `4^t` while the clique number is `3^t`.
+- `open_knapsack/lattice_cvp_route.md` exactly embeds subset sum into a rank-one CVP instance. The coordinate-descent note shows a polynomial-size instance family where one-coordinate search gets stuck; the general nearest-vector step remains open.
+
 Keep each folder `open` unless a full polynomial algorithm and proof are actually established.
