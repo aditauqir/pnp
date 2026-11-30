@@ -26,7 +26,7 @@ The current release `sat-dpll` solved the generated `k=20` through `k=40` instan
 
 For full-rank hashes with `r = ceil(k log₂ 3)` rows, `f = 2k − r`. The exact candidate count is `4^k / 2^ceil(k log₂ 3)`. Its exponential rate is exactly `2 − log₂ 3 ≈ 0.415037` in the exponent, so the count is within a factor of two of `(4/3)^k`. At `k=16`, `r=26`, `f=6`, and the count is **64**, while `(4/3)^16 ≈ 100` is the smooth estimate before the ceiling.
 
-The signed base sweep was independently rebuilt and rerun: 99/300 full-density hashes, 38/300 quarter-density hashes, and 54/300 weight-three hashes isolated one of 136 models. The 12 emitted instances all returned SAT with zero DPLL decisions. These rates are finite measurements for one formula; they give no inverse-polynomial guarantee. See [`vv_signed_sweep.md`](vv_signed_sweep.md).
+I also rebuilt and reran the signed-base sweep (`n=12`, `m=32`, 136 base models, 8 rows). In 300 trials, full, quarter, and weight-three rows isolated 99, 38, and 54 times; their mean ranks were 7.91, 7.56, and 7.82, with encoded widths 11, 8, and 8. All 12 emitted CNFs returned SAT with zero DPLL decisions. These are finite measurements for one formula, not an inverse-polynomial guarantee.
 
 In `xor_prepass.rs`, free assignments are enumerated only when `f ≤ floor(log₂(input_measure))`. Otherwise the prepass tries affine 2-SAT and then factor elimination with logarithmic width; if those fail, DPLL takes over. This explains the small zero-decision results and the observed `k=44` crossover. It does not produce a general algorithm or prove P = NP.
 
