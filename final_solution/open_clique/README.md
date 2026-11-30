@@ -21,6 +21,7 @@ The [vertex-cover LP route](lp_vertex_cover_route.md) keeps a `2s`-vertex kernel
 The [Hoffman and theta bounds](hoffman_lex_family.md) stay above the true clique number on an explicit product family.
 
 `schrijver_tensor_certificate.md` checks the stronger theta-prime bound, and `degree4_sos_random_gap.md` records a published average-case gap for degree-4 SOS.
+`join_c5_color_search.md` shows the current greedy-color search can still branch exponentially on a complete join of cycles.
 
 Run the search with `cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final_solution/open_3sat/example_3sat.cnf`. Check the proof from the repo root with `elan run leanprover/lean4:v4.36.0 lean final_solution/open_clique/proof.lean`.
 
