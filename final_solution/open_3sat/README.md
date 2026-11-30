@@ -38,7 +38,7 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `flint_petersen_tseitin.lean` checks an unsatisfiable Tseitin formula where the tested Flint variant reports SAT. `flint_phi_preservation_contract.lean` states the local preservation condition for the stronger Phi rule.
 
-`flint_tseitin_family.md` records the small cubic-graph probes; `rh_method_transfer.md` records the RH-to-SAT transfer attempt, and `rh_cover_lift.lean` checks its counterexample.
+`flint_tseitin_family.md` records the small cubic-graph probes; `rh_method_transfer.md` records the RH-to-SAT transfer attempt, `rh_cover_lift.lean` checks the cover counterexample, and `rh_count_modulus.lean` checks the count bound. The oriented charge version is checked by `rh_oriented_lift_probe.rs` and `rh_oriented_lift_bound.lean`.
 
 `bounded_flip_local_search.md` and `parity_radius2_trap.md` check limits of strict local descent.
 
@@ -62,7 +62,7 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `dpll.rs` also tries `symmetry_prepass.rs` after the affine prepass and after DPLL branches. It checks direct swaps and class sign flips, then uses exact count factors when the orbit list is too large. Elimination stops at a polynomial table cap; unsupported cases continue to DPLL, whose worst case is exponential.
 
-`svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
+`svm_phase.rs` is a small synthetic experiment that tries an SVM phase guess before exact fallback. Run it with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o probes/legacy/svm_phase && probes/legacy/svm_phase`. The learned guess did worse than the simple occurrence-count rule in this run.
 `svm_worst_case.md` checks the exhaustive fallback; `obdd_frontier_expander.md` limits one frontier representation, not SAT decision.
 
 The Lean proof covers finite search. It does not prove P = NP or show that this search is fast.
