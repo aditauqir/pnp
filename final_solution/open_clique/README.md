@@ -12,6 +12,8 @@ Example: `(x1 or x2) and (not x1 or x2)` gives four vertices: `C1:x1`, `C1:x2`, 
 
 [A check of a paper claiming a polynomial maximum-clique algorithm](literature_audit.md) found a valid degree tie order where its listed method misses a larger clique. This checks that method only; it does not prove other algorithms cannot work.
 
+The [common-neighborhood route](common_neighborhood_route.md) gives an exact state merge and a family where this merge keeps exponentially many distinct states.
+
 Run the search with `cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final_solution/open_3sat/example_3sat.cnf`. Check the proof from the repo root with `elan run leanprover/lean4:v4.36.0 lean final_solution/open_clique/proof.lean`.
 
 ## Checking versus finding

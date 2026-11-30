@@ -28,6 +28,12 @@ The Rust helper `/tmp/pnp-knapsack/generating_function_pack.rs` checked the coef
 
 This rules out polynomial complexity for explicitly storing all coefficients or materializing `P(B)` as a binary integer on the tested family. It does not rule out a compressed exact query for one coefficient that avoids both representations.
 
+## Interval-list compression probe
+
+A second candidate stores reachable sums as maximal integer intervals and shifts/merges them after each item. Use weights `[1, 3, 4, 8, ..., 2^(n-1)]`; after the first two, each new weight equals the sum of all earlier weights. The total is `2^n`. If `I_n` is the number of intervals, the old support and its shifted copy meet at their shared endpoint, so `I_2 = 2` and `I_n = 2 I_(n-1) - 1`. Thus `I_n = 2^(n-2) + 1`, while the encoded weights use `Θ(n²)` bits. An explicit interval list is superpolynomial in that input length.
+
+This family is still easy: descending greedy is exact, since every weight after 3 equals the total of all earlier weights, and `[1,3]` is checked directly. The external Rust probe `/tmp/knapsack_interval_probe.rs` built both the exact support and the interval list through `n=20`; counts matched, and greedy matched brute force for every target. This only rejects an explicit interval-list bound. It is not a hardness result and does not reject other compressed forms.
+
 ## Next candidate: split the product
 
 Write `P(x)=P_L(x)P_R(x)` for two item halves. Enumerate the exponents and coefficients in each half, sort one side, and pair complementary sums to `T`. This is exact and its time depends on `2^(n/2)` and the input bit lengths, not on `S`. A Rust check in `/tmp/pnp-knapsack/gf_mitm.rs` on the same powers-of-two family at `n=20` found the target coefficient using two lists of 1,024 sums each, compared with 1,048,576 coefficient positions in the direct table. But the method remains exponential in `n`: for `n=Θ(√L)` and `Θ(n)`-bit weights, the input length is `L=Θ(n²)` while the half-list size is `2^{Θ(√L)}`. It is useful when item count is small; it does not give a polynomial binary-input bound.

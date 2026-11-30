@@ -14,3 +14,4 @@ Input is `n m`, then `m` undirected edges on vertices `0` through `n-1`. Run `ru
 
 - [Color coding and trace inclusion-exclusion](color_coding_route.md)
 - [Fixed DAG orientation](dag_orientation_route.md)
+- [Degree-cost spanning-tree reformulation](degree_cost_spanning_tree_route.md)

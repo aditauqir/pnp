@@ -26,4 +26,4 @@ After gcd scaling, the capacity table uses `C = min(scaled capacity, sum of elig
 
 Compile with `rustc --edition=2024 solution.rs -o knapsack`. Give `n capacity target`, then one `weight value` pair per item. It prints `YES` or `NO`.
 
-See `research.md` for other exact methods and their limits.
+See `research.md` for other exact methods and their limits. `generating_function_pack.md` tests coefficient packing and interval-list compression; both still have exponential worst cases in the binary input size.

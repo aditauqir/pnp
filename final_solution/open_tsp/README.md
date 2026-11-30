@@ -20,5 +20,7 @@ To run the Held-Karp program, use `rustc --edition=2024 -O solution.rs -o tsp`. 
 
 No polynomial exact TSP method is proved here. This folder stays open.
 
+The [Petersen branch probe](assignment_branch_petersen.md) records a 10-city NO instance that takes 395,583 nodes in the current exact branch.
+
 author: Adi (Noor Tauqir)<br>
 license: GNU AGPL v3.0

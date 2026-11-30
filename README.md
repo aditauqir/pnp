@@ -13,15 +13,16 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with an affine XOR/2-SAT prepass
+- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine XOR, 2-SAT, and low-width factor prepasses
 - [Lean finite-search proof](final_solution/proof.lean)
 - [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
+- [Lean affine-factor elimination checks](final_solution/open_3sat/affine_factor_elimination.lean)
 - [Lean conditional SAT-to-NP cost transfer](final_solution/complexity_transfer.lean)
-- [CLIQUE (open): 3-SAT reduction, exact search, and Lean proof](final_solution/open_clique/README.md)
+- [CLIQUE (open): 3-SAT reduction, exact search, and Lean proof](final_solution/open_clique/README.md), plus a [common-neighborhood state counterexample](final_solution/open_clique/common_neighborhood_route.md)
 - [Lean counterexample to a claimed polynomial CLIQUE method](final_solution/open_clique/omegaMAX_counterexample.lean)
-- [Hamiltonian Path (open): exact subset search](final_solution/open_hamiltonian_path/README.md)
-- [Knapsack (open): exact capacity table](final_solution/open_knapsack/README.md)
-- [TSP (open): exact search and cycle-cover filter](final_solution/open_tsp/README.md)
+- [Hamiltonian Path (open): exact subset search](final_solution/open_hamiltonian_path/README.md), plus a [degree-cost spanning-tree reformulation](final_solution/open_hamiltonian_path/degree_cost_spanning_tree_route.md)
+- [Knapsack (open): exact capacity table](final_solution/open_knapsack/README.md), plus an [interval-list compression test](final_solution/open_knapsack/generating_function_pack.md)
+- [TSP (open): exact search and cycle-cover filter](final_solution/open_tsp/README.md), plus a [Petersen branch probe](final_solution/open_tsp/assignment_branch_petersen.md)
 - [SVM phase-guess results](final_solution/open_3sat/svm_phase_results.md)
 - [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
 - [Short paper](final_solution/IEEE_paper.pdf)
@@ -38,6 +39,7 @@ cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final
 lean final_solution/proof.lean
 lean final_solution/complexity_transfer.lean
 lean final_solution/open_3sat/dpll.lean
+lean final_solution/open_3sat/affine_factor_elimination.lean
 lean final_solution/BASE_CASE_merge_sort/proof.lean
 lean final_solution/open_clique/proof.lean
 lean final_solution/open_clique/omegaMAX_counterexample.lean
