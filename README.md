@@ -13,7 +13,7 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with unit propagation and branch scoring
+- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with an affine XOR/2-SAT prepass
 - [Lean finite-search proof](final_solution/proof.lean)
 - [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
 - [Lean conditional SAT-to-NP cost transfer](final_solution/complexity_transfer.lean)
