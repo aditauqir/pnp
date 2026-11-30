@@ -19,6 +19,8 @@ Queue searches from any solver:
 /tmp/pnp-literature-agent run
 ```
 
+For a persistent queue watcher, run `/tmp/pnp-literature-agent watch`; it checks for new work every 15 seconds and retries failed requests after 30 seconds. Stop it with Ctrl-C. PDF URLs use Pi search because direct PDF extraction can fail. Keep the raw Pi result as evidence; the local model summary is still unverified.
+
 The report is saved under `/Users/aditauqir/Code/pnp-check/literature-queue/results/`. A request moves to `done/` only after Pi returns linked source text and a nonempty summary. Missing sources or tool errors leave it pending. `run` starts the local model server if it is not already running. One process holds a queue lock at a time.
 
 ## Local setup

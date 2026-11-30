@@ -155,8 +155,24 @@ fn fetch_pi_evidence(query: &str, pi_dir: &Path) -> Result<String, Box<dyn Error
         return Err(format!("Pi MCP bridge is missing: {}", helper.display()).into());
     }
 
-    let (tool, arguments) = if let Some(url) = first_url(query) {
-        ("fetch_content", format!("{{\"url\":{}}}", json_string(url)))
+    let (tool, arguments, source_url) = if let Some(url) = first_url(query) {
+        let path = url.split(['?', '#']).next().unwrap_or(url);
+        if path.to_ascii_lowercase().ends_with(".pdf") {
+            (
+                "web_search",
+                format!(
+                    "{{\"query\":{},\"numResults\":1}}",
+                    json_string(query)
+                ),
+                None,
+            )
+        } else {
+            (
+                "fetch_content",
+                format!("{{\"url\":{}}}", json_string(url)),
+                Some(url.to_owned()),
+            )
+        }
     } else {
         (
             "web_search",
@@ -164,6 +180,7 @@ fn fetch_pi_evidence(query: &str, pi_dir: &Path) -> Result<String, Box<dyn Error
                 "{{\"query\":{},\"numResults\":1}}",
                 json_string(query)
             ),
+            None,
         )
     };
     let output = Command::new("node")
@@ -182,7 +199,12 @@ fn fetch_pi_evidence(query: &str, pi_dir: &Path) -> Result<String, Box<dyn Error
         )
         .into());
     }
-    let evidence = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let mut evidence = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if let Some(url) = source_url {
+        if !evidence.contains(&url) {
+            evidence = format!("Source URL: {url}\n\n{evidence}");
+        }
+    }
     if evidence.is_empty() || !evidence.contains("https://") {
         return Err(format!(
             "Pi {tool} returned no linked source; query remains pending. stderr: {}",
@@ -334,8 +356,38 @@ fn run_batch(root: &Path) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn run_queue(root: &Path) -> Result<(), Box<dyn Error>> {
+    ensure_layout(root)?;
+    let mut processed = 0_usize;
+    while !pending_files(root)?.is_empty() {
+        run_batch(root)?;
+        processed += 1;
+    }
+    if processed == 0 {
+        println!("queue is empty");
+    } else {
+        println!("processed {processed} literature queries");
+    }
+    Ok(())
+}
+
+fn watch_queue(root: &Path) -> Result<(), Box<dyn Error>> {
+    ensure_layout(root)?;
+    println!("watching the literature queue; press Ctrl-C to stop");
+    loop {
+        if pending_files(root)?.is_empty() {
+            thread::sleep(Duration::from_secs(15));
+            continue;
+        }
+        if let Err(error) = run_queue(root) {
+            eprintln!("literature queue hit an error and will retry: {error}");
+            thread::sleep(Duration::from_secs(30));
+        }
+    }
+}
+
 fn usage() {
-    eprintln!("usage: literature-agent enqueue <query> | pending | run");
+    eprintln!("usage: literature-agent enqueue <query> | pending | run | watch");
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -344,7 +396,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     match args.first().map(String::as_str) {
         Some("enqueue") if args.len() >= 2 => enqueue(&root, &args[1..].join(" ")),
         Some("pending") if args.len() == 1 => list_pending(&root),
-        Some("run") if args.len() == 1 => run_batch(&root),
+        Some("run") if args.len() == 1 => run_queue(&root),
+        Some("watch") if args.len() == 1 => watch_queue(&root),
         _ => {
             usage();
             Err("invalid command".into())

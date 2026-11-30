@@ -29,4 +29,8 @@ For the first removed vertex, the search has both vertices from each of the othe
 
 The external probe measured 33,240 states on the `r=12` graph (`n=24`, `d=22`). A coloring bound can reject this particular family quickly; the result only marks the limit of this degeneracy search. It is not a lower bound on all CLIQUE algorithms.
 
+## Related work
+
+Buchanan, Walteros, Butenko, and Pardalos already give an exact maximum-clique algorithm for `d`-degenerate graphs in `O(nm+nT_d)` time, where `T_d` is the cost of exact clique on `d` vertices. They cite `T_d=O(2^(d/4))` and a peer-reviewed `O(1.2114^d)` alternative. They also give a common-neighbor ordering based on community-degeneracy. Those routes are stronger than this simple `2^d` search, so this note makes no novelty claim; it records a transparent baseline and its explicit bad family. [Primary paper](https://austinlbuchanan.github.io/files/CliqueDegeneracy.pdf).
+
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

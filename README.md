@@ -13,7 +13,7 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 ## Work so far
 
 - [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine and [symmetry prepasses](final_solution/open_3sat/symmetry_partition_attack.md), [signed-flip proof](final_solution/open_3sat/signed_flip_orbits.lean), and a [prepass work bound](final_solution/open_3sat/count_quotient_complexity.md)
+- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine and [symmetry prepasses](final_solution/open_3sat/symmetry_partition_attack.md), [signed-flip proofs](final_solution/open_3sat/signed_flip_orbits.lean), a [prepass work bound](final_solution/open_3sat/count_quotient_complexity.md), and a [padding coverage check](final_solution/open_3sat/symmetry_padding_attack.md)
 - [Lean finite-search proof](final_solution/proof.lean)
 - [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
 - [Lean affine-factor elimination checks](final_solution/open_3sat/affine_factor_elimination.lean)
