@@ -26,5 +26,7 @@ The [log-determinant route](logdet_full_support_route.md) isolates Hamiltonian c
 
 The [Kronecker collision note](logdet_kronecker_collision.md) shows why binary weights confuse longer walks with the target monomial unless the series is truncated first.
 
+The [prefix-state bound](prefix_language_state_bound.md) shows why endpoint, visited count, and cost do not make an exact polynomial-size path DP.
+
 author: Adi (Noor Tauqir)<br>
 license: GNU AGPL v3.0
