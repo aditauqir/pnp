@@ -4,9 +4,9 @@
 
 ## Route
 
-The Valiant–Vazirani reduction adds parity constraints over GF(2). Dense random rows isolate a satisfying assignment with inverse-polynomial probability, but they can connect many variables in the SAT factor graph. The question here is whether sparse rows can keep the formula easier to contract while retaining enough isolation probability.
+The Valiant–Vazirani reduction adds random parity constraints over GF(2) and isolates a satisfying assignment with inverse-polynomial probability. These constraints need not preserve fixed clause width; encoding them as 3-CNF with helper variables is polynomial, but changes the variable count and does not make the result easier to solve.
 
-This direction is already studied. Calabro, Impagliazzo, Kabanets, and Paturi give a sparse-hyperplane isolation lemma for k-CNF. Each row touches a bounded number of variables for fixed parameters, and the construction also fixes a small set of variables. It preserves UNSAT and isolates a solution with probability at least `1/(32 n² 2^(3 h(2ε)n))`, where `h` is binary entropy. For fixed `ε`, this is exponentially small in `n`; repeating it does not give an RP reduction. The authors explicitly list inverse-polynomial isolation for k-CNF as an open problem. See their [paper](https://www2.cs.sfu.ca/~kabanets/papers/CIKP.pdf), Lemma 3 and Section 5; the journal version is [Calabro et al. (2008)](https://doi.org/10.1016/j.jcss.2007.06.015).
+Calabro, Impagliazzo, Kabanets, and Paturi give a sparse-hyperplane isolation lemma for k-CNF. With fixed `ε`, each row has bounded width and the success bound is exponentially small in `n`. Their result keeps the original `n` variables and is designed for subexponential-time comparisons. The paper's open section asks for inverse-subexponential isolation useful for comparing k-SAT with Unique k-SAT, and asks whether polynomial-size families can isolate solution sets of k-CNFs. It says an oblivious strategy cannot work. It does **not** state the unrestricted claim that inverse-polynomial isolation for k-CNF is open; that claim needs its output model specified. See [Lemma 3 and Section 5](https://cseweb.ucsd.edu/~paturi/myPapers/pubs/CalabroImpagliazzoKabanetsPaturi_2008_jcss.pdf).
 
 Bounded row size also does not mean bounded treewidth. The rows may connect variables across the full input, and the resulting incidence graph can still have large separators. So the known sparse lemma does not directly make the IE or factor-elimination contraction small.
 
@@ -18,6 +18,6 @@ This only gives a necessary budget of at least `n-1` variable occurrences for th
 
 ## Next step and status
 
-The real target is an isolation family with inverse-polynomial success whose output constraints admit a proven polynomial contraction on every input. That is stronger than keeping each individual row short. It remains open here, and no P=NP result follows from the current lemma or the published sparse-hash result.
+The useful target for this repo is more specific: a polynomial-time, input-dependent family of filters, with an explicit output-size and variable-count bound, that isolates a solution with a proved inverse-subexponential success rate and also leaves a structure that a fixed algorithm can contract in polynomial time. The paper's switching-lemma bound blocks oblivious filters. An October 2026 preprint gives a barrier for explicit affine filters in a specified model; nonlinear filters remain outside that result ([scope note](vv_modular_rsa.md#recent-affine-isolation-barrier), [paper](https://arxiv.org/abs/2610.11432)). No candidate meeting this target is established yet, and it would still need a deterministic step to prove `P = NP`.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
