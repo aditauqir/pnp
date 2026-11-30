@@ -15,19 +15,20 @@ type Clause = Vec<Literal>;
 type Formula = BTreeSet<Clause>;
 
 #[derive(Debug)]
+#[allow(dead_code)]
 pub enum Outcome {
     Sat {
         model: Vec<(usize, bool)>,
         class_sizes: Vec<usize>,
-        representatives: usize,
+        states: usize,
     },
     Unsat {
         class_sizes: Vec<usize>,
-        representatives: usize,
+        states: usize,
     },
     Unsupported {
         class_sizes: Vec<usize>,
-        representative_cap: usize,
+        state_cap: usize,
     },
 }
 
@@ -164,6 +165,271 @@ fn representative_cap(formula: &Formula) -> Option<usize> {
     measure.checked_pow(3)
 }
 
+#[derive(Clone)]
+struct CountFactor {
+    scope: Vec<usize>,
+    values: BTreeMap<Vec<usize>, bool>,
+}
+
+fn count_table_size(scope: &[usize], domains: &[usize], cap: usize) -> Option<usize> {
+    scope.iter().try_fold(1_usize, |size, &class| {
+        let next = size.checked_mul(domains[class])?;
+        (next <= cap).then_some(next)
+    })
+}
+
+fn advance_counts(counts: &mut [usize], scope: &[usize], domains: &[usize]) -> bool {
+    for position in (0..counts.len()).rev() {
+        let domain = domains[scope[position]];
+        if counts[position] + 1 < domain {
+            counts[position] += 1;
+            return true;
+        }
+        counts[position] = 0;
+    }
+    false
+}
+
+/// Build one exact count factor for each variable-permutation orbit of clauses.
+fn build_count_factors(
+    formula: &Formula,
+    active: &[usize],
+    classes: &[Vec<usize>],
+    cap: usize,
+) -> Option<Vec<CountFactor>> {
+    let positions: BTreeMap<usize, usize> = active
+        .iter()
+        .enumerate()
+        .map(|(position, &variable)| (variable, position))
+        .collect();
+    let mut class_of_position = vec![0; active.len()];
+    for (class_index, class) in classes.iter().enumerate() {
+        for &position in class {
+            class_of_position[position] = class_index;
+        }
+    }
+
+    let mut clause_orbits = BTreeMap::<Vec<(usize, bool)>, Vec<&Clause>>::new();
+    for clause in formula {
+        let mut shape: Vec<(usize, bool)> = clause
+            .iter()
+            .map(|literal| {
+                (
+                    class_of_position[positions[&literal.variable]],
+                    literal.positive,
+                )
+            })
+            .collect();
+        shape.sort_unstable();
+        clause_orbits.entry(shape).or_default().push(clause);
+    }
+
+    let domains: Vec<usize> = classes.iter().map(|class| class.len() + 1).collect();
+    let mut factors = Vec::with_capacity(clause_orbits.len());
+    for (shape, orbit_clauses) in clause_orbits {
+        let mut scope: Vec<usize> = shape.iter().map(|(class, _)| *class).collect();
+        scope.sort_unstable();
+        scope.dedup();
+        let Some(table_size) = count_table_size(&scope, &domains, cap) else {
+            return None;
+        };
+        let mut values = BTreeMap::new();
+        let mut counts = vec![0; scope.len()];
+        loop {
+            let mut assignment = vec![false; active.len()];
+            for (scope_position, &class_index) in scope.iter().enumerate() {
+                for (offset, &variable_position) in classes[class_index].iter().enumerate() {
+                    assignment[variable_position] = offset < counts[scope_position];
+                }
+            }
+            let clauses_hold = orbit_clauses.iter().all(|clause| {
+                clause.iter().any(|literal| {
+                    assignment[positions[&literal.variable]] == literal.positive
+                })
+            });
+            values.insert(counts.clone(), clauses_hold);
+            if !advance_counts(&mut counts, &scope, &domains) {
+                break;
+            }
+        }
+        debug_assert_eq!(values.len(), table_size);
+        factors.push(CountFactor { scope, values });
+    }
+    Some(factors)
+}
+
+fn factor_value(factor: &CountFactor, assignment: &BTreeMap<usize, usize>) -> bool {
+    let key: Vec<usize> = factor.scope.iter().map(|class| assignment[class]).collect();
+    factor.values.get(&key).copied().unwrap_or(false)
+}
+
+fn factor_state_count(factors: &[CountFactor]) -> usize {
+    factors
+        .iter()
+        .fold(0_usize, |total, factor| total.saturating_add(factor.values.len()))
+}
+
+fn best_count_variable(
+    factors: &[CountFactor],
+    remaining: &[bool],
+    domains: &[usize],
+    cap: usize,
+) -> Option<usize> {
+    remaining
+        .iter()
+        .enumerate()
+        .filter_map(|(class, &is_remaining)| {
+            if !is_remaining {
+                return None;
+            }
+            let mut scope = BTreeSet::new();
+            for factor in factors.iter().filter(|factor| factor.scope.contains(&class)) {
+                scope.extend(factor.scope.iter().copied());
+            }
+            scope.insert(class);
+            let scope: Vec<usize> = scope.into_iter().collect();
+            let size = count_table_size(&scope, domains, cap).unwrap_or(usize::MAX);
+            Some((size, scope.len(), class))
+        })
+        .min()
+        .map(|(_, _, class)| class)
+}
+
+/// Exact Boolean variable elimination over class true-counts.
+/// None means the largest intermediate table would exceed the polynomial cap.
+fn run_count_elimination(
+    initial: &[CountFactor],
+    domains: &[usize],
+    fixed: &[Option<usize>],
+    cap: usize,
+) -> Option<bool> {
+    let mut factors = initial.to_vec();
+    for (class, value) in fixed.iter().enumerate() {
+        let Some(value) = value else { continue };
+        if *value >= domains[class] {
+            return Some(false);
+        }
+        let values = (0..domains[class])
+            .map(|candidate| (vec![candidate], candidate == *value))
+            .collect();
+        factors.push(CountFactor {
+            scope: vec![class],
+            values,
+        });
+    }
+
+    let mut remaining = vec![true; domains.len()];
+    while remaining.iter().any(|&value| value) {
+        let class = best_count_variable(&factors, &remaining, domains, cap)?;
+        let selected: Vec<CountFactor> = factors
+            .iter()
+            .filter(|factor| factor.scope.contains(&class))
+            .cloned()
+            .collect();
+        remaining[class] = false;
+        if selected.is_empty() {
+            continue;
+        }
+
+        let mut union = BTreeSet::new();
+        for factor in &selected {
+            union.extend(factor.scope.iter().copied());
+        }
+        let union: Vec<usize> = union.into_iter().collect();
+        let _ = count_table_size(&union, domains, cap)?;
+        let output_scope: Vec<usize> = union.iter().copied().filter(|&item| item != class).collect();
+        let output_size = count_table_size(&output_scope, domains, cap)?;
+        let mut output_values = BTreeMap::new();
+        let mut output_counts = vec![0; output_scope.len()];
+        loop {
+            output_values.insert(output_counts.clone(), false);
+            if !advance_counts(&mut output_counts, &output_scope, domains) {
+                break;
+            }
+        }
+
+        let mut union_counts = vec![0; union.len()];
+        loop {
+            let assignment: BTreeMap<usize, usize> =
+                union.iter().copied().zip(union_counts.iter().copied()).collect();
+            if selected.iter().all(|factor| factor_value(factor, &assignment)) {
+                let key: Vec<usize> = output_scope.iter().map(|item| assignment[item]).collect();
+                output_values.insert(key, true);
+            }
+            if !advance_counts(&mut union_counts, &union, domains) {
+                break;
+            }
+        }
+        debug_assert_eq!(output_values.len(), output_size);
+        factors.retain(|factor| !factor.scope.contains(&class));
+        factors.push(CountFactor {
+            scope: output_scope,
+            values: output_values,
+        });
+    }
+
+    Some(factors.iter().all(|factor| {
+        factor.scope.is_empty() && factor.values.get(&Vec::new()).copied().unwrap_or(false)
+    }))
+}
+
+fn quotient_decide(
+    formula: &Formula,
+    active: &[usize],
+    classes: &[Vec<usize>],
+    input_measure: usize,
+) -> Option<Outcome> {
+    let cap = input_measure.checked_pow(4)?;
+    let factors = build_count_factors(formula, active, classes, cap)?;
+    let domains: Vec<usize> = classes.iter().map(|class| class.len() + 1).collect();
+    let mut fixed = vec![None; classes.len()];
+    match run_count_elimination(&factors, &domains, &fixed, cap)? {
+        false => {
+            return Some(Outcome::Unsat {
+                class_sizes: classes.iter().map(Vec::len).collect(),
+                states: factor_state_count(&factors),
+            });
+        }
+        true => {}
+    }
+
+    for class in 0..classes.len() {
+        let mut chosen = None;
+        for count in 0..domains[class] {
+            fixed[class] = Some(count);
+            if run_count_elimination(&factors, &domains, &fixed, cap)? {
+                chosen = Some(count);
+                break;
+            }
+        }
+        let Some(count) = chosen else {
+            return Some(Outcome::Unsat {
+                class_sizes: classes.iter().map(Vec::len).collect(),
+                states: factor_state_count(&factors),
+            });
+        };
+        fixed[class] = Some(count);
+    }
+
+    let mut values = vec![false; active.len()];
+    for (class_index, class) in classes.iter().enumerate() {
+        let count = fixed[class_index].unwrap_or(0);
+        for (offset, &position) in class.iter().enumerate() {
+            values[position] = offset < count;
+        }
+    }
+    let model = active
+        .iter()
+        .enumerate()
+        .map(|(position, &variable)| (variable, values[position]))
+        .collect();
+    Some(Outcome::Sat {
+        model,
+        class_sizes: classes.iter().map(Vec::len).collect(),
+        states: factor_state_count(&factors),
+    })
+}
+
 fn satisfies(formula: &[Vec<(usize, bool)>], assignment: &[bool]) -> bool {
     formula.iter().all(|clause| {
         clause
@@ -173,7 +439,7 @@ fn satisfies(formula: &[Vec<(usize, bool)>], assignment: &[bool]) -> bool {
 }
 
 /// Decide CNF by exact orbits under independently permutable variable classes.
-/// Returns `Unsupported` when the representative count exceeds a cubic input cap.
+/// Falls back to count-factor elimination when direct orbit enumeration is too large.
 pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, String> {
     let formula = normalize_formula(variable_count, clauses)?;
     let (active, classes) = find_classes(&formula);
@@ -181,25 +447,38 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
     let Some(cap) = representative_cap(&formula) else {
         return Ok(Outcome::Unsupported {
             class_sizes,
-            representative_cap: usize::MAX,
+            state_cap: usize::MAX,
         });
     };
 
     let mut representatives = 1_usize;
+    let mut exceeds_orbit_cap = false;
     for class in &classes {
         let Some(next) = representatives.checked_mul(class.len() + 1) else {
-            return Ok(Outcome::Unsupported {
-                class_sizes,
-                representative_cap: cap,
-            });
+            exceeds_orbit_cap = true;
+            break;
         };
         if next > cap {
-            return Ok(Outcome::Unsupported {
-                class_sizes,
-                representative_cap: cap,
-            });
+            exceeds_orbit_cap = true;
+            break;
         }
         representatives = next;
+    }
+
+    if exceeds_orbit_cap {
+        let literal_count: usize = formula.iter().map(Vec::len).sum();
+        let input_measure = formula
+            .len()
+            .saturating_add(literal_count)
+            .saturating_add(active.len())
+            .saturating_add(1);
+        if let Some(outcome) = quotient_decide(&formula, &active, &classes, input_measure) {
+            return Ok(outcome);
+        }
+        return Ok(Outcome::Unsupported {
+            class_sizes,
+            state_cap: cap,
+        });
     }
 
     let positions: BTreeMap<usize, usize> = active
@@ -234,7 +513,7 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
             return Ok(Outcome::Sat {
                 model,
                 class_sizes,
-                representatives,
+                states: representatives,
             });
         }
 
@@ -253,6 +532,6 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
     }
     Ok(Outcome::Unsat {
         class_sizes,
-        representatives,
+        states: representatives,
     })
 }
