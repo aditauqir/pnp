@@ -174,3 +174,83 @@ theorem clique_size_le_color_count
     k ≤ q := by
   apply fin_injective_implies_le
   exact clique_colors_injective adjacent color vertices clique proper
+
+/- The intervals of a clique in a path decomposition pairwise overlap.
+   This finite interval fact says they all share one bag index. -/
+def listMax : List Nat → Nat
+  | [] => 0
+  | x :: xs => max x (listMax xs)
+
+theorem member_le_listMax : ∀ {xs : List Nat} {x : Nat},
+    x ∈ xs → x ≤ listMax xs := by
+  intro xs
+  induction xs with
+  | nil =>
+      intro x hx
+      simp at hx
+  | cons a as ih =>
+      intro x hx
+      rcases List.mem_cons.mp hx with hhead | htail
+      · subst x
+        simp [listMax, Nat.le_max_left]
+      · have h := ih htail
+        simp [listMax]
+        exact Nat.le_trans h (Nat.le_max_right _ _)
+
+theorem listMax_mem_of_ne_nil : ∀ {xs : List Nat},
+    xs ≠ [] → listMax xs ∈ xs := by
+  intro xs hne
+  cases xs with
+  | nil => contradiction
+  | cons x xs =>
+      by_cases h : listMax xs ≤ x
+      · simp [listMax, Nat.max_eq_left h]
+      · have htailNe : xs ≠ [] := by
+          intro he
+          subst xs
+          simp [listMax] at h
+        have htail := listMax_mem_of_ne_nil htailNe
+        have hlt : x < listMax xs := by omega
+        have hmax : max x (listMax xs) = listMax xs :=
+          Nat.max_eq_right (Nat.le_of_lt hlt)
+        rw [listMax, hmax]
+        exact List.mem_cons_of_mem x htail
+
+theorem pairwise_intervals_have_common_point {n : Nat}
+    (lo hi : Fin n → Nat) (hpair : ∀ i j, lo i ≤ hi j) :
+    ∃ t, ∀ i, lo i ≤ t ∧ t ≤ hi i := by
+  by_cases hn : n = 0
+  · subst n
+    exact ⟨0, fun i => Fin.elim0 i⟩
+  · let lows : List Nat := List.ofFn lo
+    have hne : lows ≠ [] := by
+      intro he
+      have hlen := congrArg List.length he
+      simp [lows] at hlen
+      omega
+    let t := listMax lows
+    have htmem : t ∈ lows := listMax_mem_of_ne_nil hne
+    obtain ⟨imax, himax⟩ := List.mem_ofFn.mp (by simpa [lows] using htmem)
+    refine ⟨t, ?_⟩
+    intro i
+    constructor
+    · have hmem : lo i ∈ lows := by
+        apply List.mem_ofFn.mpr
+        exact ⟨i, rfl⟩
+      exact member_le_listMax hmem
+    · rw [← himax]
+      exact hpair imax i
+
+theorem clique_fits_path_bag {v k : Nat}
+    (adjacent : Fin v → Fin v → Prop)
+    (lo hi : Fin v → Nat) (vertices : Fin k → Fin v)
+    (valid : ∀ x, lo x ≤ hi x)
+    (edge_overlap : ∀ x y, adjacent x y → lo x ≤ hi y)
+    (clique : ∀ i j, i ≠ j → adjacent (vertices i) (vertices j)) :
+    ∃ t, ∀ i, lo (vertices i) ≤ t ∧ t ≤ hi (vertices i) := by
+  apply pairwise_intervals_have_common_point
+  intro i j
+  by_cases h : i = j
+  · subst j
+    exact valid (vertices i)
+  · exact edge_overlap _ _ (clique i j h)
