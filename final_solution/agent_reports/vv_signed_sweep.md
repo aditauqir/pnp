@@ -35,10 +35,10 @@ f = n − rank(H) = 2k − k·log2 3 ≈ 0.415k
 free variables, and the enumeration cost is
 
 ```
-2^f = 4^k / 3^k = (4/3)^k ≈ 2^(0.415k).
+2^f = 4^k / 2^ceil(k·log2 3), within a factor of two of (4/3)^k ≈ 2^(0.415037k).
 ```
 
-For `k = 16` this is about `2^6.6 ≈ 100` assignments, easily under the cutoff. It is exponential in `k` and eventually exceeds `log2(input_measure) ≈ O(log k)`, at which point the prepass returns `Unsupported` and DPLL starts branching. The user-supplied observation that the remaining dimension is about `0.415k` matches this formula exactly.
+For `k = 16` the ceiling gives `r = 26` rows, `f = 6` free bits, and **64** candidate assignments; the smooth `(4/3)^16 ≈ 100` estimate applies only before the ceiling. Both are easily under the cutoff. The count is exponential in `k` and eventually exceeds `log2(input_measure) ≈ O(log k)`, at which point the prepass returns `Unsupported` and DPLL starts branching — observed at `k = 44` in `vv_nullspace_scale.md`. The exact asymptotic exponent `2 − log2 3 ≈ 0.415037` matches the user-supplied observation.
 
 ## Signed mixed-SAT probe
 
