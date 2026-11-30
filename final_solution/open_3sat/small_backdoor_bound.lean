@@ -1,0 +1,44 @@
+import Std
+
+/-!
+Copyright (C) 2026 Adi (Noor Tauqir)
+Licensed under the GNU Affero General Public License, version 3.
+
+The strong 2-CNF backdoor search picks an uncovered 3-clause and tries its
+three variables. `searchNodes k` is an upper bound on all visited nodes when
+the remaining depth is `k`. The logarithmic input cap makes this a polynomial
+search. This checks the tree bound, not the Rust implementation or all of SAT.
+-/
+
+def searchNodes : Nat → Nat
+  | 0 => 1
+  | k + 1 => 1 + 3 * searchNodes k
+
+theorem searchNodes_le_four_pow (k : Nat) : searchNodes k ≤ 4 ^ k := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+      calc
+        searchNodes (k + 1) = 1 + 3 * searchNodes k := rfl
+        _ ≤ 1 + 3 * 4 ^ k := Nat.add_le_add_left (Nat.mul_le_mul_left 3 ih) 1
+        _ ≤ 4 ^ (k + 1) := by
+          rw [Nat.pow_succ]
+          have hpow : 1 ≤ 4 ^ k := Nat.one_le_pow k 4 (by decide)
+          omega
+
+theorem assignment_count_le_four_pow (k : Nat) : 2 ^ k ≤ 4 ^ k := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+      calc
+        2 ^ (k + 1) = 2 * 2 ^ k := by
+          rw [Nat.pow_succ]
+          exact Nat.mul_comm (2 ^ k) 2
+        _ ≤ 2 * 4 ^ k := Nat.mul_le_mul_left 2 ih
+        _ ≤ 4 * 4 ^ k := Nat.mul_le_mul_right (4 ^ k) (by decide)
+        _ = 4 ^ (k + 1) := by
+          rw [Nat.pow_succ]
+          exact Nat.mul_comm 4 (4 ^ k)
+
+#print axioms searchNodes_le_four_pow
+#print axioms assignment_count_le_four_pow
