@@ -41,6 +41,24 @@ theorem two_bit_local_mask_hash_is_pairwise_uniform :
       pairCount table.val left.val right.val output.val = 2 := by
   decide
 
+def twoRowPairCount
+    (leftTable rightTable left right leftOutput rightOutput : Nat) : Nat :=
+  pairCount leftTable left right leftOutput *
+    pairCount rightTable left right rightOutput
+
+/-- Independent row seeds remain uniform with row-specific fixed local masks. -/
+theorem two_rows_with_row_specific_masks_are_pairwise_uniform :
+    ∀ leftTable rightTable : Fin 16, ∀ left right : Fin 4,
+      left.val ≠ right.val → ∀ leftOutput rightOutput : Fin 4,
+        twoRowPairCount leftTable.val rightTable.val left.val right.val
+          leftOutput.val rightOutput.val = 4 := by
+  intro leftTable rightTable left right hDistinct leftOutput rightOutput
+  have hLeft := two_bit_local_mask_hash_is_pairwise_uniform
+    leftTable left right leftOutput hDistinct
+  have hRight := two_bit_local_mask_hash_is_pairwise_uniform
+    rightTable left right rightOutput hDistinct
+  simp [twoRowPairCount, hLeft, hRight]
+
 /-- A constant row keeps exactly the inputs with the chosen mask bit. -/
 theorem constant_row_keeps_mask_value :
     ∀ table assignment : Nat, ∀ constant : Bool,
@@ -92,6 +110,7 @@ theorem rows_preserve_zero_or_one_promise (width : Nat)
   exact Nat.le_trans (adding_a_row_cannot_add_models width formula row) h
 
 #print axioms two_bit_local_mask_hash_is_pairwise_uniform
+#print axioms two_rows_with_row_specific_masks_are_pairwise_uniform
 #print axioms constant_row_keeps_mask_value
 #print axioms forbidden_row_count_bound
 #print axioms forbidden_literal_count_bound

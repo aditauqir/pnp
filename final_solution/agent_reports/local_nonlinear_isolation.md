@@ -67,24 +67,25 @@ Pr[x and y agree on S] <= (1-eps_n/4)^s
 If s>=N, S contains every variable and distinct assignments cannot agree on
 S. When x and y differ on S, the random coefficient at a differing
 coordinate and c make their two row outputs uniform over {0,1}^2. When
-their restrictions agree, their row outputs either always agree or always
-differ, so their collision probability is at most 1. Combining these cases
-gives collision probability at most 1/2+eps_n/4 for every pair at distance
-greater than r. Rows are independent.
+their restrictions agree, their row outputs agree because q_F reads only
+variables in S. Combining these cases gives collision probability at most
+1/2+eps_n/4 for every pair at distance greater than r. Rows are independent.
 
 The concentration part of CIKP's isolation proof uses this far-pair
 collision bound, independent rows, and a uniform output bit for each fixed
-assignment. Those properties hold here. For a correct solution-count guess
-z, let M=z+ceil(4 eps_n z)+2 rows. The CIKP calculation gives probability
+assignment. Those properties hold here. Let z be a guess for
+log2(|Sol(F)|), not for the number of solutions itself. For a correct z,
+let M=z+ceil(4 eps_n z)+2 rows. The CIKP calculation gives probability
 at least 2^(-5-(4 eps_n+h(eps_n))n) of retaining a semi-isolated solution
 in the all-zero output fiber, where h is binary entropy.
 
-There are n guesses z=1,...,n. Select z by the bounded modulo sampler, so
-each guess has probability at least 1/(2n). The retained solutions then lie
-within radius r of one semi-isolated solution, hence have diameter at most
-2r. Let d be the diameter and C the differing coordinates of a furthest
-pair. Choose d from 0,...,dmax, with dmax=2r, using the same modulo
-sampler. Choose a d-subset by sampling a rank modulo binom(n,d) and
+For a satisfiable formula, 0<=log2(|Sol(F)|)<=n, so one of the n guesses
+z=1,...,n satisfies log2(|Sol(F)|)<=z<=1+log2(|Sol(F)|). Select z by the
+bounded modulo sampler, so each guess has probability at least 1/(2n). The
+retained solutions then lie within radius r of one semi-isolated solution,
+hence have diameter at most 2r. Let d be the diameter and C the differing
+coordinates of a furthest pair. Choose d from 0,...,dmax, with dmax=2r,
+using the same modulo sampler. Choose a d-subset by sampling a rank modulo binom(n,d) and
 combinatorially unranking it, then assign its variables uniformly. The
 particular set C and assignment that leave one solution each have
 probability at least 1/(2 binom(n,d)) and 2^-d, respectively. Since
@@ -102,6 +103,43 @@ and the CIKP concentration and coordinate-fixing steps. Unsatisfiable inputs
 stay unsatisfiable because the filter only adds constraints. For fixed eps,
 the bound is exponential in n. With eps_n above,
 6 eps_n+h(eps_n)+h(2 eps_n)=o(1), so p=2^-o(n)/poly(n).
+
+## Next variant: vary the nonlinear mask by row
+
+In the current version every row uses the same q_F(x)=x_u AND x_v. When
+two row equations are XORed, this common term cancels. So the current filter
+is one quadratic condition plus affine differences. A stronger candidate
+uses a different clause-pair mask in different rows.
+
+Let P(F) be the ordered list of distinct unordered pairs of variables that
+occur together in an input clause. If P(F) is empty, simplify to 1-CNF. If
+it has one pair, simplify to 2-CNF. Both cases are decidable in polynomial
+time. Otherwise, let t=|P(F)| and sample a pair from P(F) independently for
+each row, and use
+q_i(x)=x_{u_i} AND x_{v_i} for that row's pair. Include u_i and v_i in its
+support as before. Each pair has probability at least 1/(2t). The first two
+rows use two fixed different pairs with probability at least 1/(4t^2). Then
+their XOR has two distinct degree-two monomials. Conditioned on this event,
+the isolation bound remains p, so both events occur with probability at
+least p/(4t^2). Since t<=n(n-1)/2, the loss is polynomial.
+
+The same isolation calculation appears to carry over without changing the
+row count or width. Condition on any sequence of sampled pairs. For each
+fixed row and each fixed x,y, q_i contributes only a fixed offset. If x and y
+differ on the sampled support, one random coefficient and the row constant
+make their two row outputs uniform over the four bit-pairs. If their support
+restrictions are equal, their outputs agree because q_i reads only variables
+in that support. The support-hit estimate is unchanged and uniform in the
+chosen pair. Row seeds are independent, so averaging over the pair choices
+keeps the same bound. The finite Lean check verifies pairwise uniformity for
+two independent rows using two arbitrary local truth tables.
+
+The row-pair choices add at most M*ceil(log2 t) random bits. The output-size
+bound is unchanged. The all-same-pair seed is allowed, so a deterministic
+contractor for every zero-or-one output still has the Unique-3-SAT
+implication below. A contractor working only on a random subset does not.
+This is a sharper filter candidate, not a SAT solver. The full CIKP transfer
+and a polynomial contractor remain open.
 
 ## Output size and bit cost
 
@@ -148,6 +186,12 @@ M<=2n+2 and s=O(sqrt(log n)*log log n), this is O(n^2) bits. Time to
 enumerate truth tables and write the output is polynomial in L. Modulo
 reduction and combinatorial unranking use integers with O(n) bits.
 
+The exact subset-rank helper is [coordinate_fixing.rs](../open_3sat/coordinate_fixing.rs).
+It computes C(n,d) without a machine-word limit, reduces the supplied n-bit
+stream modulo that count, and un-ranks the subset. External checks cover every
+subset through n=9, every modulo bucket through n=8, and C(200,100). This is
+only the sampling helper. It does not contract the filtered SAT formula.
+
 The Lean core is [local_nonlinear_isolation.lean](../open_3sat/local_nonlinear_isolation.lean).
 It checks every two-bit Boolean mask against all distinct input pairs and
 all affine seeds, the constant-row behavior, truth-table clause and literal
@@ -156,7 +200,8 @@ It does not prove the asymptotic entropy estimates or the full CIKP transfer.
 
 ## Contractor target and implication chain
 
-For a uniquely satisfiable 3-CNF F, the correct count guess is z=1 and M=4.
+For a uniquely satisfiable 3-CNF F, the correct logarithmic count guess is
+z=1 and M=4.
 Set every coefficient a_j to zero. Make two candidate outputs: all four
 constants c are zero, or all four are one, with d=0. The unique witness has
 one fixed value of q_F, so exactly one candidate keeps it. If F is
