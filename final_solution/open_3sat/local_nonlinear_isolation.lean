@@ -6,8 +6,8 @@ import Std
 Finite core for a local nonlinear isolation row. The formula-picked mask is
 the AND of two variables from a clause. This file checks every Boolean mask
 on two bits against every pair of distinct inputs and all affine seeds. It
-also checks truth-table CNF size and that conjoining rows preserves a
-zero-or-one model count. There is no SAT contractor here.
+checks truth-table CNF size, exact AND/XOR Tseitin clauses, and unique
+extensions for arbitrary XOR chains. There is no SAT contractor here.
 -/
 
 namespace LocalNonlinearIsolation
@@ -68,6 +68,126 @@ theorem constant_row_keeps_mask_value :
   cases constant <;> cases h : localMask table assignment <;>
     simp [xor]
 
+def andGateCnf (left right output : Bool) : Bool :=
+  ((!left || !right || output) && (left || !output) && (right || !output))
+
+def xorGateCnf (left right output : Bool) : Bool :=
+  ((left || right || !output) && (!left || !right || !output) &&
+    (left || !right || output) && (!left || right || output))
+
+theorem and_gate_cnf_is_exact :
+    ∀ left right output : Bool,
+      andGateCnf left right output = true ↔ output = (left && right) := by
+  decide
+
+theorem xor_gate_cnf_is_exact :
+    ∀ left right output : Bool,
+      xorGateCnf left right output = true ↔ output = xor left right := by
+  decide
+
+def xorChainCnf (initial : Bool) (terms outputs : List Bool) : Bool :=
+  match terms, outputs with
+  | [], [] => true
+  | term :: terms, output :: outputs =>
+      xorGateCnf initial term output && xorChainCnf output terms outputs
+  | _, _ => false
+
+def xorChainValues (initial : Bool) : List Bool → List Bool
+  | [] => []
+  | term :: terms =>
+      let next := xor initial term
+      next :: xorChainValues next terms
+
+/-- A gate chain is satisfiable exactly by its computed intermediate values. -/
+theorem xor_chain_cnf_iff_values (initial : Bool) (terms outputs : List Bool) :
+    xorChainCnf initial terms outputs = true ↔
+      outputs = xorChainValues initial terms := by
+  induction terms generalizing initial outputs with
+  | nil =>
+      cases outputs <;> simp [xorChainCnf, xorChainValues]
+  | cons term terms ih =>
+      cases outputs with
+      | nil => simp [xorChainCnf, xorChainValues]
+      | cons output outputs =>
+          change (xorGateCnf initial term output &&
+            xorChainCnf output terms outputs) = true ↔
+            output :: outputs = xorChainValues initial (term :: terms)
+          simp only [Bool.and_eq_true, xor_gate_cnf_is_exact, ih]
+          by_cases h : output = xor initial term <;>
+            simp [xorChainValues, h]
+
+/-- Every fixed-input XOR chain has one auxiliary assignment. -/
+theorem xor_chain_exists_unique_extension (initial : Bool) (terms : List Bool) :
+    ∃ outputs : List Bool,
+      xorChainCnf initial terms outputs = true ∧
+        ∀ other, xorChainCnf initial terms other = true → other = outputs := by
+  refine ⟨xorChainValues initial terms, ?_, ?_⟩
+  · exact (xor_chain_cnf_iff_values initial terms _).mpr rfl
+  · intro other h
+    exact (xor_chain_cnf_iff_values initial terms other).mp h
+
+def xorFold (initial : Bool) : List Bool → Bool
+  | [] => initial
+  | term :: terms => xorFold (xor initial term) terms
+
+def nonlinearRowSemantics (left right constant product : Bool)
+    (terms outputs : List Bool) : Prop :=
+  andGateCnf left right product = true ∧
+    xorChainCnf product terms outputs = true ∧
+      xorFold product terms = constant
+
+/-- The AND gate, XOR chain, and final row check have exact semantics. -/
+theorem nonlinear_row_semantics_iff (left right constant product : Bool)
+    (terms outputs : List Bool) :
+    nonlinearRowSemantics left right constant product terms outputs ↔
+      product = (left && right) ∧
+        outputs = xorChainValues product terms ∧
+        xorFold product terms = constant := by
+  simp [nonlinearRowSemantics, and_gate_cnf_is_exact, xor_chain_cnf_iff_values]
+
+/-- Every kept row has its computed gate values, and no other gate values. -/
+theorem nonlinear_row_has_unique_auxiliaries
+    (left right constant : Bool) (terms : List Bool)
+    (hKeep : xorFold (left && right) terms = constant) :
+    ∃ product outputs,
+      nonlinearRowSemantics left right constant product terms outputs ∧
+        ∀ otherProduct otherOutputs,
+          nonlinearRowSemantics left right constant otherProduct terms otherOutputs →
+            otherProduct = product ∧ otherOutputs = outputs := by
+  refine ⟨left && right, xorChainValues (left && right) terms, ?_, ?_⟩
+  · rw [nonlinear_row_semantics_iff]
+    exact ⟨rfl, rfl, hKeep⟩
+  · intro otherProduct otherOutputs h
+    rw [nonlinear_row_semantics_iff] at h
+    exact ⟨h.1, by simpa [h.1] using h.2.1⟩
+
+def twoInputRowKeeps (x0 x1 a0 a1 constant : Bool) : Bool :=
+  !(xor constant (xor (xor (a0 && x0) (a1 && x1)) (x0 && x1)))
+
+def twoInputRowCircuit
+    (x0 x1 a0 a1 constant : Bool) (aux : Nat) : Bool :=
+  let product := Nat.testBit aux 0
+  let mid := Nat.testBit aux 1
+  let result := Nat.testBit aux 2
+  andGateCnf x0 x1 product &&
+    xorGateCnf product (a0 && x0) mid &&
+    xorGateCnf mid (a1 && x1) result &&
+    (result == constant)
+
+def twoInputRowExtensionCount
+    (x0 x1 a0 a1 constant : Bool) : Nat :=
+  ((List.range 8).filter
+    (fun aux => twoInputRowCircuit x0 x1 a0 a1 constant aux)).length
+
+/-- The Tseitin encoding has one auxiliary extension exactly when the row keeps x. -/
+theorem two_input_row_tseitin_is_parsimonious :
+    ∀ x0 x1 a0 a1 constant : Bool,
+      twoInputRowExtensionCount x0 x1 a0 a1 constant =
+        if twoInputRowKeeps x0 x1 a0 a1 constant then 1 else 0 := by
+  intro x0 x1 a0 a1 constant
+  cases x0 <;> cases x1 <;> cases a0 <;> cases a1 <;> cases constant <;>
+    decide
+
 def forbiddenRowCount (table width : Nat) : Nat :=
   ((List.range (2 ^ width)).filter
     (fun assignment => !(Nat.testBit table assignment))).length
@@ -112,6 +232,13 @@ theorem rows_preserve_zero_or_one_promise (width : Nat)
 #print axioms two_bit_local_mask_hash_is_pairwise_uniform
 #print axioms two_rows_with_row_specific_masks_are_pairwise_uniform
 #print axioms constant_row_keeps_mask_value
+#print axioms and_gate_cnf_is_exact
+#print axioms xor_gate_cnf_is_exact
+#print axioms xor_chain_cnf_iff_values
+#print axioms xor_chain_exists_unique_extension
+#print axioms nonlinear_row_semantics_iff
+#print axioms nonlinear_row_has_unique_auxiliaries
+#print axioms two_input_row_tseitin_is_parsimonious
 #print axioms forbidden_row_count_bound
 #print axioms forbidden_literal_count_bound
 #print axioms adding_a_row_cannot_add_models
