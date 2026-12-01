@@ -22,6 +22,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `notes.md` records certificate-size and input bit-cost checks.
 
+`../complexity_transfer.lean` also checks the conditional complete-witness-set bridge. `../agent_reports/complete_witness_set_bridge.md` states the exact polynomial-cost conditions and tries a non-assignment certificate on 2-SAT; unrestricted 3-SAT still has no such generator.
+
 `../agent_reports/vv_modular_rsa.md` checks the Valiant–Vazirani/modular-count route. `vv_modular_unique.lean` checks the zero-or-one count lemma; `../agent_reports/rsa_factor_scale_probe.md` records the 4/16/32/64-bit multiplier-CNF benchmark.
 
 `sparse_hash_coverage.lean` checks a support limit for sparse homogeneous parity hashes. `../agent_reports/sparse_vv_isolation.md` compares that limit with the published sparse-isolation result.
