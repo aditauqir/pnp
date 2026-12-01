@@ -27,6 +27,7 @@ impl BigNat {
         Self { limbs: vec![1] }
     }
 
+    #[allow(dead_code)] // used by the external arithmetic check harness
     pub fn from_usize(value: usize) -> Self {
         let value = value as u128;
         let low = value as u32;
@@ -38,6 +39,7 @@ impl BigNat {
         Self { limbs }
     }
 
+    #[allow(dead_code)] // used by the external arithmetic check harness
     pub fn to_usize(&self) -> Option<usize> {
         if self.limbs.len() > 2 {
             return None;
