@@ -90,3 +90,5 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 The Lean proof covers finite search. It does not prove P = NP or show that this search is fast.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
+
+local_lp_unique_contractor.lean checks that the direct clause LP stays feasible on an unsatisfiable zero-solution output of the local nonlinear filter. local_lp_unique_contractor.md gives the exact scope; stronger relaxations remain unchecked.
