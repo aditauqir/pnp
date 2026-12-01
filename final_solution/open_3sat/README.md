@@ -28,7 +28,7 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `nonlinear_filter_core.lean` checks a finite nonlinear hash core and its exact gate and size bounds. `../agent_reports/nonlinear_masked_hash.md` gives the bit-cost and the still-missing polynomial contractor.
 
-`local_nonlinear_isolation.lean` checks every two-bit truth-table mask against every distinct input pair. `../agent_reports/local_nonlinear_isolation.md` gives a same-variable-count, polynomial-size local filter and its missing contractor.
+`local_nonlinear_isolation.lean` checks every two-bit nonlinear mask, local CNF size, and preservation of the zero-or-one promise. `../agent_reports/local_nonlinear_isolation.md` gives the isolation bound, bit cost, and Unique-SAT contractor reduction.
 
 `vv_hash_factor_probe.rs` measures raw min-fill widths for dense and weight-three parity rows; `../agent_reports/vv_hash_width_sweep.md` gives the results and limits.
 

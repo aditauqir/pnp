@@ -3,11 +3,11 @@
 import Std
 
 /-!
-Finite core for a local nonlinear isolation row. The general construction
-uses a formula-picked pair of variables and a random local affine row. The
-pair's AND is a fixed nonlinear mask. This file checks every Boolean mask on
-two bits, not only AND, against every pair of distinct two-bit inputs. It also
-checks the worst-case truth-table CNF size. There is no SAT contractor here.
+Finite core for a local nonlinear isolation row. The formula-picked mask is
+the AND of two variables from a clause. This file checks every Boolean mask
+on two bits against every pair of distinct inputs and all affine seeds. It
+also checks truth-table CNF size and that conjoining rows preserves a
+zero-or-one model count. There is no SAT contractor here.
 -/
 
 namespace LocalNonlinearIsolation
@@ -19,12 +19,12 @@ def affineTwo (assignment seed : Nat) : Bool :=
     (xor (Nat.testBit seed 0 && Nat.testBit assignment 0)
       (Nat.testBit seed 1 && Nat.testBit assignment 1))
 
-/-- A four-entry truth table, represented by its four bits. -/
-def truthTableMask (table assignment : Nat) : Bool :=
+/-- An arbitrary two-bit truth table; AND is one table in this family. -/
+def localMask (table assignment : Nat) : Bool :=
   Nat.testBit table assignment
 
 def maskedHash (table assignment seed : Nat) : Bool :=
-  xor (affineTwo assignment seed) (truthTableMask table assignment)
+  xor (affineTwo assignment seed) (localMask table assignment)
 
 def pairCode (table left right seed : Nat) : Nat :=
   (if maskedHash table left seed then 2 else 0) +
@@ -34,12 +34,21 @@ def pairCount (table left right output : Nat) : Nat :=
   ((List.range 8).filter
     (fun seed => pairCode table left right seed == output)).length
 
-/-- Every fixed two-bit mask preserves exact pairwise uniformity. -/
-theorem two_bit_local_nonlinear_hash_is_pairwise_uniform :
+/-- Every fixed two-bit mask preserves pairwise uniform outputs. -/
+theorem two_bit_local_mask_hash_is_pairwise_uniform :
     ∀ table : Fin 16, ∀ left right output : Fin 4,
       left.val ≠ right.val →
       pairCount table.val left.val right.val output.val = 2 := by
   decide
+
+/-- A constant row keeps exactly the inputs with the chosen mask bit. -/
+theorem constant_row_keeps_mask_value :
+    ∀ table assignment : Nat, ∀ constant : Bool,
+      xor constant (localMask table assignment) = false ↔
+        localMask table assignment = constant := by
+  intro table assignment constant
+  cases constant <;> cases h : localMask table assignment <;>
+    simp [xor]
 
 def forbiddenRowCount (table width : Nat) : Nat :=
   ((List.range (2 ^ width)).filter
@@ -60,8 +69,33 @@ theorem forbidden_literal_count_bound (table width : Nat) :
   unfold forbiddenLiteralCount
   exact Nat.mul_le_mul_left width (forbidden_row_count_bound table width)
 
-#print axioms two_bit_local_nonlinear_hash_is_pairwise_uniform
+/-- The added row selects a subset of the original satisfying assignments. -/
+def models (width : Nat) (formula : Nat → Bool) : List Nat :=
+  (List.range (2 ^ width)).filter formula
+
+theorem adding_a_row_cannot_add_models (width : Nat)
+    (formula row : Nat → Bool) :
+    (models width (fun x => formula x && row x)).length ≤
+      (models width formula).length := by
+  unfold models
+  have h := List.length_filter_le row ((List.range (2 ^ width)).filter formula)
+  have eq : (List.range (2 ^ width)).filter (fun x => formula x && row x) =
+      ((List.range (2 ^ width)).filter formula).filter row := by
+    simp [List.filter_filter, Bool.and_comm]
+  rw [eq]
+  exact h
+
+theorem rows_preserve_zero_or_one_promise (width : Nat)
+    (formula row : Nat → Bool)
+    (h : (models width formula).length ≤ 1) :
+    (models width (fun x => formula x && row x)).length ≤ 1 := by
+  exact Nat.le_trans (adding_a_row_cannot_add_models width formula row) h
+
+#print axioms two_bit_local_mask_hash_is_pairwise_uniform
+#print axioms constant_row_keeps_mask_value
 #print axioms forbidden_row_count_bound
 #print axioms forbidden_literal_count_bound
+#print axioms adding_a_row_cannot_add_models
+#print axioms rows_preserve_zero_or_one_promise
 
 end LocalNonlinearIsolation

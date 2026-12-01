@@ -4,152 +4,188 @@
 
 ## Status
 
-This is a cleaner candidate than `nonlinear_masked_hash.md`: it keeps the
-original `n` witness variables and has a polynomial-size CNF encoding while
-getting inverse-subexponential isolation. The Lean file checks the finite
-two-bit core. The polynomial-time contractor is still missing, so this does
-not solve SAT or prove P = NP.
+This is an input-dependent nonlinear filter candidate. It keeps the original
+witness variables, has polynomial output size, and reaches the
+inverse-subexponential isolation scale. Lean checks a finite core. The full
+isolation transfer is an adaptation of CIKP's proof and is not formalized.
+A fixed polynomial-time contractor is still the key missing algorithm.
 
-The family is not claimed as new. Its isolation analysis copies the sparse
-hash argument of Calabro, Impagliazzo, Kabanets, and Paturi (CIKP), replacing
-each sparse parity row by a local truth-table row. The difference is that our
-row has a formula-picked nonlinear mask. That mask does not improve the
-collision bound.
+This is a scoped result, not a P = NP proof. The filter's success is
+subexponential, and a contractor for every zero-or-one output in this family
+would already imply NP = RP. A further derandomization step is needed for
+P = NP.
 
 ## Filter
 
-Compact the variables that occur in the 3-CNF `F`. Write their number as `n`.
-If `F` is trivial or has fewer than two active variables, decide it directly.
-Otherwise choose two different active variables `u,v` from one clause of `F`
-and set
+Compact the variables occurring in the 3-CNF F, and call their number n.
+If n<4, decide directly. If no clause contains two distinct variables,
+simplify to 1-CNF and decide directly. Otherwise take the first clause with
+two distinct variables and its first such pair u,v in input order. Define
+q_F(x)=x_u AND x_v. This nonlinear mask is picked from the input formula.
 
-```text
-q_F(x) = x_u AND x_v.
-```
+Let ell=ceil(log2 n), T=max(8,ceil(sqrt(ell))), eps_n=1/T,
+N=n-2, and s=4T*ceil(log2(2T)). These are integer-computable
+parameters; eps_n is rational. For each row, start the support S with u,v.
+If s>=N, add every other variable. Otherwise draw s indices independently
+with replacement from the N remaining variables and add the selected ones
+to S. Repeated draws add only one variable to S.
 
-For one row, choose `w-2` variables uniformly from the other `n-2` variables.
-Let `S` contain those variables and `u,v`. Sample independent uniform bits
-`a_j` for `j` in `S`, and a uniform bit `c`. Keep the assignments satisfying
+For each variable j, sample an independent fair bit a_j, and sample a fair
+constant c. Keep x when
 
-```text
+~~~text
 c XOR (XOR over j in S of (a_j AND x_j)) XOR q_F(x) = 0.
-```
+~~~
 
-The row reads `w` original variables. Its Boolean relation is nonlinear when
-the selected mask is AND. Its support is chosen using a pair in `F`, so the
-filter depends on the input. Each row still has only one fixed-width local
-truth table to encode; there are no new witness variables.
+Each row reads at most w=2+min(N,s) original variables. Its Boolean
+relation is nonlinear and uses no new witness variables. Encode it by its
+canonical truth-table CNF.
 
-## Isolation calculation
+## Bounded random bits and isolation
 
-Take two assignments `x,y` whose restrictions to `S` differ. Pick a coordinate
-`j` in `S` where they differ. Once every other random bit is fixed, `c` and
-`a_j` make the ordered pair of row outputs take each of its four values once.
-The fixed term `q_F` only flips outputs by constants; it does not change that
-count. Thus their outputs are independent uniform bits on this event.
+All random choices can use a fixed number of unbiased bits. To sample from
+{0,...,k-1}, take ceil(log2 k) bits and reduce modulo k. Each result then has
+probability at least 1/(2k). For a support draw, each of the N coordinates
+therefore has probability at least 1/(2N); separate bit blocks make the draws
+independent. Generate n independent coefficient bits and use the bits for
+variables in S.
 
-Now suppose the Hamming distance between `x` and `y` is at least `r=ceil(εn)`.
-If they differ only on `u,v`, their restrictions to `S` always differ. In the
-other case they differ on at least `r-2` of the `n-2` randomly sampled
-coordinates. For `n >= 4/ε`, this gives
+Let r=floor(n/T). Consider x,y at distance greater than r. If they
+differ on u or v, their restrictions to S differ. Otherwise at least
+r+1-2 > eps_n n-2 differing coordinates remain outside {u,v}. Whenever
+s<N, n-2>s>=16T, so n>=4T. This makes the number of differing
+coordinates at least eps_n n/2. Each support draw hits one of those
+coordinates with probability at least eps_n/4. Since
+s>=4T ln(2T)= (4/eps_n) ln(2/eps_n), it follows that
 
-```text
-Pr[x|S = y|S] <= (1 - ε/2)^(w-2)
-                 <= exp(-ε(w-2)/2).
-```
+~~~text
+Pr[x and y agree on S] <= (1-eps_n/4)^s
+                         <= exp(-eps_n s/4)
+                         <= eps_n/2.
+~~~
 
-Choose `w = 2 + ceil((2/ε) ln(2/ε))`. Then the last probability is at most
-`ε/2`, and the collision probability of a row is at most `1/2 + ε/4`.
-This is stronger than the `1/2 + ε/2` collision bound used in CIKP's sparse
-parity argument. Their concentration, solution-clustering, and final random
-coordinate-fixing steps therefore give the same lower bound on the chance
-that an output has exactly one satisfying assignment:
+If s>=N, S contains every variable and distinct assignments cannot agree on
+S. When x and y differ on S, the random coefficient at a differing
+coordinate and c make their two row outputs uniform over {0,1}^2. When
+their restrictions agree, their row outputs either always agree or always
+differ, so their collision probability is at most 1. Combining these cases
+gives collision probability at most 1/2+eps_n/4 for every pair at distance
+greater than r. Rows are independent.
 
-```text
-1 / (32 n 2^(3 h(2ε)n))
-```
+The concentration part of CIKP's isolation proof uses this far-pair
+collision bound, independent rows, and a uniform output bit for each fixed
+assignment. Those properties hold here. For a correct solution-count guess
+z, let M=z+ceil(4 eps_n z)+2 rows. The CIKP calculation gives probability
+at least 2^(-5-(4 eps_n+h(eps_n))n) of retaining a semi-isolated solution
+in the all-zero output fiber, where h is binary entropy.
 
-Here `h` is binary entropy and the row count for a guess `z` of the solution
-count is `M = z + ceil(4εz) + 2`, with `1 <= z <= n`. One of the `n` guesses
-has `log₂ |Sol(F)| <= z <= 1 + log₂ |Sol(F)|`. The `n`-factor accounts for
-guessing it. Unsatisfiable inputs stay unsatisfiable because only constraints
-are added.
+There are n guesses z=1,...,n. Select z by the bounded modulo sampler, so
+each guess has probability at least 1/(2n). The retained solutions then lie
+within radius r of one semi-isolated solution, hence have diameter at most
+2r. Let d be the diameter and C the differing coordinates of a furthest
+pair. Choose d from 0,...,dmax, with dmax=2r, using the same modulo
+sampler. Choose a d-subset by sampling a rank modulo binom(n,d) and
+combinatorially unranking it, then assign its variables uniformly. The
+particular set C and assignment that leave one solution each have
+probability at least 1/(2 binom(n,d)) and 2^-d, respectively. Since
+d<=2 eps_n n and eps_n<=1/8, binom(n,d)<=2^(n h(2 eps_n)).
 
-Use `ε_n=min(1/8,1/sqrt(ln n))` for `n>=3`, and cap the row width at `n`:
+Combining these bounds gives the conservative success probability
 
-```text
-w(n) = 2 + min(n-2, ceil((2/ε_n) ln(2/ε_n))).
-```
+~~~text
+p >= 1/[256 n (dmax+1)]
+     * 2^(-(6 eps_n + h(eps_n) + h(2 eps_n)) n).
+~~~
 
-If the cap makes `w=n`, a row sees every variable and distinct assignments
-never collide. Otherwise the distance estimate above applies. For `n>e^64`,
-`w=O(sqrt(ln n) ln ln n)` and `h(2ε_n)n=o(n)`. So the success is
-`2^-o(n)/poly(n)`, the CIKP comparison scale. For every fixed `ε`, the bound
-is still exponential in `n`; the inverse-subexponential statement uses the
-parameter choice that shrinks with `n`.
+The factors account for the correct z guess, the d guess, modulo sampling,
+and the CIKP concentration and coordinate-fixing steps. Unsatisfiable inputs
+stay unsatisfiable because the filter only adds constraints. For fixed eps,
+the bound is exponential in n. With eps_n above,
+6 eps_n+h(eps_n)+h(2 eps_n)=o(1), so p=2^-o(n)/poly(n).
 
-## Exact output and bit cost
+## Output size and bit cost
 
-Encode each row relation by its canonical CNF: for every local assignment
-where the row is false, add the width-`w` clause that excludes that assignment.
-There are at most `2^w` clauses and at most `w 2^w` literals per row. The
-original formula has `m` clauses and at most `3m` literals. The final
-coordinate-fixing step adds at most `n` unit clauses. Since `ε<=1/8`,
-`M <= 2n+2`. The output bounds are therefore
+A row of width at most w has at most 2^w clauses and w*2^w literals.
+There are M<=2n+2 rows, and coordinate fixing adds at most n unit clauses.
+For the output CNF, with m input clauses:
 
-```text
-variables: N = n
+~~~text
+variables: Nout = n
 clauses:   C <= m + (2n+2) 2^w + n
-literals: R <= 3m + (2n+2) w 2^w + n.
-```
+literals: R <= 3m + (2n+2) w 2^w + n
+~~~
 
-For `n<=e^64`, `w<=47`, so `2^w<=2^47`. For `n>e^64`,
-`w<=2 ln n+2`, so `2^w<=4n^2`. Thus, for every `n>=3`,
-`2^w<=2^47+4n^2`, an explicit polynomial bound. In particular,
-`C<=m+(2n+2)(2^47+4n^2)+n` and
-`R<=3m+(2n+2)w(2^47+4n^2)+n`. With input bit length `L`, both `m` and `n`
-are at most `L`; these are polynomial-size outputs. The fixed `2^47` term is
-large, but it is a constant and does not hide an input-dependent exponent.
+For ell<32, T=8, s=128, and w<=130. For ell>=32, T^2<=2ell
+and ceil(log2(2T))<=T, so s<=8ell, w<=8ell+2, and
+2^w<=4*2^(8ell)<=1024n^8. Hence, for every n>=4,
 
-For a binary CNF encoding, let
+~~~text
+2^w <= 2^130 + 1024n^8.
+~~~
 
-```text
-V = ceil(log₂(N+1))       variable-ID bits
-H = ceil(log₂(N+C+1))     header bits per field
-Q = ceil(log₂(w+1))       clause-width bits
-B = 2H + C Q + (V+1)R    total encoded bits
-```
+This gives C=O(m+n^9) and R=O(m+n^9 log n), with a large fixed constant.
+If L is the input bit length, m,n=O(L), so the output has polynomial
+binary size. For one explicit encoding, define
 
-Each literal uses one sign bit and `V` index bits. The two headers store `N`
-and `C`; each clause stores its width and literals. The bounds above give
-`B=O(L^3 log^2 L)` for the chosen `ε`. Generating the rows takes polynomial
-random bits. Enumerating the local truth tables and writing the CNF takes
-polynomial bit operations, including the explicit `2^47` small-parameter
-bound. The hash is randomized; this is not a deterministic SAT algorithm.
+~~~text
+V = ceil(log2(n+1))       variable-ID bits
+H = ceil(log2(n+C+1))     header bits per field
+Q = ceil(log2(w+1))       width bits per clause
+B = 2H + C Q + (V+1)R    total output bits
+~~~
 
-The Lean core is [`local_nonlinear_isolation.lean`](../open_3sat/local_nonlinear_isolation.lean).
-For every one of the 16 Boolean functions on two bits, it checks that all
-distinct input pairs map uniformly over all eight affine seeds. It also records
-the exact truth-table clause and literal bounds. It does not formalize the
-asymptotic entropy estimate or the full CIKP transfer.
+The bounds give B=O(L^9 log^2 L). Support sampling uses at most
+s*ceil(log2(n-2)) bits per row; coefficients and c use n+1 bits per row.
+For N=n-2, a concrete upper bound on all random bits is
 
-## The missing contractor and P = NP step
+~~~text
+M*(s*ceil(log2 N)+n+1) + ceil(log2 n)
+  + ceil(log2(dmax+1)) + 2n.
+~~~
 
-The output keeps `F` and adds random local constraints. Its width is
-`O(sqrt(ln n) ln ln n)`. The isolation proof says that some seeds leave one
-model; it does not provide an algorithm for deciding those zero-or-one
-outputs. No fixed polynomial-time contractor is known for this family. This
-is the main missing algorithmic step.
+Here the last 2n bounds the subset rank and coordinate assignment. Since
+M<=2n+2 and s=O(sqrt(log n)*log log n), this is O(n^2) bits. Time to
+enumerate truth tables and write the output is polynomial in L. Modulo
+reduction and combinatorial unranking use integers with O(n) bits.
 
-Even a contractor here would use `2^o(n)` trials at this success rate, giving
-at best a randomized subexponential SAT algorithm. To get P = NP, one still
-needs a polynomial-size deterministic list that includes a useful seed and a
-correct contractor, or a separate derandomization result strong enough to
-make the SAT decision deterministic in polynomial time. The isolation proof
-alone supplies neither.
+The Lean core is [local_nonlinear_isolation.lean](../open_3sat/local_nonlinear_isolation.lean).
+It checks every two-bit Boolean mask against all distinct input pairs and
+all affine seeds, the constant-row behavior, truth-table clause and literal
+bounds, and that adding rows preserves a zero-or-one model-count promise.
+It does not prove the asymptotic entropy estimates or the full CIKP transfer.
+
+## Contractor target and implication chain
+
+For a uniquely satisfiable 3-CNF F, the correct count guess is z=1 and M=4.
+Set every coefficient a_j to zero. Make two candidate outputs: all four
+constants c are zero, or all four are one, with d=0. The unique witness has
+one fixed value of q_F, so exactly one candidate keeps it. If F is
+unsatisfiable, both candidates are unsatisfiable. Both candidates therefore
+satisfy the zero-or-one promise.
+
+A deterministic polynomial-time solver for every zero-or-one output in this
+filter family would decide Unique-3-SAT by running on those two candidates.
+Valiant-Vazirani's randomized reduction then gives the chain:
+
+~~~text
+filter contractor in P
+  => Unique-3-SAT in P
+  => NP subseteq RP
+  => NP = RP
+  + derandomize Valiant-Vazirani (or show RP=P)
+  => P = NP
+~~~
+
+The Unique-3-SAT step uses the standard uniqueness-preserving conversion
+from SAT to 3-CNF. The contractor implication names the exact missing
+subproblem and the consequence of solving it. The isolation probability
+does not itself give a SAT decider: a deterministic polynomial contractor
+would imply NP=RP, while P=NP still requires removing randomness from the
+Valiant-Vazirani step (or another deterministic polynomial route).
 
 ## Source
 
-- Calabro, Impagliazzo, Kabanets, and Paturi, [“The Complexity of Unique k-SAT”](https://www2.cs.sfu.ca/~kabanets/papers/CIKP.pdf), Lemma 3. We use their proof after checking the same far-pair collision bound for local nonlinear rows.
+- Calabro, Impagliazzo, Kabanets, and Paturi, [“The Complexity of Unique k-SAT”](https://www2.cs.sfu.ca/~kabanets/papers/CIKP.pdf), Lemma 3 and its concentration and isolation proof.
+- Valiant and Vazirani, [“NP Is as Easy as Detecting Unique Solutions”](https://ics.uci.edu/~vazirani/ValVaz.pdf), for Unique-SAT implying NP=RP.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
