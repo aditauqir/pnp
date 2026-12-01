@@ -94,3 +94,5 @@ Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
 local_lp_unique_contractor.lean checks that the direct clause LP stays feasible on an unsatisfiable zero-solution output of the local nonlinear filter. local_lp_unique_contractor.md gives the exact scope; stronger relaxations remain unchecked.
 
 local_marginal_odd_cycle.lean checks a stronger local-marginal LP that accepts an unsatisfiable odd-cycle formula. local_marginal_odd_cycle.md shows the local distributions and the global cycle cut they miss.
+
+k4_local_marginal.lean checks that uniform local distributions for the K4 odd-charge Tseitin CNF agree on all one- and two-variable marginals despite having no global assignment. k4_local_marginal.md records the scope and the global XOR cut.
