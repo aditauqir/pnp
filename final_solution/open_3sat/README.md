@@ -92,3 +92,5 @@ The Lean proof covers finite search. It does not prove P = NP or show that this 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.
 
 local_lp_unique_contractor.lean checks that the direct clause LP stays feasible on an unsatisfiable zero-solution output of the local nonlinear filter. local_lp_unique_contractor.md gives the exact scope; stronger relaxations remain unchecked.
+
+local_marginal_odd_cycle.lean checks a stronger local-marginal LP that accepts an unsatisfiable odd-cycle formula. local_marginal_odd_cycle.md shows the local distributions and the global cycle cut they miss.
