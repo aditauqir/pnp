@@ -42,14 +42,14 @@ These equations have a real solution exactly when `G` has a `k`-clique. A standa
 
 ## Checks
 
-The external Rust probe `/tmp/schrijver_tensor_probe.rs` checks `A²=4I+2J`, base feasibility and objective, and the tensor-square constraints and objective 16. It compiles with:
+The Rust probe `probes/legacy/schrijver_tensor_probe.rs` checks `A²=4I+2J`, base feasibility and objective, and the tensor-square constraints and objective 16. It compiles with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /tmp/schrijver_tensor_probe.rs -o /tmp/schrijver_tensor_probe
-/tmp/schrijver_tensor_probe
+rustc --edition=2024 -D warnings -O probes/legacy/schrijver_tensor_probe.rs -o probes/legacy/schrijver_tensor_probe
+probes/legacy/schrijver_tensor_probe
 ```
 
-Lean’s `/tmp/shrikhande_base.lean` checks the finite graph facts used here: degree 6, two common neighbors for every distinct pair, a triangle, and no 4-clique. The PSD claim follows from the exact eigenvalues above; the Lean file does not formalize SDP feasibility or SOS degree.
+Lean’s `probes/legacy/shrikhande_base.lean` checks the finite graph facts used here: degree 6, two common neighbors for every distinct pair, a triangle, and no 4-clique. The PSD claim follows from the exact eigenvalues above; the Lean file does not formalize SDP feasibility or SOS degree.
 
 Lovász theta multiplicativity under lexicographic products is proved in [Sason (2026)](https://arxiv.org/abs/2608.06573). No claim is made that this hierarchy work solves CLIQUE. The folder stays open.
 

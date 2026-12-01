@@ -28,7 +28,7 @@ such states in this one layer. With `k=⌊m/2⌋`, the count is exponential in `
 
 ## Checks
 
-The outside-repository Rust probe is `/Users/aditauqir/Code/pnp-check/hpath-astar/probe.rs`. It runs best-first search on `K_{m,m+2}`, using the MST estimate plus the stated residual-connectivity filters, and confirms the balanced layer count for `m=2,…,8`:
+The in-repository Rust probe is `probes/pnp-check/hpath-astar/probe.rs`. It runs best-first search on `K_{m,m+2}`, using the MST estimate plus the stated residual-connectivity filters, and confirms the balanced layer count for `m=2,…,8`:
 
 ```text
 K_{4,6}: n=10, popped=2010, survivors=1870, balanced layer=360
@@ -40,14 +40,14 @@ K_{20,22}: n=42, formula-only balanced layer=2389434567520
 The formula-only rows use the exact binomial count; the larger search trees were not enumerated. Reproduce the state-search probe with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/hpath-astar/probe.rs -o /tmp/pnp-hpath-astar
-/tmp/pnp-hpath-astar
+rustc --edition=2024 -D warnings -O probes/pnp-check/hpath-astar/probe.rs -o probes/legacy/pnp-hpath-astar
+probes/legacy/pnp-hpath-astar
 ```
 
-The external Lean check `/Users/aditauqir/Code/pnp-check/hpath-astar/astar_layer.lean` confirms that the `K_{4,6}` balanced layer has 360 states, each passes these connectivity checks, and each has `f=9`:
+The external Lean check `probes/pnp-check/hpath-astar/astar_layer.lean` confirms that the `K_{4,6}` balanced layer has 360 states, each passes these connectivity checks, and each has `f=9`:
 
 ```sh
-lean /Users/aditauqir/Code/pnp-check/hpath-astar/astar_layer.lean
+lean probes/pnp-check/hpath-astar/astar_layer.lean
 ```
 
 This only shows that this MST/connected-residual heuristic remains blind on a family of NO instances. Stronger graph-specific tests or a different state representation could behave differently. The Hamiltonian Path folder remains open.

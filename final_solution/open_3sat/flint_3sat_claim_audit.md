@@ -26,18 +26,18 @@ The source explicitly presents the polynomial-time claim and its dependency: Lem
 
 ## K₄ probe and implementation gap
 
-The outside-repository Rust helper `/tmp/flint_k4_probe.rs` builds the odd-charge Tseitin formula on `K₄`: six edge variables, one parity-1 vertex and three parity-0 vertices. It encodes each three-variable XOR relation with four clauses. Exhaustive evaluation confirms `0/64` satisfying assignments. The helper also checks the clauses have no duplicates or pure variables, then constructs the §2 sequences and applies local LCR/K normalization:
+The in-repository Rust helper `probes/legacy/flint_k4_probe.rs` builds the odd-charge Tseitin formula on `K₄`: six edge variables, one parity-1 vertex and three parity-0 vertices. It encodes each three-variable XOR relation with four clauses. Exhaustive evaluation confirms `0/64` satisfying assignments. The helper also checks the clauses have no duplicates or pure variables, then constructs the §2 sequences and applies local LCR/K normalization:
 
 ```text
 initial vertex sequences: 48 total, 48 survive local LCR/K, 0 changed by LCR
 initial edge sequences: 984 survive local LCR/K, 0 removed, 720 changed by LCR; S-sets=120
 ```
 
-Reproduce with `rustc --edition 2021 -O /tmp/flint_k4_probe.rs -o /tmp/flint_k4_probe && /tmp/flint_k4_probe`. This does **not** run §3 comparison or global refinements, so it is not a test of the claimed decision procedure.
+Reproduce with `rustc --edition 2021 -O probes/legacy/flint_k4_probe.rs -o probes/legacy/flint_k4_probe && probes/legacy/flint_k4_probe`. This does **not** run §3 comparison or global refinements, so it is not a test of the claimed decision procedure.
 
 Two details block a faithful full implementation from the checked text:
 
 - §3 says refinement actions apply during vertex-sequence construction (PDF p. 12; HTML lines 172–175), but Rules 1–2 are defined for edge-sequences with two endpoint cells (PDF p. 13; HTML lines 181–186). A vertex sequence has one endpoint cell, and the text gives no corresponding Rule 1/2 propagation.
-- The Φ rule applies to an intersection when opposite literals have zero entries and an occurrence is outside “the endpoint cells” (PDF p. 16; HTML lines 228–229). When the two S-sets overlap, the text does not specify whether this means the target sequence's endpoint cells, the compared sequence's endpoint cells, or their union.
+- The Φ rule applies to an intersection when opposite literals have zero entries and an occurrence is outside “the endpoint cells” (PDF p. 16; HTML lines 228–229). When the two S-sets overlap, the text does not specify whether this means the target sequence's endpoint cells, the compared sequence's endpoint cells, or their union. The rule says “at least one” occurrence is outside, then justifies the conclusion using the case where “both” are outside; it does not bridge those conditions.
 
 No global fixed point was computed and no counterexample was verified. The audit remains a proof gap in the checked proof, not a refutation of the algorithm. Resolving these two rule semantics is the next step before running the full K₄ comparison test.

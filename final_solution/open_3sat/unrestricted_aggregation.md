@@ -24,7 +24,7 @@ These examples test representation-specific ideas, not lower bounds on algorithm
 
 ## Hybrid exact counter on explicit 3-CNF
 
-I implemented a Rust prototype outside the repository at `/tmp/hybrid_3cnf.rs`. A clause is a list of at most three signed variable IDs. It splits the primal graph into connected components, finds a min-fill elimination order in each component, tests whether every variable transposition preserves the clause multiset, then picks the cheapest available exact route: enumeration, variable elimination, or full-symmetry orbits. Component counts multiply using the same independent-product rule formalized by Lean's `countPred_cartesian` lemma above.
+I implemented a Rust prototype inside the repository at `probes/legacy/hybrid_3cnf.rs`. A clause is a list of at most three signed variable IDs. It splits the primal graph into connected components, finds a min-fill elimination order in each component, tests whether every variable transposition preserves the clause multiset, then picks the cheapest available exact route: enumeration, variable elimination, or full-symmetry orbits. Component counts multiply using the same independent-product rule formalized by Lean's `countPred_cartesian` lemma above.
 
 For component `i`, let `s_i` be its variable count, `c_i` its clause count, `w_i` the maximum number of live neighbors at an elimination step, and `q_i` the number of assignment orbits for a certified, efficiently enumerable symmetry action. A direct cost bound is
 
@@ -49,10 +49,10 @@ I added a DPLL-style count to the same temporary Rust program: repeatedly apply 
 ## Checks
 
 - `lean final_solution/open_3sat/unrestricted_aggregation.lean` passes on Lean 4.36. `#print axioms` reports only `propext` and `Quot.sound` for both the Walsh-delta lemma and `countPred_cartesian`.
-- `/tmp/ie_compression_checks.rs` checked dense unit-clause states and Walsh support for `n=1..9`, and equality-cut ranks for `r=1..5`.
-- `/tmp/hybrid_3cnf.rs` matched direct enumeration on both 18-variable cases and checked every 8-variable low-width component separately; it also checked the 7-node propagation/branch count.
-- `/tmp/sat_variable_elim.rs` checked exact counts and maximum intermediate scopes for the earlier equality-pair and complete-incompatibility formulas.
+- `probes/legacy/ie_compression_checks.rs` checked dense unit-clause states and Walsh support for `n=1..9`, and equality-cut ranks for `r=1..5`.
+- `probes/legacy/hybrid_3cnf.rs` matched direct enumeration on both 18-variable cases and checked every 8-variable low-width component separately; it also checked the 7-node propagation/branch count.
+- `probes/legacy/sat_variable_elim.rs` checked exact counts and maximum intermediate scopes for the earlier equality-pair and complete-incompatibility formulas.
 
-All helper programs are outside the repository. These are finite checks of the stated examples; Lean proves the Walsh identity, the independent-component product core, and the `n+1` count for at-most-one vectors. It does not formalize the encoding equivalence for the at-most-one CNF or prove a polynomial bound for arbitrary 3-CNF.
+All helper programs are inside the repository. These are finite checks of the stated examples; Lean proves the Walsh identity, the independent-component product core, and the `n+1` count for at-most-one vectors. It does not formalize the encoding equivalence for the at-most-one CNF or prove a polynomial bound for arbitrary 3-CNF.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

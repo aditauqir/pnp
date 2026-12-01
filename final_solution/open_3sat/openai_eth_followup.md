@@ -26,7 +26,7 @@ The paper's Lemma `boolean-differences` uses subset Möbius inversion to recover
 
 For each subset `S`, mark every variable forced by making its selected literals false. Opposite forces make the intersection empty; otherwise, if `a(S)` distinct variables are fixed, the intersection has `2^(n-a(S))` assignments. Scanning the selected literals and updating the signed count costs polynomially many bit operations per subset, so the total is polynomial in `L` under this clause-count bound. This case can have wide clauses. It is not a useful asymptotic subcase of fixed-width 3-SAT: if every variable appears and each clause has width at most fixed `k`, then `n <= k*m`; combining that with `m <= c log_2 n` leaves only bounded `n`. Thus this identity gives no polynomial solver for unrestricted 3-SAT.
 
-Check performed outside the repository: a Rust program enumerated all 256 subsets of the eight signed 3-literal clauses on three variables, computed the count by this inclusion-exclusion formula, and matched it against brute force for every formula. Command: `rustc -O /tmp/eth_ie_check.rs -o /tmp/eth_ie_check && /tmp/eth_ie_check`. The check is finite sanity evidence; the general identity follows from inclusion-exclusion, not from this run.
+Check performed inside the repository: a Rust program enumerated all 256 subsets of the eight signed 3-literal clauses on three variables, computed the count by this inclusion-exclusion formula, and matched it against brute force for every formula. Command: `rustc -O probes/legacy/eth_ie_check.rs -o probes/legacy/eth_ie_check && probes/legacy/eth_ie_check`. The check is finite sanity evidence; the general identity follows from inclusion-exclusion, not from this run.
 
 ## Next experiment
 

@@ -8,7 +8,7 @@ For the adjacency matrix `A` of an undirected graph, `(A^k)[v,v]` counts length-
 
 ## Exact counterexample checked
 
-The external Rust helper at `/Users/aditauqir/Code/pnp-check/matrix_clique_attack/main.rs` multiplies small adjacency matrices and separately checks all vertex subsets for a `k`-clique. It produced:
+The Rust helper at `probes/pnp-check/matrix_clique_attack/main.rs` multiplies small adjacency matrices and separately checks all vertex subsets for a `k`-clique. It produced:
 
 | Graph | k | `trace(A^k)` | k-clique? |
 |---|---:|---:|---|
@@ -35,8 +35,8 @@ The next attempt should look for a polynomial-size representation of the all-pai
 
 ## Checks and sources
 
-- `rustc -O /Users/aditauqir/Code/pnp-check/matrix_clique_attack/main.rs -o /Users/aditauqir/Code/pnp-check/matrix_clique_attack/matrix-check`
-- `/Users/aditauqir/Code/pnp-check/matrix_clique_attack/matrix-check`
+- `rustc -O probes/pnp-check/matrix_clique_attack/main.rs -o probes/pnp-check/matrix_clique_attack/matrix-check`
+- `probes/pnp-check/matrix_clique_attack/matrix-check`
 - `lean final_solution/open_clique/matrix_route.lean` — passed with Lean 4.36.0.
 - OpenAI, [*The matrix multiplication exponent is nine fourths*](https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf).
 - Vassilevska Williams and Zamir, [*The k-Clique hypothesis is dead, for good*](https://arxiv.org/abs/2611.09764).

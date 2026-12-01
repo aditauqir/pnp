@@ -9,6 +9,7 @@ Reports should include the route, files changed, evidence, limits, and next step
 - [`ie_factorization.md`](ie_factorization.md): exact inclusion–exclusion circuit found; weighted evaluation still missing.
 - [`subexp_sat_bridge.md`](subexp_sat_bridge.md): parameter retuning of one subexponential construction cannot reach polynomial time; this is not a SAT lower bound.
 - [`affine_residual.md`](affine_residual.md): bounded strong 2-SAT backdoor prepass is integrated; formulas outside its cap still use DPLL.
+- [`recursive_horn_depth.md`](recursive_horn_depth.md): componentwise recursive Horn search has a logarithmic-depth cap; deeper cases return to DPLL.
 - [`rh_sat_transfer_review.md`](rh_sat_transfer_review.md): independent check of the RH-to-SAT analogy and the K4 graph-cover counterexample.
 - [`deepseek_rh_transfer_handoff.md`](deepseek_rh_transfer_handoff.md): scoped task prompt for the external agent; its report should be `deepseek_rh_transfer.md`.
 - [`deepseek_rh_transfer.md`](deepseek_rh_transfer.md): GF(2) copied charge scales by `k mod 2`; k=3 is exhaustively `native_decide`-checked and k=4 has a checked SAT witness.

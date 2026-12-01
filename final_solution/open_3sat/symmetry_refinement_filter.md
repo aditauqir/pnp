@@ -19,7 +19,7 @@ swap by itself.
 The Lean file `symmetry_refinement.lean` proves the same isomorphism invariant
 for a simpler sum-based refinement. The Rust implementation uses the stronger
 full sorted neighbor signatures; the theorem does not verify that code. In the
-external probe, 3,200 random formulas through 8 variables contained 372 exact
+Rust probe, 3,200 random formulas through 8 variables contained 372 exact
 swap pairs, and none crossed colors. On the 451-variable, 1,486-clause guarded
 Tseitin probe, refinement reduced 101,475 possible pairs to zero. That probe
 only measures the filter; it does not establish a hard SAT instance or a
@@ -34,13 +34,13 @@ worst-case bound.
 
 ## Reproduce the external checks
 
-The random checker and profile helper are in `/Users/aditauqir/Code/pnp-check/`.
+The random checker and profile helper are in `probes/pnp-check/`.
 They include a stripped diagnostic copy of `symmetry_prepass.rs`; they are not
 part of the repo build. Compile the random checker with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/symmetry_refinement_probe.rs -o /tmp/symmetry-refinement-probe
-/tmp/symmetry-refinement-probe
+rustc --edition=2024 -D warnings -O probes/pnp-check/symmetry_refinement_probe.rs -o probes/legacy/symmetry-refinement-probe
+probes/legacy/symmetry-refinement-probe
 ```
 
 The profile helper takes a DIMACS file as its argument. It measures candidate

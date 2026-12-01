@@ -22,6 +22,6 @@ The witnesses differ. A product larger than the sum only guarantees uniqueness w
 
 ## Joint-state cost
 
-For weights `1, 2, 4, ..., 2^(n-1)`, the total is `S=2^n-1` and every sum from `0` to `S` occurs. Any joint-residue DP using `M>S` therefore has at least `2^n` reachable states. The encoded weights use `n(n+1)/2` bits, so this direct state table is exponential in the binary input length's square root. The external Rust probe `/tmp/knapsack_crt_probe.rs` checked `n=12` and `n=16`; it found 4,096 and 65,536 distinct joint states respectively.
+For weights `1, 2, 4, ..., 2^(n-1)`, the total is `S=2^n-1` and every sum from `0` to `S` occurs. Any joint-residue DP using `M>S` therefore has at least `2^n` reachable states. The encoded weights use `n(n+1)/2` bits, so this direct state table is exponential in the binary input length's square root. The Rust probe `probes/legacy/knapsack_crt_probe.rs` checked `n=12` and `n=16`; it found 4,096 and 65,536 distinct joint states respectively.
 
 This rejects the separate-residue test and the direct CRT-state table as general polynomial routes. It does not rule out a compressed method that preserves one shared subset across residues, nor any other lattice or number-theoretic algorithm. Knapsack remains open.

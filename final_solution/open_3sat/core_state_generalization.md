@@ -53,11 +53,11 @@ This family is deliberately easy to satisfy. Its purpose is only to make the sta
 
 ## Concrete Rust check
 
-The outside-repository probe `/tmp/core_block_scaling_probe.rs` builds the `r=20` instance and checks the advertised extensions by evaluating every one against every clause. It also checks clause sizes, distinct variables per clause, and the formula counts.
+The in-repository probe `probes/legacy/core_block_scaling_probe.rs` builds the `r=20` instance and checks the advertised extensions by evaluating every one against every clause. It also checks clause sizes, distinct variables per clause, and the formula counts.
 
 ```text
-$ rustc --edition 2021 -O /tmp/core_block_scaling_probe.rs -o /tmp/core_block_scaling_probe
-$ /tmp/core_block_scaling_probe
+$ rustc --edition 2021 -O probes/legacy/core_block_scaling_probe.rs -o probes/legacy/core_block_scaling_probe
+$ probes/legacy/core_block_scaling_probe
 r=20 variables=441 clauses=401 core_variables=21
 advertised satisfying core states=786432 = 3*2^18
 core primal graph=K_21; treewidth=20 by matching lower/upper bounds

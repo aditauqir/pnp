@@ -14,11 +14,11 @@ This is sound: every edge is a verified formula automorphism. The swaps along a 
 
 `dpll.rs` now calls `symmetry_prepass.rs` after the affine prepass. It tests one assignment per orbit and returns `UNSUPPORTED` if the raw tuple count exceeds a cubic bound in the normalized formula size. DPLL then continues its ordinary search. The check verifies exact clause-set symmetries; it can miss semantic symmetries or groups with no individual transpositions.
 
-The external full-solver probe `/Users/aditauqir/Code/pnp-check/sat-symmetry/full_solver_probe.rs` checks a satisfiable positive-triples formula and an unsatisfiable formula with both positive and negative triples. At `n=20`, each is settled before any DPLL branching: SAT and UNSAT respectively, both with zero DPLL nodes.
+The external full-solver probe `probes/pnp-check/sat-symmetry/full_solver_probe.rs` checks a satisfiable positive-triples formula and an unsatisfiable formula with both positive and negative triples. At `n=20`, each is settled before any DPLL branching: SAT and UNSAT respectively, both with zero DPLL nodes.
 
 ## Checks on examples
 
-An external Rust probe at `/tmp/symmetry_partition_probe.rs` applies the swap tests directly to normalized clause multisets. With pairwise at-most-one on 8 variables it returns one class of size 8 and 9 representatives. On the two-class family
+An Rust probe at `probes/legacy/symmetry_partition_probe.rs` applies the swap tests directly to normalized clause multisets. With pairwise at-most-one on 8 variables it returns one class of size 8 and 9 representatives. On the two-class family
 
 ```text
 ∧_(i<j,k) (¬x_i ∨ ¬x_j ∨ ¬y_k)
@@ -47,8 +47,8 @@ The exponential orbit count does not block low-width factor elimination. [`symme
 ## Reproduction
 
 ```sh
-rustc --edition=2024 -D warnings -O /tmp/symmetry_partition_probe.rs -o /tmp/symmetry_partition_probe
-/tmp/symmetry_partition_probe
+rustc --edition=2024 -D warnings -O probes/legacy/symmetry_partition_probe.rs -o probes/legacy/symmetry_partition_probe
+probes/legacy/symmetry_partition_probe
 ```
 
 The finite probe checks the listed examples and counts. `symmetry_orbits.lean` proves that adjacent-swap-invariant predicates need only one assignment per true-count, and gives the two-class version used by orbit compression. Its checks assume the predicate invariance; they do not verify the Rust code. The general class soundness and cyclic lower bound follow from the group-generation and block arguments above; neither proves a lower bound against other SAT algorithms. The route remains open.

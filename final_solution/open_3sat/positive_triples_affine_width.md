@@ -10,9 +10,9 @@ Now change coordinates by any invertible affine map `x = x₀ + Bt`. Each coordi
 
 `positive_triples_affine_width.lean` proves that every pair of coordinates appears together in the scope of some triple of rows. So the union-of-support graph is complete and has treewidth `n−1`, even after any invertible affine coordinate change. The formula has `Θ(n³ log n)` bits in a standard explicit encoding, so this width is not `O(log L)` for input length `L`.
 
-The Rust probe at `/Users/aditauqir/Code/pnp-check/xor-treewidth-dp/positive_triples.rs` confirms the affine prepass returns `Unsupported` at `n=20`. The full DPLL fallback still solves it in one node: pure-literal propagation sets all 20 variables true. This is an easy formula, so the result only limits affine substitution followed by union-scope treewidth DP; it says nothing against other exact algorithms.
+The Rust probe at `probes/pnp-check/xor-treewidth-dp/positive_triples.rs` confirms the affine prepass returns `Unsupported` at `n=20`. The full DPLL fallback still solves it in one node: pure-literal propagation sets all 20 variables true. This is an easy formula, so the result only limits affine substitution followed by union-scope treewidth DP; it says nothing against other exact algorithms.
 
-The full-solver probe is `/Users/aditauqir/Code/pnp-check/xor-treewidth-dp/positive_triples_full_solver.rs`; both Rust probes are outside the repo.
+The full-solver probe is `probes/pnp-check/xor-treewidth-dp/positive_triples_full_solver.rs`; both Rust probes are inside the repository.
 
 ## Bipolar asymmetric variant
 
@@ -20,7 +20,7 @@ The same affine obstruction survives a less obvious, bipolar formula. Keep all 1
 
 The positive triples already make every parameter pair share a factor scope after any invertible affine change, by [`positive_triples_affine_width.lean`](positive_triples_affine_width.lean). A Lean check also confirms that none of the 190 single variable transpositions preserves the negative marker block; the positive block is invariant under every variable permutation. The Rust affine prepass reports `Unsupported` on this input. The full DPLL solver returns the supplied easy model with zero search nodes, so this remains a limit of that prepass, not a hard instance or a P = NP result.
 
-The fixed formula and its Lean checks are in [`affine_bipolar_counterexample.lean`](affine_bipolar_counterexample.lean). The external Rust probe is `/Users/aditauqir/Code/pnp-check/affine_adversary.rs`.
+The fixed formula and its Lean checks are in [`affine_bipolar_counterexample.lean`](affine_bipolar_counterexample.lean). The Rust probe is `probes/pnp-check/affine_adversary.rs`.
 
 Run the Lean check from the repo root:
 

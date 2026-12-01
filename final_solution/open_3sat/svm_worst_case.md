@@ -8,7 +8,7 @@ exhaustive search if the guess fails. The Lean file `svm_worst_case.lean` proves
 For a concrete 3-CNF family, use `n` declared variables and the two unit
 clauses `(x₁)` and `(¬x₁)`. This is unsatisfiable for every setting of the
 other `n−1` variables, so the prototype's candidate-first exhaustive checker
-checks all `2^n` assignments. A Rust helper outside the repo confirmed the
+checks all `2^n` assignments. A Rust helper inside the repository confirmed the
 exact count for `n=8, 12, 16, 20`.
 
 I also checked the natural adaptive idea of testing assignments by increasing
@@ -43,8 +43,8 @@ supplied that rule.
 - `lean final_solution/open_3sat/svm_worst_case.lean` proves the full-scan
   count, an explicit unsatisfiable predicate, and the deduplicated candidate
   plus fallback count. Its axiom reports have no `sorryAx`.
-- `/Users/aditauqir/Code/pnp-check/svm_worst_case.rs` checks the formula above
-  and the unique-far-model radius search with Rust, outside the repository.
+- `probes/pnp-check/svm_worst_case.rs` checks the formula above
+  and the unique-far-model radius search with Rust, inside the repository.
 - These checks show the SVM wrapper and distance-only ordering remain
   exponential in the worst case. They do not prove a lower bound for other SAT
   algorithms or for P versus NP.

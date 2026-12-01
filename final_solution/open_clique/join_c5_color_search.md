@@ -28,7 +28,7 @@ This is a search-tree bound for this specific branch and color-bound implementat
 
 ## Checks
 
-The external Rust probe `/tmp/clique_join_c5_probe_small.rs` ran the repository's `find_clique_colored` on `t=1,…,8`. For `t≤4`, exhaustive subset checking confirmed no clique of size `2t+1` and a clique of size `2t`. Measured search nodes:
+The Rust probe `probes/legacy/clique_join_c5_probe_small.rs` ran the repository's `find_clique_colored` on `t=1,…,8`. For `t≤4`, exhaustive subset checking confirmed no clique of size `2t+1` and a clique of size `2t`. Measured search nodes:
 
 | `t` | vertices | target | visited nodes |
 |---:|---:|---:|---:|
@@ -43,11 +43,11 @@ The external Rust probe `/tmp/clique_join_c5_probe_small.rs` ran the repository'
 
 `lean final_solution/open_clique/join_c5_color_bound.lean` checks that one 5-cycle has no clique larger than two. This is the local fact used in the family argument; it does not verify the Rust search or the full node-count derivation.
 
-The Rust helper is outside the repo, so it can be rebuilt without adding probe code here:
+The Rust helper is inside the repository, so it can be rebuilt without adding probe code here:
 
 ```sh
-rustc --edition=2021 -D warnings -O /tmp/clique_join_c5_probe_small.rs -o /tmp/clique_join_c5_probe_small
-/tmp/clique_join_c5_probe_small
+rustc --edition=2021 -D warnings -O probes/legacy/clique_join_c5_probe_small.rs -o probes/legacy/clique_join_c5_probe_small
+probes/legacy/clique_join_c5_probe_small
 ```
 
 The folder stays open. This attack only rejects the current greedy-color search as a polynomial route.

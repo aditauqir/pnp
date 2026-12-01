@@ -118,4 +118,99 @@ point ideal on the 0/1 promise. I have neither.
   unique values once the row gates are evaluated, so they do not change this
   rank calculation.
 
+## Dense-row MQ transfer check
+
+I checked the proposed dense variant T=n as a separate thought experiment; it
+is not the parameter choice in `local_nonlinear_isolation.md`. Here every row
+has full support, epsilon=1/n, and for a correct solution-count guess z the
+filter uses
+
+~~~text
+M = z + ceil(4z/n) + 2.
+~~~
+
+For a unique witness, z=1 and M=4. Conditional on that witness, each row is
+kept with probability 1/2 because its constant is a fresh fair bit, so the
+four row equations preserve it with probability exactly 1/16. More generally,
+to keep a fixed witness with inverse-polynomial probability, the independent
+row bits allow only M=O(log n). On the diameter-zero branch for a unique
+witness there are no coordinate-fixing equations. At most M equations can
+raise the rank of the linearized system, which has n+d variables (1<=d<=M
+distinct pair variables); its nullity is therefore at least
+n+d-M >= n+1-M = n-O(log n), even when the dense random linear parts have
+maximum rank. At z=1, M=4 and this lower bound is n-3. The quadratic terms
+are only M one-pair monomials, so this is not a square or overdetermined
+random MQ system.
+
+Increasing M to n or more does not fix the low-solution case: the probability
+that the unique witness survives is then at most 2^-n. On the successful
+count-guess branch, M=Theta(n) requires z=Theta(n), hence exponentially many
+solutions. In the easy band z>=n-O(log n), a uniformly random assignment
+already finds a model in polynomial expected trials. The dense-row parameter
+thus has the same tradeoff at both ends: the low-entropy branch has too few
+equations to contract, while the near-full-entropy branch is easy by
+sampling.
+
+There is also a typical-seed statement for the row-only fiber. Condition on
+any row-pair choices. Since supports are full, for distinct x,y each row's
+two outputs are independent uniform bits: a coefficient on a differing
+coordinate and the row constant supply the two independent bits, while the
+quadratic masks add fixed offsets. Independent rows make the complete hash
+vectors pairwise independent across assignments. If Z counts assignments
+kept by all M zero-output rows, then E[Z]=2^(n-M) and Var(Z)<=E[Z]. At M=4,
+Chebyshev gives Pr[Z < 2^(n-5)] <= 2^(6-n). Thus a typical dense seed still
+leaves exponentially many row-only candidates. F can cut these to its
+unique witness, but doing so is precisely the unresolved Unique-3-SAT step.
+
+The random-MQ transfer does not fill this gap. BooleanSolve gives an
+average-case subexponential bound for random-looking Boolean quadratic
+systems under its stated algebraic assumptions, not a polynomial contractor
+for arbitrary formulas. Our z=1 output contributes only four quadratic
+equations, whose quadratic parts are single selected pair products; the
+linear coefficients are random, but the whole system is neither the cited
+random-MQ distribution nor overdetermined. Even in the high-z branch, M=O(n)
+does not reach the cited polynomial linearization regime m>=N^2/2 for
+N=Theta(n) variables.
+
+The original 3-CNF cannot simply be counted as more MQ equations: its direct
+false-clause polynomials have degree three. Standard gate lowering adds a
+constant number of auxiliary variables and quadratic equations per clause,
+so it gives m'=Theta(n+m) equations on N'=Theta(n+m) variables, still only a
+linear equation-to-variable ratio. A global pair lift uses
+N'=n+Theta(n^2) variables and Theta(n^2) pair-definition equations. A
+deduplicated 3-CNF has at most O(n^3) distinct clauses, each convertible to
+a quadratic equation in those lifted variables, so m'=O(n^3) while
+(N')^2=Theta(n^4). This still misses m'>= (N')^2/2 by a factor of order n.
+Keeping the clauses cubic and invoking a degree-three Macaulay method would
+be a different algorithm; no rank or bit-cost bound for that hybrid follows
+from the MQ results.
+
+The sharp obstruction is scoped: dense random rows can give an inverse-
+polynomial chance of preserving a unique witness, but then contribute only
+O(log n) independent equations. With a constant row count, almost all
+assignments satisfy the rows alone (for z=1, their expected fiber size is
+2^(n-4)); F remains the hard Unique-3-SAT core. A contractor that succeeds
+with inverse-polynomial probability over these rows for every unique F
+would give Unique-3-SAT in RP and hence NP=RP. I found no MQ-based way around
+that consequence.
+
+The next distinct contractor target is therefore the exact hybrid promise
+problem: solve F together with O(log n) independent dense affine-plus-one-pair
+quadratic equations, when F is an arbitrary uniquely satisfiable 3-CNF and
+the random equations are conditioned to keep its witness. No contractor
+mechanism emerged here. A randomized polynomial-time solver with
+inverse-polynomial success for every such F would put NP in RP; checking any
+returned assignment against F and all row equations gives one-sided
+soundness, so the missing part is finding it with the required probability.
+This is not supplied by random-MQ algorithms, and a separate derandomization
+step is still necessary for P=NP. This marks a precise target, not a solution.
+
+## Source
+
+- Bardet, Faugere, Salvy, and Spaenlehauer, [“On the Complexity of Solving
+  Quadratic Boolean Systems”](https://members.loria.fr/PJSpaenlehauer/data/papers/BarFauSalSpa11.pdf).
+  Its BooleanSolve bounds are average-case and conditional on algebraic
+  assumptions; in the square case m=N it gives expected O(2^(0.792N)), not a
+  polynomial contractor.
+
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

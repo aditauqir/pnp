@@ -1,6 +1,10 @@
-# P = NP [open]
+# P = NP [Attempt Failed]
 
-P = NP is still open. This repo has useful work, but no proof. The [Clay Institute lists it as unsolved](https://www.claymath.org/millennium/p-vs-np/).
+P = NP cuz why not. Built with deepseek, luna, feel free to continue. I am bored as hellll.
+
+It is still [unsolved](https://www.claymath.org/millennium/p-vs-np/).
+
+**Status: Attempt failed.** No deterministic polynomial-time SAT decider, no worst-case polynomial bit-cost proof, and no end-to-end Lean-checked `P = NP` proof was found. The repo contains restricted solvers, probes, counterexamples, and scoped reports; none establish `P = NP`.
 
 ## Goal
 

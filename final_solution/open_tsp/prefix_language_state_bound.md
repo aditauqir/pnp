@@ -34,7 +34,7 @@ This does not rule out a global algorithm that does not process path prefixes or
 
 ## Checks
 
-The outside-repository Rust probe is `/Users/aditauqir/Code/pnp-check/prefix-language/probe.rs`. It checks every pair of same-`(count,sum)` prefixes for `n=5,…,10`: the sorted complement completes one prefix and fails from the other. It also computes the largest class by a polynomial-size count DP for larger `n`.
+The in-repository Rust probe is `probes/pnp-check/prefix-language/probe.rs`. It checks every pair of same-`(count,sum)` prefixes for `n=5,…,10`: the sorted complement completes one prefix and fails from the other. It also computes the largest class by a polynomial-size count DP for larger `n`.
 
 ```text
 n=10: all same-(size,sum) prefix pairs separated; largest class=8
@@ -47,8 +47,8 @@ n=100: subsets=316912650057057350374175801344, groups<=490050,
 Reproduce with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/prefix-language/probe.rs -o /tmp/pnp-prefix-language
-/tmp/pnp-prefix-language
+rustc --edition=2024 -D warnings -O probes/pnp-check/prefix-language/probe.rs -o probes/legacy/pnp-prefix-language
+probes/legacy/pnp-prefix-language
 ```
 
 [`prefix_language_state_bound.lean`](prefix_language_state_bound.lean) checks the exact suffix distinction for every pair of six-city prefix sets with the same size and label sum. It is a finite check of the local claim; the general count and continuation argument are given above.

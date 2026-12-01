@@ -20,11 +20,11 @@ The matrix has `q` equations and `v` active variables, with `v` no larger than t
 
 For a separator row `z` and bucket `B`, the transition is `G(z) = (AND over F in B of F(z, false)) OR (AND over F in B of F(z, true))`. A true row stores `false` when the first side works, otherwise `true`. During reverse backtracking, `z` is already assigned because it contains only variables eliminated later. This reconstructs one full coordinate assignment without saving every complete solution.
 
-The external factor-DP probe is `/Users/aditauqir/Code/pnp-check/xor-treewidth-dp/factor_dp_probe.rs`. It checks a width-2 3-CNF chain with 80 variables, a padded unsatisfiable core on the same low-width structure, and 300 random 7-variable formulas against brute force. It verifies every SAT model and rejects false SAT/UNSAT outcomes. Run it outside the repository:
+The external factor-DP probe is `probes/pnp-check/xor-treewidth-dp/factor_dp_probe.rs`. It checks a width-2 3-CNF chain with 80 variables, a padded unsatisfiable core on the same low-width structure, and 300 random 7-variable formulas against brute force. It verifies every SAT model and rejects false SAT/UNSAT outcomes. Run it inside the repository:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/xor-treewidth-dp/factor_dp_probe.rs -o /tmp/pnp_affine_treewidth_probe
-/tmp/pnp_affine_treewidth_probe
+rustc --edition=2024 -D warnings -O probes/pnp-check/xor-treewidth-dp/factor_dp_probe.rs -o probes/legacy/pnp_affine_treewidth_probe
+probes/legacy/pnp_affine_treewidth_probe
 ```
 
 The expected output is:
@@ -35,22 +35,22 @@ low-width padded contradiction: UNSAT
 random CNF cross-check: 300 formulas, no false SAT/UNSAT
 ```
 
-The external Rust probe is `/Users/aditauqir/Code/pnp_xor_probe/probe.rs`; it imports `xor_prepass.rs`. Run it with:
+The Rust probe is `probes/pnp_xor_probe/probe.rs`; it imports `xor_prepass.rs`. Run it with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp_xor_probe/probe.rs -o /tmp/pnp_xor_probe
-/tmp/pnp_xor_probe
+rustc --edition=2024 -D warnings -O probes/pnp_xor_probe/probe.rs -o probes/legacy/pnp_xor_probe
+probes/legacy/pnp_xor_probe
 ```
 
 It checked parity formulas on 3-regular Möbius ladders up to 192 vertices, 288 variables, and 768 clauses. Odd total charge is inconsistent because each edge variable occurs twice; zero charge has the all-false model. It also compared every one of the 256 formulas over three variables and eight signed 3-clauses with brute force, checked parity formulas with extra tautological and contradictory clauses, and confirmed that a 20-variable residual case returns `None`. A huge declared variable count with only 12 active variables did not enlarge the matrix.
 
-An additional probe at `/Users/aditauqir/Code/pnp-check/xor-affine-extensions/probe.rs` checks all 256 subsets of the four unit clauses and four 2-variable clauses on two variables against brute force:
+An additional probe at `probes/pnp-check/xor-affine-extensions/probe.rs` checks all 256 subsets of the four unit clauses and four 2-variable clauses on two variables against brute force:
 
 ```sh
-rustc --edition 2021 -D warnings -O /Users/aditauqir/Code/pnp-check/xor-affine-extensions/probe.rs -o /tmp/xor-affine-extensions
-/tmp/xor-affine-extensions
+rustc --edition 2021 -D warnings -O probes/pnp-check/xor-affine-extensions/probe.rs -o probes/legacy/xor-affine-extensions
+probes/legacy/xor-affine-extensions
 ```
 
-The affine-basis probe at `/Users/aditauqir/Code/pnp-check/affine_basis_picker/coord_probe.rs` checks a `d=20` XOR-gate family with a non-unit 2-CNF residual. Its nullity is 20 and the small-nullity cutoff is 12, but the basis route returns the correct SAT and UNSAT answers. The same family has canonical residual treewidth `d-1` and transformed treewidth 2. These finite checks do not prove the implementation for every formula. General formulas can still fall through to DPLL.
+The affine-basis probe at `probes/pnp-check/affine_basis_picker/coord_probe.rs` checks a `d=20` XOR-gate family with a non-unit 2-CNF residual. Its nullity is 20 and the small-nullity cutoff is 12, but the basis route returns the correct SAT and UNSAT answers. The same family has canonical residual treewidth `d-1` and transformed treewidth 2. These finite checks do not prove the implementation for every formula. General formulas can still fall through to DPLL.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

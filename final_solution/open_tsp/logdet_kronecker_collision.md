@@ -24,11 +24,11 @@ x₀³ x₁² x₃  ↦  t^(3·1 + 2·2 + 1·8) = t^15.
 
 So the coefficient of `t^15` in the untruncated `−log det` series is positive even though the Hamilton-cycle coefficient is zero. With nonnegative adjacency entries, this extra walk cannot cancel. A single univariate coefficient query on the full series gives a false YES.
 
-The external Rust probe is `/Users/aditauqir/Code/pnp-check/tsp-logdet-route/kronecker_collision_probe.rs`. It verifies the walk, its edge membership, its destination counts, and the exponent collision:
+The Rust probe is `probes/pnp-check/tsp-logdet-route/kronecker_collision_probe.rs`. It verifies the walk, its edge membership, its destination counts, and the exponent collision:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/tsp-logdet-route/kronecker_collision_probe.rs -o /tmp/tsp-kronecker-collision
-/tmp/tsp-kronecker-collision
+rustc --edition=2024 -D warnings -O probes/pnp-check/tsp-logdet-route/kronecker_collision_probe.rs -o probes/legacy/tsp-kronecker-collision
+probes/legacy/tsp-kronecker-collision
 ```
 
 ```text

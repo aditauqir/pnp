@@ -13,7 +13,17 @@ The project's plain-language reminder is: NP-Complete: “I can't solve it fast,
 
 ## Certificate size in the input encoding
 
-Certificate size is bounded in total by a polynomial in the encoded input length `L`. Each item need not use only `O(1)` or `O(log L)` bits; one item may use polynomially many. For 3-SAT, one bit per variable that occurs is enough. At most `L` variables can occur, even if a DIMACS header declares a much larger count; unused variables default to false. A verifier can map occurrence IDs to these bits and scan the clauses in polynomial time. The Rust DPLL helper now compacts occurring variables and returns only their values. In 3-coloring, each color takes `O(1)` bits; in CLIQUE, each vertex ID takes `O(log n)` bits.
+The whole certificate must use polynomially many bits in the encoded input length `L`. Each item does not need a constant or logarithmic size by itself. For 3-SAT, one bit per variable that occurs is enough. A formula with `m` clauses has at most `3m` literal occurrences, so it has at most `3m` active variables. A DIMACS header can declare a much larger variable count, but unused variables can be false and need no certificate bits. A verifier rebuilds the sorted active-variable map from the formula and checks each clause. The Rust DPLL code compacts these variables and checks the returned model against the original clauses.
+
+## DisCoVeR D and C for 3-SAT
+
+The tutorial calls `D` the decision question and `C` the certificate. For SAT, `D` is: given a 3-CNF formula `F`, is there an assignment that makes every clause true? The answer must be YES or NO.
+
+For `C`, give one truth bit for each active variable, ordered by its ID. Or use a longer certificate with one bit per literal occurrence and require repeated occurrences of the same variable to agree. Either way its length is at most the number of occurrences, which is at most `3m` for `m` clauses. `sat_certificate_size.lean` checks this bound for formulas with clauses of length at most three.
+
+The verifier reads each literal's sign and variable bit, then checks that every clause has a true literal. This shows SAT is in NP. Cook-Levin supplies the reduction step that makes SAT NP-hard, so the missing part here is a polynomial-time decision method for `D`. It does not find a certificate or decide NO instances in polynomial time. The DPLL solver checks YES models, but its fallback still has an exponential worst case. The current Rust parser also uses fixed-width `usize` and `i64` values, so this note's abstract input-encoding argument does not prove the parser handles arbitrarily long variable IDs.
+
+If a correct polynomial-time SAT decider existed, first ask it about `F`. For a YES answer, use at most one more call per active variable: test whether setting the next variable false still leaves a satisfiable formula, then keep false if YES and true otherwise. This self-reduction takes polynomially many polynomial-size calls. It explains how a decider would find the witness; it does not provide the missing decider.
 
 ## Fixed `k` in CLIQUE
 

@@ -4,7 +4,7 @@
 
 For each vertex subset `S`, let `A[S]` be its adjacency matrix. `trace(A[S]^N)` counts closed walks of length `N` that stay in `S`. Sum these traces with sign `(-1)^(N-|S|)` over every `S`. A walk missing a vertex cancels because its total weight is `(1-1)^r`; a walk using all `N` vertices remains. With `N` steps and `N` visited vertices, it is a Hamilton cycle.
 
-Add one new vertex joined to every old vertex. A Hamilton cycle through the new vertex exists exactly when the old graph has a Hamilton path. The external Rust probe at `/Users/aditauqir/Code/pnp-check/hpath-probes/inclusion_exclusion_probe.rs` implements the alternating trace count for graphs with at most nine old vertices. The Lean file checks the cancellation for every visited mask on a three-vertex universe.
+Add one new vertex joined to every old vertex. A Hamilton cycle through the new vertex exists exactly when the old graph has a Hamilton path. The Rust probe at `probes/pnp-check/hpath-probes/inclusion_exclusion_probe.rs` implements the alternating trace count for graphs with at most nine old vertices. The Lean file checks the cancellation for every visited mask on a three-vertex universe.
 
 This is exact and deterministic, but it visits `2^(n+1)` subsets. Recomputing each trace takes polynomial work per subset. The bit-operation bound is still exponential, so this route is not a P solution.
 

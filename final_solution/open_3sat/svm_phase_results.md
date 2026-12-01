@@ -88,4 +88,4 @@ These numbers measure search work, not end-to-end runtime.
 A runtime comparison needs timed full runs on named hardware.
 Training cost matters when there are few formulas to solve.
 
-Run from the repository root with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o /tmp/svm_phase && /tmp/svm_phase`.
+Run from the repository root with `rustc --edition=2024 final_solution/open_3sat/svm_phase.rs -o probes/legacy/svm_phase && probes/legacy/svm_phase`.

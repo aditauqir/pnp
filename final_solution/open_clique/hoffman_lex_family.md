@@ -37,14 +37,14 @@ The Lovász theta bound improves on Hoffman here, but it still does not close th
 
 ## Checks and limits
 
-The Rust probe `/tmp/shrikhande_spectral_probe.rs` checks the base Shrikhande and 4×4 rook graphs against the same `(16,6,2,2)` common-neighbor relation, exhaustively finds clique numbers 3 and 4 respectively, and searches the `t=2` lexicographic product to confirm clique number 9. It also prints the recurrence values for `t=1,…,4`.
+The Rust probe `probes/legacy/shrikhande_spectral_probe.rs` checks the base Shrikhande and 4×4 rook graphs against the same `(16,6,2,2)` common-neighbor relation, exhaustively finds clique numbers 3 and 4 respectively, and searches the `t=2` lexicographic product to confirm clique number 9. It also prints the recurrence values for `t=1,…,4`.
 
-Lean checks `/tmp/shrikhande_base.lean` verify the base graph’s degree, common-neighbor counts, a triangle witness, and absence of any 4-clique. Run with:
+Lean checks `probes/legacy/shrikhande_base.lean` verify the base graph’s degree, common-neighbor counts, a triangle witness, and absence of any 4-clique. Run with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /tmp/shrikhande_spectral_probe.rs -o /tmp/shrikhande_spectral_probe
-/tmp/shrikhande_spectral_probe
-lean /tmp/shrikhande_base.lean
+rustc --edition=2024 -D warnings -O probes/legacy/shrikhande_spectral_probe.rs -o probes/legacy/shrikhande_spectral_probe
+probes/legacy/shrikhande_spectral_probe
+lean probes/legacy/shrikhande_base.lean
 ```
 
 These checks support this spectral counterexample. They do not measure a recursive brancher’s node count, and they do not show that every spectral or exact algorithm has this gap. Adding branching preserves correctness but no polynomial worst-case state bound follows from this certificate. CLIQUE remains open here.

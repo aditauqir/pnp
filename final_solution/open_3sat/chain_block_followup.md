@@ -65,7 +65,7 @@ If all `L_i=L`, the full formula has synchronized permutations that swap a core 
 
 The existing hybrid checks only plain variable transpositions, leaving all other variables fixed; it misses these synchronized swaps. If chain lengths differ, that symmetry can disappear, but the three-state DP still works because the center has only `1+b+binom(b,2)` satisfying core assignments.
 
-The Rust probe is outside the repository at `/Users/aditauqir/Code/pnp_chain_block_probe/chain_block_probe.rs` (AGPL-3.0-only header). It checked five small formulas against full assignment enumeration, including unequal chain lengths `[1,2,3]`. It also counted two larger formulas:
+The Rust probe is inside the repository at `probes/pnp_chain_block_probe/chain_block_probe.rs` (AGPL-3.0-only header). It checked five small formulas against full assignment enumeration, including unequal chain lengths `[1,2,3]`. It also counted two larger formulas:
 
 | Core and chains | Variables | Clauses | Treewidth | Count check |
 |---|---:|---:|---:|---|
@@ -77,8 +77,8 @@ The core clauses make a clique `K_b`, so treewidth is at least `b−1`. A tree d
 Reproduce with:
 
 ```sh
-rustc --edition 2021 -O /Users/aditauqir/Code/pnp_chain_block_probe/chain_block_probe.rs -o /tmp/chain_block_probe
-/tmp/chain_block_probe
+rustc --edition 2021 -O probes/pnp_chain_block_probe/chain_block_probe.rs -o probes/legacy/chain_block_probe
+probes/legacy/chain_block_probe
 ```
 
 ## Remaining gap

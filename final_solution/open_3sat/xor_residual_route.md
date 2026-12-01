@@ -26,13 +26,13 @@ The Rust prepass instead builds the affine factor graph and tries a deterministi
 
 If the finder reports `tw(G)>k`, this route has not solved that formula; it only reports that the low-width promise does not apply. Inputs outside the promised class still need a fallback solver, so this is not a polynomial algorithm for unrestricted 3-SAT.
 
-## Rust probes outside the repository
+## Rust probes inside the repository
 
-The Rust probe is `/tmp/xor_residual_probe.rs`. Run:
+The Rust probe is `probes/legacy/xor_residual_probe.rs`. Run:
 
 ```sh
-rustc --edition 2021 -D warnings -O /tmp/xor_residual_probe.rs -o /tmp/xor_residual_probe
-/tmp/xor_residual_probe
+rustc --edition 2021 -D warnings -O probes/legacy/xor_residual_probe.rs -o probes/legacy/xor_residual_probe
+probes/legacy/xor_residual_probe
 ```
 
 Its first family is an equality path on `n` variables, with clauses `(¬xᵢ ∨ xᵢ₊₁)` and `(xᵢ ∨ ¬xᵢ₊₁)` for each adjacent pair. There are no parity groups, so the GF(2) system has rank `0` and nullity `n`. Bags `{xᵢ,xᵢ₊₁}` give a checked width-1 path decomposition. The probe uses a specialized two-state DP for this path and counts its two models without enumerating `2^n` assignments; it does not implement the general decomposition finder or DP. At `n=1000`, the probe reports:
@@ -52,11 +52,11 @@ a bounded-scope-only DP has bag size 20 and 2^20 states
 
 With `k=ceil(c log₂(L+2))`, the finder instead reports `tw(G)>k` for sufficiently large `n`, and this route then needs its missing fallback. This rejects a polynomial-cover claim based only on three-literal scopes or on absence of pure variables and XOR groups. It does not show this family is hard, or rule out another solver.
 
-A separate Rust probe, `/tmp/xor_rank_residual_probe.rs`, checks a nonzero-rank parity system feeding residual factors. For each `i<m`, it encodes `xᵢ⊕xᵢ₊₁⊕yᵢ=0` by its four 3-clauses excluding odd parity, then adds the residual unit `yᵢ`. The probe checks the generated groups, verifies `AB=0`, `rank(A)=m`, `rank(B)=m+1=v−rank(A)`, and substitutes `yᵢ=tᵢ⊕tᵢ₊₁`. These factors require adjacent path parameters to differ, so bags `{tᵢ,tᵢ₊₁}` give width 1 and exactly two models. Its path DP is a specialized two-state recurrence, not a general decomposition solver. This is a focused probe, not a generic parity extractor or SAT solver. Run:
+A separate Rust probe, `probes/legacy/xor_rank_residual_probe.rs`, checks a nonzero-rank parity system feeding residual factors. For each `i<m`, it encodes `xᵢ⊕xᵢ₊₁⊕yᵢ=0` by its four 3-clauses excluding odd parity, then adds the residual unit `yᵢ`. The probe checks the generated groups, verifies `AB=0`, `rank(A)=m`, `rank(B)=m+1=v−rank(A)`, and substitutes `yᵢ=tᵢ⊕tᵢ₊₁`. These factors require adjacent path parameters to differ, so bags `{tᵢ,tᵢ₊₁}` give width 1 and exactly two models. Its path DP is a specialized two-state recurrence, not a general decomposition solver. This is a focused probe, not a generic parity extractor or SAT solver. Run:
 
 ```sh
-rustc --edition 2021 -D warnings -O /tmp/xor_rank_residual_probe.rs -o /tmp/xor_rank_residual_probe
-/tmp/xor_rank_residual_probe
+rustc --edition 2021 -D warnings -O probes/legacy/xor_rank_residual_probe.rs -o probes/legacy/xor_rank_residual_probe
+probes/legacy/xor_rank_residual_probe
 ```
 
 It compares against exhaustive original-formula evaluation at `m=8` and runs the same basis and path-DP checks at `m=1000`:
@@ -67,15 +67,15 @@ brute force check: blocks=8, active vars=17, #SAT=2
 parity-residual probe: blocks=1000, active vars=2001, clauses=5000, rank(A)=1000, rank(B)=1001, nullity=1001, width=1, bags=1000, DP #SAT=2
 ```
 
-The external `/Users/aditauqir/Code/pnp-check/xor-affine-extensions/dense_residual.rs` probe checks a family with a dense original graph and a low-width residual graph. Start with free bits `x₀,…,x_{d−1}`; for every `i<j`, add a fresh `yᵢⱼ` and encode `yᵢⱼ⊕xᵢ⊕xⱼ=0` by its four clauses. For each adjacent pair, add a fresh `zᵢ` and residual clause `(yᵢ,ᵢ₊₁ ∨ zᵢ)`. Each parity equation has its own `y` pivot. The matrix rank is `binom(d,2)` and the nullity is `2d−1`, from the `x` and `z` bits.
+The external `probes/pnp-check/xor-affine-extensions/dense_residual.rs` probe checks a family with a dense original graph and a low-width residual graph. Start with free bits `x₀,…,x_{d−1}`; for every `i<j`, add a fresh `yᵢⱼ` and encode `yᵢⱼ⊕xᵢ⊕xⱼ=0` by its four clauses. For each adjacent pair, add a fresh `zᵢ` and residual clause `(yᵢ,ᵢ₊₁ ∨ zᵢ)`. Each parity equation has its own `y` pivot. The matrix rank is `binom(d,2)` and the nullity is `2d−1`, from the `x` and `z` bits.
 
 After substitution, each residual clause has scope `{tᵢ,tᵢ₊₁,zᵢ}`. These scopes make a path of triangles, with treewidth 2. The original primal graph contains `K_d`, so its treewidth is at least `d−1`. A decomposition uses a central bag of all `x` variables, a triangle bag `{xᵢ,xⱼ,yᵢⱼ}` for each parity group, and a bag `{xᵢ,xᵢ₊₁,yᵢ,ᵢ₊₁,zᵢ}` for each residual clause, attached to its parity bag. This has width `max(d−1,3)`, so the original width is exactly `d−1` for `d≥4`.
 
 The XOR gates fix every `y` and intermediate gate value once the `x` bits are chosen. The path DP counts one `zᵢ` choice when adjacent `t` bits agree and two when they differ. Its transition matrix is `[[1,2],[2,1]]`, so the formula has `2·3^(d−1)` models. The probe compares the count against brute force at `d=5`, and checks the structured case at `d=100`:
 
 ```sh
-rustc --edition 2021 -D warnings -O /Users/aditauqir/Code/pnp-check/xor-affine-extensions/dense_residual.rs -o /tmp/xor-dense-residual
-/tmp/xor-dense-residual
+rustc --edition 2021 -D warnings -O probes/pnp-check/xor-affine-extensions/dense_residual.rs -o probes/legacy/xor-dense-residual
+probes/legacy/xor-dense-residual
 ```
 
 ```text

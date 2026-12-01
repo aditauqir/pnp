@@ -26,7 +26,7 @@ More generally, weights `[1,2,4,…,2ⁿ⁻¹]` with target `1` give an infinite
 
 For `0 < T < S`, where `S = Σᵢaᵢ`, minimize `Lλ` over binary subsets. When `λ > 0`, the minimum uses sum `0`, so its value is `n − λT − λ²/64 < n`. When `λ < 0`, it uses sum `S`, giving `n + λ(S−T) − λ²/64 < n`. At `λ = 0`, the value is `n`. Therefore the scalar Lagrangian dual maximum is `n` for every interior target, whether or not a subset sums to `T`.
 
-The external Rust probe checked all four subsets for 4,020 rational multipliers on `[3,4]`, and compared exact-scaled dual values for one YES and one NO target. Both dual maxima were `n`. Lean checks that `[3,4]` has the unique target subset `{3}`, that positive and negative rational multipliers have only the empty and full binary minimizers respectively, and that zero ties all choices. The Lean theorem also checks that the stated fixed tie rule never returns `{3}`. The Lean file was checked from `/tmp`; its printed axioms for the main statements are Lean's standard `propext`, `Classical.choice`, and `Quot.sound`, with no `sorryAx`.
+The Rust probe checked all four subsets for 4,020 rational multipliers on `[3,4]`, and compared exact-scaled dual values for one YES and one NO target. Both dual maxima were `n`. Lean checks that `[3,4]` has the unique target subset `{3}`, that positive and negative rational multipliers have only the empty and full binary minimizers respectively, and that zero ties all choices. The Lean theorem also checks that the stated fixed tie rule never returns `{3}`. The Lean file was checked from `/tmp`; its printed axioms for the main statements are Lean's standard `propext`, `Classical.choice`, and `Quot.sound`, with no `sorryAx`.
 
 ## What this rules out
 

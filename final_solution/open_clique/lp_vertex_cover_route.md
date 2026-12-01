@@ -22,11 +22,11 @@ An adjacency-matrix encoding has `L=Θ(n²)` bits. Brute force on the unreduced 
 
 ## Check
 
-The external Rust probe `/tmp/lp_clique_gap_probe.rs` enumerates half-integral assignments on each cycle, independent sets on two cycles, and matchings for `q=2,3,4,5`. It confirms `α=2q`, LP value `s=2q+1`, integer cover `s+1`, and that the kernel bound is tight. Run it with:
+The Rust probe `probes/legacy/lp_clique_gap_probe.rs` enumerates half-integral assignments on each cycle, independent sets on two cycles, and matchings for `q=2,3,4,5`. It confirms `α=2q`, LP value `s=2q+1`, integer cover `s+1`, and that the kernel bound is tight. Run it with:
 
 ```sh
-rustc --edition=2021 -O /tmp/lp_clique_gap_probe.rs -o /tmp/lp_clique_gap_probe
-/tmp/lp_clique_gap_probe
+rustc --edition=2021 -O probes/legacy/lp_clique_gap_probe.rs -o probes/legacy/lp_clique_gap_probe
+probes/legacy/lp_clique_gap_probe
 ```
 
 The problem folder remains open. This route gives no polynomial-time CLIQUE algorithm.

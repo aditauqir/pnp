@@ -14,7 +14,7 @@ Assign all gate outputs IDs before the `t` variables. Their equations have an in
 
 ## Checked probes
 
-The outside-repository Rust probe is `/tmp/nullspace_basis_enum.rs`. It builds the actual 3-CNF gates, calls the current `xor_prepass.rs`, checks a small formula by assignment enumeration, and searches every invertible basis for `d=4`.
+The in-repository Rust probe is `probes/legacy/nullspace_basis_enum.rs`. It builds the actual 3-CNF gates, calls the current `xor_prepass.rs`, checks a small formula by assignment enumeration, and searches every invertible basis for `d=4`.
 
 ```text
 d=4: vars=12, gates=8, clauses=36, #SAT=1, affine nullity=4
@@ -36,21 +36,21 @@ The cycle has treewidth at least 2, and eliminating vertices in order `0,1,…,d
 
 The Rust prepass now tries this basis rule after parity elimination. It re-expresses the residual literals and runs exact 2-SAT when every residual clause becomes a clause on at most two single coordinates. Selected affine offsets are carried into the new literals, including polarity changes for negated forms. The transformation is invertible, so it preserves satisfiability. A returned model is mapped back and checked against the original clauses. Other residuals still go to the small-nullity check or DPLL.
 
-The external probe is `/Users/aditauqir/Code/pnp-check/affine_basis_picker/coord_probe.rs`. It generates both versions, checks the XOR gate truth table, checks the basis and graph widths, compares small cases with enumeration, and calls the current prepass. For `d=20`, the affine nullity is 20 while `floor(log2(input_measure))` is 12, so the prepass result comes from the new 2-SAT route. At `d=100`, it checks 9,900 variables, 39,302 clauses, canonical width 99, and transformed width 2. This probe uses a known cycle order to measure width; it is not a generic treewidth algorithm.
+The Rust probe is `probes/pnp-check/affine_basis_picker/coord_probe.rs`. It generates both versions, checks the XOR gate truth table, checks the basis and graph widths, compares small cases with enumeration, and calls the current prepass. For `d=20`, the affine nullity is 20 while `floor(log2(input_measure))` is 12, so the prepass result comes from the new 2-SAT route. At `d=100`, it checks 9,900 variables, 39,302 clauses, canonical width 99, and transformed width 2. This probe uses a known cycle order to measure width; it is not a generic treewidth algorithm.
 
-Run it outside the repository with:
+Run it inside the repository with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/affine_basis_picker/coord_probe.rs -o /tmp/pnp-affine-coordinate-probe
-/tmp/pnp-affine-coordinate-probe
+rustc --edition=2024 -D warnings -O probes/pnp-check/affine_basis_picker/coord_probe.rs -o probes/legacy/pnp-affine-coordinate-probe
+probes/legacy/pnp-affine-coordinate-probe
 ```
 
 The probe can also emit DIMACS files for the integrated solver check:
 
 ```sh
-/tmp/pnp-affine-coordinate-probe --write-dimacs
-/tmp/pnp-sat-dpll /tmp/pnp-affine-d20-unsat.cnf
-/tmp/pnp-sat-dpll /tmp/pnp-affine-d20-sat.cnf
+probes/legacy/pnp-affine-coordinate-probe --write-dimacs
+probes/legacy/pnp-sat-dpll probes/legacy/pnp-affine-d20-unsat.cnf
+probes/legacy/pnp-sat-dpll probes/legacy/pnp-affine-d20-sat.cnf
 ```
 
 The first file returns `UNSAT` with zero DPLL nodes. The second returns `SAT`; `dpll.rs` checks the model against all original clauses before printing it.

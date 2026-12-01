@@ -10,7 +10,7 @@ Each degree is between 0 and `n−1`, so base `n` gives every degree vector a un
 
 The encoding index is compact in bits, but the univariate polynomial is not compact to expand densely. Its degree is below `n^n`, so direct dense coefficient extraction or full interpolation needs up to `n^n` slots or evaluations. For an adjacency-matrix graph input of length `L=Θ(n²)`, this is still superpolynomial in `L`. A roots-of-unity filter also needs a period above the degree and one evaluation per root. A smaller period can merge profiles: for `n=4`, the path profile `[1,2,2,1]` maps to exponent 105, while the star profile `[3,1,1,1]` maps to 87; both are 15 modulo 18. A single evaluation at `z=1` also maps both polynomials to 1, although the target coefficient is 1 for the path and 0 for the star.
 
-An outside-repository Rust probe confirmed that base-4 encoding assigns 256 distinct codes to the `4^4` possible degree vectors. The Lean file [kronecker_hash_probe.lean](kronecker_hash_probe.lean) checks the example codes and the modulo-18 collision.
+An in-repository Rust probe confirmed that base-4 encoding assigns 256 distinct codes to the `4^4` possible degree vectors. The Lean file [kronecker_hash_probe.lean](kronecker_hash_probe.lean) checks the example codes and the modulo-18 collision.
 
 This rejects dense interpolation and small-modulus hashing as polynomial-time solutions. It does not prove that every compact coefficient extractor takes exponential time: a new method could exploit the determinant structure without expanding its polynomial. No such extractor was found, so the folder remains open.
 

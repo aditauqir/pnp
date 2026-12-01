@@ -8,7 +8,7 @@ A deterministic perfect-hash family can have size `e^k k^(O(log k)) log n` and c
 
 Given one chosen vertex of each color, checking all `k(k−1)/2` pairs is polynomial. Finding that choice still contains CLIQUE: make `k` copies of every original vertex, one per color, and join copies in different colors only when their originals are distinct and adjacent. A colorful `k`-clique in this graph exists exactly when the original graph has a `k`-clique. The Lean file [`clique_partition.lean`](clique_partition.lean) checks this witness translation. Thus the all-pairs check is easy after the hard choice has been found.
 
-A tempting dynamic program stores a color subset and a last vertex, then adds a neighbor of a new color. That checks for a colorful path, not a clique: it only checks consecutive edges. Lean proves the counterexample in [`color_coding_core.lean`](color_coding_core.lean). In the 3-vertex star with edges `(0,1)` and `(0,2)`, the path `1-0-2` uses three distinct colors, but there is no 3-clique. An external Rust probe found this false positive at `n=3`, `k=3`, colors `[2,1,0]`.
+A tempting dynamic program stores a color subset and a last vertex, then adds a neighbor of a new color. That checks for a colorful path, not a clique: it only checks consecutive edges. Lean proves the counterexample in [`color_coding_core.lean`](color_coding_core.lean). In the 3-vertex star with edges `(0,1)` and `(0,2)`, the path `1-0-2` uses three distinct colors, but there is no 3-clique. An Rust probe found this false positive at `n=3`, `k=3`, colors `[2,1,0]`.
 
 To make this dynamic program correct, an extension must be adjacent to every previously selected vertex. Storing only the last vertex loses that information. Keeping all partial vertex sets gives `sum_{j=0}^k binomial(n,j)` states; this is exponential when `k` is a fixed fraction of `n`. Color coding gives exact `2^(O(k)) poly(n)` algorithms for patterns with a suitable dynamic program, but no such polynomial-per-coloring clique routine came from this attempt.
 
@@ -26,7 +26,7 @@ Another exact encoding is `P_G(z)=Σ z^|S|`, summed over all cliques `S`. Its de
 
 Memoizing induced vertex sets does not give a polynomial bound. For `n=2r`, take a clique `A={a_i}` and an independent set `B={b_i}`; connect every pair in `A` and connect `a_i` to every `b_j` except `b_i`. Always branch on the least remaining vertex in `A`. After processing the first `j` vertices of `A`, every subset of `{b_1,…,b_j}` can be absent, according to which `a_i` branches included. These are `2^j` distinct memo states. Thus the recurrence visits at least `2^r` states on this family. With adjacency-matrix input length `L=Θ(n²)`, this is `2^{Θ(√L)}` states. This is a bound on this recurrence, not on all exact algorithms.
 
-The recurrence stores up to `n+1` coefficients, each at most `2^n`, so the straightforward bit cost is `O(2^n poly(n))`. The external Rust check covered every graph only through `n=5`; the separate family counter observed `2^(r+1)-1` states for sampled `r=4,6,…,18`. The hard-family bound follows from the distinct states above, not from the small graph test.
+The recurrence stores up to `n+1` coefficients, each at most `2^n`, so the straightforward bit cost is `O(2^n poly(n))`. The Rust check covered every graph only through `n=5`; the separate family counter observed `2^(r+1)-1` states for sampled `r=4,6,…,18`. The hard-family bound follows from the distinct states above, not from the small graph test.
 
 ## SAT-to-CLIQUE obligation
 

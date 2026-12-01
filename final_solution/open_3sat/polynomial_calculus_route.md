@@ -33,11 +33,11 @@ Markov's inequality says these formulas are UNSAT with high probability. Combini
 
 ## Small external check
 
-The Rust probe `/tmp/pc_degree_probe.rs` builds a fixed-seed 8-variable, 48-clause 3-CNF, checks every assignment, and searches certificate spans over `F₃` using the Boolean quotient. Seed 2 is UNSAT; its first certificate in this monomial search appears at degree 4. This is a finite encoding check, not evidence for the asymptotic theorem. Run it with:
+The Rust probe `probes/legacy/pc_degree_probe.rs` builds a fixed-seed 8-variable, 48-clause 3-CNF, checks every assignment, and searches certificate spans over `F₃` using the Boolean quotient. Seed 2 is UNSAT; its first certificate in this monomial search appears at degree 4. This is a finite encoding check, not evidence for the asymptotic theorem. Run it with:
 
 ```sh
-rustc --edition=2021 -O /tmp/pc_degree_probe.rs -o /tmp/pc_degree_probe
-/tmp/pc_degree_probe
+rustc --edition=2021 -O probes/legacy/pc_degree_probe.rs -o probes/legacy/pc_degree_probe
+probes/legacy/pc_degree_probe
 ```
 
 The route remains open: an exact general solver could use another proof system, find SAT models directly, or exploit a different structure. Nothing here proves that P≠NP or that all algebraic methods fail.

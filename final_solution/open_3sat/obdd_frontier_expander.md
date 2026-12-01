@@ -18,11 +18,11 @@ From the left endpoints of the matching, keep a set `I` with no conflicts of the
 
 These `2^|I|` prefixes leave different residual Boolean functions on `B`. For two subsets that differ at endpoint `a_i`, use the matching partner `b_i` as the suffix witness: set `b_i=true` and every other variable of `B` false. The prefix selecting `a_i` violates `(¬x_a_i ∨ ¬x_b_i)`. The other prefix satisfies every crossing clause because the kept endpoints were chosen conflict-free, and it satisfies all clauses inside `B`. Therefore each prefix must reach a different OBDD state at this cut. The OBDD needs `2^Ω(N)` states for every variable order.
 
-Lean checks the exact state-separation step in [`obdd_frontier_expander.lean`](obdd_frontier_expander.lean): prefixes with different suffix behavior cannot share a state. The graph argument above supplies exponentially many such prefixes. A Rust probe in `/Users/aditauqir/Code/pnp-check/obdd-expander/probe.rs` builds small Margulis–Gabber–Galil graphs, checks balanced cuts, constructs the conflict-free matching endpoints, and enumerates the resulting residual truth tables. Reproduce it with:
+Lean checks the exact state-separation step in [`obdd_frontier_expander.lean`](obdd_frontier_expander.lean): prefixes with different suffix behavior cannot share a state. The graph argument above supplies exponentially many such prefixes. A Rust probe in `probes/pnp-check/obdd-expander/probe.rs` builds small Margulis–Gabber–Galil graphs, checks balanced cuts, constructs the conflict-free matching endpoints, and enumerates the resulting residual truth tables. Reproduce it with:
 
 ```sh
-rustc --edition 2024 -D warnings -O /Users/aditauqir/Code/pnp-check/obdd-expander/probe.rs -o /tmp/obdd-expander-probe
-/tmp/obdd-expander-probe
+rustc --edition 2024 -D warnings -O probes/pnp-check/obdd-expander/probe.rs -o probes/legacy/obdd-expander-probe
+probes/legacy/obdd-expander-probe
 ```
 
 The run found minimum balanced cut sizes 8 on 9 vertices and 12 on 16 vertices. For five tested cuts on 9, 16, and 25 vertices, it found respectively 1, 2, and 3–4 conflict-free endpoints, and exactly `2`, `4`, and `8`–`16` distinct residual truth tables. These are finite checks of the construction; the asymptotic lower bound uses the expander theorem and the matching argument above.

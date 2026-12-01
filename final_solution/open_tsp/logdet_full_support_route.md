@@ -30,11 +30,11 @@ Computing the mixed coefficient by another method may still be possible. The ide
 
 ## Finite check
 
-The external Rust probe is `/Users/aditauqir/Code/pnp-check/tsp-logdet-route/logdet_probe.rs`. It evaluates the trace-side Möbius sum on 4-city graphs and compares the result with a direct enumeration of directed Hamilton cycles rooted at city 0:
+The Rust probe is `probes/pnp-check/tsp-logdet-route/logdet_probe.rs`. It evaluates the trace-side Möbius sum on 4-city graphs and compares the result with a direct enumeration of directed Hamilton cycles rooted at city 0:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/tsp-logdet-route/logdet_probe.rs -o /tmp/tsp-logdet-probe
-/tmp/tsp-logdet-probe
+rustc --edition=2024 -D warnings -O probes/pnp-check/tsp-logdet-route/logdet_probe.rs -o probes/legacy/tsp-logdet-probe
+probes/legacy/tsp-logdet-probe
 ```
 
 ```text

@@ -18,7 +18,7 @@ For this family, `E = r(r−1)/2 + r` padding edges, `m=E+1` clauses, `T=3E+1` o
 
 ## Probe
 
-An external Rust probe using a diagnostic copy of `symmetry_prepass.rs` confirmed singleton classes, two-state domains, small initial factors (largest table had 8 rows), then `UNSUPPORTED` at union scopes 49 and 65 for `r=48` and `r=64`. The unmodified prepass also returned `UNSUPPORTED` on both. Files are outside the repository in `/Users/aditauqir/Code/pnp-check/symmetry-padding/`.
+An Rust probe using a diagnostic copy of `symmetry_prepass.rs` confirmed singleton classes, two-state domains, small initial factors (largest table had 8 rows), then `UNSUPPORTED` at union scopes 49 and 65 for `r=48` and `r=64`. The unmodified prepass also returned `UNSUPPORTED` on both. Files are inside the repository in `probes/pnp-check/symmetry-padding/`.
 
 This only shows that redundant clauses can hide a high-width interaction graph from the current symmetry quotient. The full `sat-dpll` binary was also run on the `r=48` CNF: it returned SAT with zero search nodes and zero decisions. Its affine prepass handles the forced tag before DPLL, so this is a prepass-coverage gap, not a hard SAT family or a lower bound.
 

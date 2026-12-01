@@ -21,7 +21,7 @@ The current bottleneck is representing useful subsets without storing one state 
 
 Combining capacity DP and meet-in-the-middle does not fix the bound by itself. If there are about `sqrt(L)` items with about `sqrt(L)` bits per weight, where `L` is total input length, both `W`-indexed DP and `2^(n/2)` search can still take `2^(Theta(sqrt(L)))` time.
 
-I tested gcd normalization against a shared-factor instance and a gcd-1 instance. I also tested the spread table on weights near `10^18` and on an extreme `u64::MAX` capacity where the capacity-table length overflows `usize`. Two Rust differential harnesses outside the repository checked 4,000 and 20,000 seeded small and large-offset cases against full subset enumeration, including the `u64::MAX` capacity path. These finite checks do not prove correctness for all inputs or a general runtime bound.
+I tested gcd normalization against a shared-factor instance and a gcd-1 instance. I also tested the spread table on weights near `10^18` and on an extreme `u64::MAX` capacity where the capacity-table length overflows `usize`. Two Rust differential harnesses inside the repository checked 4,000 and 20,000 seeded small and large-offset cases against full subset enumeration, including the `u64::MAX` capacity path. These finite checks do not prove correctness for all inputs or a general runtime bound.
 
 ## Proximity route under test
 

@@ -287,11 +287,7 @@ enum ClassFlip {
     Full,
 }
 
-fn find_class_flips(
-    formula: &Formula,
-    active: &[usize],
-    classes: &[Vec<usize>],
-) -> Vec<ClassFlip> {
+fn find_class_flips(formula: &Formula, active: &[usize], classes: &[Vec<usize>]) -> Vec<ClassFlip> {
     classes
         .iter()
         .map(|class| {
@@ -299,10 +295,7 @@ fn find_class_flips(
                 class.iter().map(|&position| active[position]).collect();
             let global = class_complement_preserves_formula(formula, &variables);
             let single = class.first().is_some_and(|&position| {
-                class_complement_preserves_formula(
-                    formula,
-                    &BTreeSet::from([active[position]]),
-                )
+                class_complement_preserves_formula(formula, &BTreeSet::from([active[position]]))
             });
             let pair = class.len() >= 2
                 && class_complement_preserves_formula(
@@ -360,7 +353,10 @@ fn canonical_clause_shape(
                 }
             }
             ClassFlip::Even => {
-                let occurrences = shape.iter().filter(|(shape_class, _)| *shape_class == class).count();
+                let occurrences = shape
+                    .iter()
+                    .filter(|(shape_class, _)| *shape_class == class)
+                    .count();
                 let class_size = classes[class].len();
                 let negative_count = if occurrences == class_size {
                     shape
@@ -726,9 +722,7 @@ pub fn decide(variable_count: usize, clauses: &[Vec<i64>]) -> Result<Outcome, St
             .saturating_add(literal_count)
             .saturating_add(active.len())
             .saturating_add(1);
-        if let Some(outcome) =
-            quotient_decide(&formula, &active, &classes, &flips, input_measure)
-        {
+        if let Some(outcome) = quotient_decide(&formula, &active, &classes, &flips, input_measure) {
             return Ok(outcome);
         }
         return Ok(Outcome::Unsupported {

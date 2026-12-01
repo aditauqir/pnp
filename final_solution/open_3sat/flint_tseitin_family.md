@@ -2,7 +2,7 @@
 
 # Small Tseitin checks of the Flint rule
 
-Status: open. I checked the explicit Rust reading in `/Users/aditauqir/Code/pnp-check/flint_general.rs`. This is a test of that reading, not every possible completion of the paper's underspecified rules.
+Status: open. I checked the explicit Rust reading in `probes/pnp-check/flint_general.rs`. This is a test of that reading, not every possible completion of the paper's underspecified rules.
 
 ## What I tested
 
@@ -31,11 +31,11 @@ lean final_solution/open_3sat/flint_cube_tseitin.lean
 
 It checks the equation encoding and the generated CNF, then reports `[propext]` as the only extra axiom for the printed theorems. The exhaustive Rust counter and Lean reduction agree on the cube's zero model count.
 
-Reproduce the Rust comparison outside the repo:
+Reproduce the Rust comparison inside the repository:
 
 ```sh
-rustc --edition 2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_tseitin_family_probe.rs -o /tmp/flint_tseitin_family_probe
-/tmp/flint_tseitin_family_probe
+rustc --edition 2021 -D warnings -O probes/pnp-check/flint_tseitin_family_probe.rs -o probes/legacy/flint_tseitin_family_probe
+probes/legacy/flint_tseitin_family_probe
 ```
 
 ## Limit of this result

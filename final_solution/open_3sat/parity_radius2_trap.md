@@ -26,7 +26,7 @@ This only defeats a search rule that accepts a move when it strictly lowers the 
 
 ## Checks
 
-The external Rust probe is `/Users/aditauqir/Code/pnp-check/sat-radius2/probe.rs`. It builds all 32 clauses, checks all `2¹²` assignments against the equation violations, verifies the explicit satisfying path, and checks every radius-two flip:
+The Rust probe is `probes/pnp-check/sat-radius2/probe.rs`. It builds all 32 clauses, checks all `2¹²` assignments against the equation violations, verifies the explicit satisfying path, and checks every radius-two flip:
 
 ```text
 Q3 parity encoding: 12 edge variables, 8 equations, 32 clauses
@@ -38,8 +38,8 @@ all radius-2 flips checked=79; false-clause histogram={2: 28, 4: 42, 6: 9}; no s
 Run it with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/sat-radius2/probe.rs -o /tmp/pnp-sat-radius2
-/tmp/pnp-sat-radius2
+rustc --edition=2024 -D warnings -O probes/pnp-check/sat-radius2/probe.rs -o probes/legacy/pnp-sat-radius2
+probes/legacy/pnp-sat-radius2
 ```
 
 [`parity_radius2_trap.lean`](parity_radius2_trap.lean) exhaustively checks the zero score, the satisfying path, and the radius-two score bound over all 4,096 edge assignments. This finite check covers the stated cube instance; the boundary proof above explains the radius-two property directly.

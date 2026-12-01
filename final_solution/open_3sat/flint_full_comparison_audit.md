@@ -2,7 +2,7 @@
 
 # Flint full-comparison audit [open]
 
-**Status: open.** An external Rust replay of Flint et al.'s printed comparison rules returns UNSAT on the 11-clause formula in [`flint_phi_rule_counterexample.md`](flint_phi_rule_counterexample.md). Exhaustive assignment enumeration finds 188 satisfying assignments. This is a counterexample for the explicit rule readings below. The paper leaves some implementation details open, so this is not a proof about every possible completion of its procedure. P = NP remains open.
+**Status: open.** An Rust replay of Flint et al.'s printed comparison rules returns UNSAT on the 11-clause formula in [`flint_phi_rule_counterexample.md`](flint_phi_rule_counterexample.md). Exhaustive assignment enumeration finds 188 satisfying assignments. This is a counterexample for the explicit rule readings below. The paper leaves some implementation details open, so this is not a proof about every possible completion of its procedure. P = NP remains open.
 
 ## The first unsafe comparison
 
@@ -16,7 +16,7 @@ There is a second checked case with disjoint clause pairs: target `I_(z,b)` from
 
 ## Full Rust replay
 
-The Rust model is outside this repository at `/Users/aditauqir/Code/pnp-check/flint_full_sim.rs`. It constructs the sequences, closes them under LCR/KK and Rules 1–4, compares every pair of S-sets in both directions, repeats rounds, and applies the stated SAT/UNSAT stopping rule.
+The Rust model is inside this repository at `probes/pnp-check/flint_full_sim.rs`. It constructs the sequences, closes them under LCR/KK and Rules 1–4, compares every pair of S-sets in both directions, repeats rounds, and applies the stated SAT/UNSAT stopping rule.
 
 | Run | Result |
 |---|---|
@@ -54,7 +54,7 @@ I also tested the natural repair to Phi: require **both** zero polarities to occ
 
 XOR all ten equations. Every edge variable occurs at its two endpoints and cancels; the right sides XOR to 1. The system is therefore inconsistent. `flint_petersen_tseitin.lean` independently enumerates all 32,768 assignments to the generated CNF and proves there are zero models. Lean also checks 40 unique clauses, three distinct variables per clause, and both signs of every variable. No pure-literal, duplicate-clause, or quantum-clause cleanup changes this input.
 
-The external Rust replay with `--both-outside` keeps all 120 vertices and 6,780 edges, completes 36,738,780 intersections with no refinements and no Phi hits, then reports SAT. Every live edge has 1 entries, yet this formula has no solution. Under these simulator readings, that contradicts Theorem 4.1's claim that each surviving 1 belongs to a full solution. The run uses `/Users/aditauqir/Code/pnp-check/flint_general.rs` and `/Users/aditauqir/Code/pnp-check/flint_tseitin_petersen_check.rs`; it is still conditional on the paper's underspecified Rule 1–2 handling for vertex sequences. It does not prove P ≠ NP.
+The Rust replay with `--both-outside` keeps all 120 vertices and 6,780 edges, completes 36,738,780 intersections with no refinements and no Phi hits, then reports SAT. Every live edge has 1 entries, yet this formula has no solution. Under these simulator readings, that contradicts Theorem 4.1's claim that each surviving 1 belongs to a full solution. The run uses `probes/pnp-check/flint_general.rs` and `probes/pnp-check/flint_tseitin_petersen_check.rs`; it is still conditional on the paper's underspecified Rule 1–2 handling for vertex sequences. It does not prove P ≠ NP.
 
 The repository's separate XOR prepass returns UNSAT on the same formula by collecting the ten four-clause parity groups and row-reducing them over GF(2). The full DPLL wrapper also returns UNSAT with zero search nodes. This is an exact result for parity-structured formulas, not unrestricted 3-SAT.
 
@@ -72,23 +72,23 @@ A focused Pi/Exa search returned the arXiv paper and an earlier viXra version, b
 
 ## Reproduce
 
-Run the full model outside the repository:
+Run the full model inside the repository:
 
 ```sh
-rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_full_sim.rs -o /tmp/flint_full_sim
-/tmp/flint_full_sim
-/tmp/flint_full_sim --disjoint-only
-/tmp/flint_full_sim --reverse
-/tmp/flint_full_sim --no-phi
-/tmp/flint_full_sim --both-outside
+rustc --edition=2021 -D warnings -O probes/pnp-check/flint_full_sim.rs -o probes/legacy/flint_full_sim
+probes/legacy/flint_full_sim
+probes/legacy/flint_full_sim --disjoint-only
+probes/legacy/flint_full_sim --reverse
+probes/legacy/flint_full_sim --no-phi
+probes/legacy/flint_full_sim --both-outside
 ```
 
 Run the larger Petersen check with:
 
 ```sh
-rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_general.rs -o /tmp/flint_general
-rustc --edition=2021 -D warnings -O /Users/aditauqir/Code/pnp-check/flint_tseitin_petersen_check.rs -o /tmp/flint_tseitin_petersen_check
-/tmp/flint_tseitin_petersen_check
+rustc --edition=2021 -D warnings -O probes/pnp-check/flint_general.rs -o probes/legacy/flint_general
+rustc --edition=2021 -D warnings -O probes/pnp-check/flint_tseitin_petersen_check.rs -o probes/legacy/flint_tseitin_petersen_check
+probes/legacy/flint_tseitin_petersen_check
 ```
 
-The source-to-model notes and full output are at `/Users/aditauqir/Code/pnp-check/flint_full_sim_notes.md`. No result here proves P ≠ NP, and the P = NP goal remains open.
+The source-to-model notes and full output are at `probes/pnp-check/flint_full_sim_notes.md`. No result here proves P ≠ NP, and the P = NP goal remains open.

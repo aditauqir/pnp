@@ -40,7 +40,7 @@ For `m=20`, this formula has 60 variables, 3,840 clauses, and residual treewidth
 
 ## Probe and limit
 
-The Rust probe is outside the repository at `/Users/aditauqir/Code/pnp-check/sat-product-symmetry/probe.rs`. It imports the current `xor_prepass.rs`, confirms the prepass declines `m=20`, checks every representative, and compares orbit counts with exhaustive enumeration for `m=1,…,6`:
+The Rust probe is inside the repository at `probes/pnp-check/sat-product-symmetry/probe.rs`. It imports the current `xor_prepass.rs`, confirms the prepass declines `m=20`, checks every representative, and compares orbit counts with exhaustive enumeration for `m=1,…,6`:
 
 ```text
 small m=1..6: orbit counts match exhaustive counts
@@ -51,8 +51,8 @@ large m=20: vars=60, clauses=3840, literals=11480, assignment_orbits=441,
 Run it with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/sat-product-symmetry/probe.rs -o /tmp/pnp-sat-product-symmetry
-/tmp/pnp-sat-product-symmetry
+rustc --edition=2024 -D warnings -O probes/pnp-check/sat-product-symmetry/probe.rs -o probes/legacy/pnp-sat-product-symmetry
+probes/legacy/pnp-sat-product-symmetry
 ```
 
 [`product_symmetry.lean`](product_symmetry.lean) checks the direct model count and orbit sum agree at `m=4`. This finite check supports the example only; the general orbit formula follows from the group action and orbit sizes above. `symmetry_orbits.lean` proves the one- and two-class SAT representative rule under adjacent-swap invariance.

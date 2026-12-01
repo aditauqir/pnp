@@ -18,7 +18,7 @@ After selecting the heavy item, changing its coefficient alone moves the sum far
 
 The exact vector selects every small item and has score `n`. It is the only binary vector summing to `T`: the heavy item is too large, and `T` is the total of all small items. It differs in all `n` coordinates. The weights' total binary encoding length is `Θ(m²)`, so this is a `Θ(√L)`-coordinate escape in an input of `L` bits. Any rule that searches only a fixed number of coordinate changes can miss the exact vector.
 
-`lattice_coordinate_descent.lean` proves the three-item case `[8,3,4]`: the exact vector has score 3 while the heavy-only vector has score 19 and no one-coordinate integer replacement has lower score. The Rust probe `/tmp/knapsack_lattice_coordinate_probe.rs` implemented the exact coordinate update and found the same trap for every `m` from 2 through 24.
+`lattice_coordinate_descent.lean` proves the three-item case `[8,3,4]`: the exact vector has score 3 while the heavy-only vector has score 19 and no one-coordinate integer replacement has lower score. The Rust probe `probes/legacy/knapsack_lattice_coordinate_probe.rs` implemented the exact coordinate update and found the same trap for every `m` from 2 through 24.
 
 ## What remains
 

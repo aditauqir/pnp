@@ -20,7 +20,7 @@ The encoding is exact, but extracting these coefficients is the open step. Each 
 
 ## Probe and result
 
-An outside-repository Rust enumerator at `/tmp/hpath_treepoly_probe.rs` found:
+An in-repository Rust enumerator at `probes/legacy/hpath_treepoly_probe.rs` found:
 
 - `P4`: 1 spanning tree, and it is a path.
 - `K1,3`: also 1 spanning tree, but it is not a path.

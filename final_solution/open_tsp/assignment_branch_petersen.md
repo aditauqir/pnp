@@ -4,7 +4,7 @@
 
 ## Instance
 
-Use the Petersen graph as the cost-1 edges and give every other off-diagonal edge cost 2. Set the budget to 10. A tour of cost at most 10 must use only Petersen edges. A minimum assignment cycle cover costs 10 and has two cycles, so the polynomial filter alone returns `UNKNOWN`. A direct path enumeration in the external probe confirms there is no cost-1 Hamiltonian tour.
+Use the Petersen graph as the cost-1 edges and give every other off-diagonal edge cost 2. Set the budget to 10. A tour of cost at most 10 must use only Petersen edges. A minimum assignment cycle cover costs 10 and has two cycles, so the polynomial filter alone returns `UNKNOWN`. A direct path enumeration in the Rust probe confirms there is no cost-1 Hamiltonian tour.
 
 The 15 cost-1 edges are the outer 5-cycle, the inner star 5-cycle, and the five spokes:
 
@@ -16,17 +16,17 @@ The 15 cost-1 edges are the outer 5-cycle, the inner star 5-cycle, and the five 
 
 ## Result
 
-The external probe runs the same Hungarian relaxation and recursive cycle-breaking code as `assignment.rs`, with a counter added to `exact_search`. It reports:
+The Rust probe runs the same Hungarian relaxation and recursive cycle-breaking code as `assignment.rs`, with a counter added to `exact_search`. It reports:
 
 ```text
 Petersen 1/2-TSP: min cover cost=10, cycles=2; brute force confirms no cost-1 tour; exact branch says None, search_nodes=395583
 ```
 
-Run the probe outside the repository:
+Run the probe inside the repository:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/tsp-petersen-branch/petersen_probe.rs -o /tmp/tsp-petersen-probe
-/tmp/tsp-petersen-probe
+rustc --edition=2024 -D warnings -O probes/pnp-check/tsp-petersen-branch/petersen_probe.rs -o probes/legacy/tsp-petersen-probe
+probes/legacy/tsp-petersen-probe
 ```
 
 This shows the current exact branch rule can explore a large tree even on a small structured NO instance. It does not prove that every branch-and-bound method is exponential, and it gives no lower bound for TSP algorithms in general. The folder stays open.

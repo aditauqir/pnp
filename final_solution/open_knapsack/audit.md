@@ -27,9 +27,9 @@ After scaling by gcd `g`, let `C` be the smaller of scaled capacity and the sum 
 ## Checks
 
 - Lean 4.36.0: `lean final_solution/open_knapsack/proof.lean` succeeds with no warnings.
-- Rust 1.99.1: `rustc --edition=2024 final_solution/open_knapsack/solution.rs -o /tmp/pnp-knapsack/knapsack` succeeds.
+- Rust 1.99.1: `rustc --edition=2024 final_solution/open_knapsack/solution.rs -o probes/legacy/pnp-knapsack/knapsack` succeeds.
 - Manual checks in `/tmp` covered common-factor scaling, gcd 1, zero-weight items, target zero, and near-`u64::MAX` weights.
-- Two external Rust differential runs matched brute-force subset enumeration: one checked 4,000 seeded small and large-offset cases; the parent independently checked 20,000 seeded small cases, including `u64::MAX`-capacity cases. A case with capacity `u64::MAX`, weights `u64::MAX` and `u64::MAX - 1`, and spread 1 returned `YES`; it exercises the alternate path before capacity-table index conversion. No harness files were added to the repository.
+- Two Rust differential runs matched brute-force subset enumeration: one checked 4,000 seeded small and large-offset cases; the parent independently checked 20,000 seeded small cases, including `u64::MAX`-capacity cases. A case with capacity `u64::MAX`, weights `u64::MAX` and `u64::MAX - 1`, and spread 1 returned `YES`; it exercises the alternate path before capacity-table index conversion. No harness files were added to the repository.
 - Lean checks the recurrence and the pruning facts above, not the Rust implementation. Finite differential checks do not prove the implementation for all inputs, a polynomial-time bound, or P = NP.
 
 ## Source

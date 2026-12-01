@@ -26,6 +26,6 @@ The next invariant to test is whether the special rank-one Gram matrix `I + 4aaá
 
 ## Checks
 
-The external Rust probe `/tmp/knapsack_lattice_cvp_probe.rs` enumerated integer coefficients in `{-1,0,1,2}` and compared the distance threshold with brute-force subset sum over 3,470 small weight-target pairs. It also checked one YES and one NO target with 40-bit weights. The Lean proof checks the unrestricted integer-vector distance gap; finite probes check the implementation of the formula. Neither proves a polynomial-time algorithm.
+The Rust probe `probes/legacy/knapsack_lattice_cvp_probe.rs` enumerated integer coefficients in `{-1,0,1,2}` and compared the distance threshold with brute-force subset sum over 3,470 small weight-target pairs. It also checked one YES and one NO target with 40-bit weights. The Lean proof checks the unrestricted integer-vector distance gap; finite probes check the implementation of the formula. Neither proves a polynomial-time algorithm.
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under AGPL-3.0.

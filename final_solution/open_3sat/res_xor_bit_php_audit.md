@@ -28,7 +28,7 @@ The paper pins its formal sources to [`kbr-/math-research`](https://github.com/k
 
 The paper’s full verification commands are in Appendix C: fetch the pinned Mathlib cache, run `python3 verify.py --target claims/BitPHPPreprintRevision1.lean`, then run `lake env leanchecker --fresh claims.BitPHPPreprintRevision1`. It reports transitive axioms only `propext`, `Classical.choice`, and `Quot.sound`, and describes a fresh-kernel replay.
 
-I cloned the pinned commit outside this repository at `/Users/aditauqir/Code/pnp-check/bit-php-lean-audit`. Lean `4.34.0-rc2` installed and reported its expected version. The documented verification did not complete locally: Lake commands, including `lake env lean --version` and `lake --wfail build claims.BitPHPPreprintRevision1`, exited with status 133; the verification script reported `FAIL: Command failed`. So the repository’s stated verification map and result are identified, but I did not independently reproduce the Lean build or fresh replay here.
+I cloned the pinned commit inside this repository at `probes/pnp-check/bit-php-lean-audit`. Lean `4.34.0-rc2` installed and reported its expected version. The documented verification did not complete locally: Lake commands, including `lake env lean --version` and `lake --wfail build claims.BitPHPPreprintRevision1`, exited with status 133; the verification script reported `FAIL: Command failed`. So the repository’s stated verification map and result are identified, but I did not independently reproduce the Lean build or fresh replay here.
 
 ## What this implies for SAT
 

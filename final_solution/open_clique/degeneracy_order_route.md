@@ -14,11 +14,11 @@ Each root has at most `d` candidates, so it has at most `2^d` partial subsets. W
 
 ## Checked cases
 
-An external Rust probe matched this search with brute force on all 269,749 graph/target pairs through six vertices. The probe is outside the repository at `/Users/aditauqir/Code/pnp-check/clique-degeneracy/probe.rs`:
+An Rust probe matched this search with brute force on all 269,749 graph/target pairs through six vertices. The probe is inside the repository at `probes/pnp-check/clique-degeneracy/probe.rs`:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/clique-degeneracy/probe.rs -o /tmp/clique-degeneracy-probe
-/tmp/clique-degeneracy-probe --exhaustive
+rustc --edition=2024 -D warnings -O probes/pnp-check/clique-degeneracy/probe.rs -o probes/legacy/clique-degeneracy-probe
+probes/legacy/clique-degeneracy-probe --exhaustive
 ```
 
 ## Where this search still grows
@@ -27,7 +27,7 @@ Take the complete `r`-partite graph with two vertices in each part. Its clique n
 
 For the first removed vertex, the search has both vertices from each of the other `r−1` parts as candidates. Choose one vertex from each of the first `r−2` parts. Each such choice is a valid partial clique, and the remaining candidate count is still large enough that the search does not prune it by size. This gives at least `2^(r−2)` distinct visited states at that root. Since an adjacency-matrix input has `Θ(r²)` bits, this is super-polynomial in the input length for this search.
 
-The external probe measured 33,240 states on the `r=12` graph (`n=24`, `d=22`). A coloring bound can reject this particular family quickly; the result only marks the limit of this degeneracy search. It is not a lower bound on all CLIQUE algorithms.
+The Rust probe measured 33,240 states on the `r=12` graph (`n=24`, `d=22`). A coloring bound can reject this particular family quickly; the result only marks the limit of this degeneracy search. It is not a lower bound on all CLIQUE algorithms.
 
 ## Related work
 

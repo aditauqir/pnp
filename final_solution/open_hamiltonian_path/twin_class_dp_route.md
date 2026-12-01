@@ -24,7 +24,7 @@ For any nonempty subset `S` of clique vertices, choose a start `i∈S` and finis
 
 For `n=20`, that is 99,614,740 states, while the graph has 40 vertices and an adjacency-matrix input of 1,600 bits. In general the state count is `2^Ω(n)` for an input of `Θ(n²)` bits. This rejects the twin-class count table as a general polynomial route. The graph itself is easy and has a Hamilton path, so this is not a hardness result for Hamiltonian Path.
 
-The Rust probe `/Users/aditauqir/Code/pnp-check/hpath-probes/twin_class_states.rs` ran Held–Karp on the family for `n=2,…,8`, checked that all predicted witness states are reachable, and matched the formula. It also verified there is no twin pair in those finite graphs. The larger counts above use the closed-form state count.
+The Rust probe `probes/pnp-check/hpath-probes/twin_class_states.rs` ran Held–Karp on the family for `n=2,…,8`, checked that all predicted witness states are reachable, and matched the formula. It also verified there is no twin pair in those finite graphs. The larger counts above use the closed-form state count.
 
 ## Related work and next attempt
 

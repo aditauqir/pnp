@@ -655,9 +655,7 @@ fn solve_factor_elimination(
             .into_iter()
             .collect();
         let table_size = 1_usize
-            .checked_shl(
-                u32::try_from(scope.len()).map_err(|_| FactorSolveError::Unsupported)?,
-            )
+            .checked_shl(u32::try_from(scope.len()).map_err(|_| FactorSolveError::Unsupported)?)
             .ok_or(FactorSolveError::Unsupported)?;
         let mut assignment = vec![false; variable_count];
         let mut values = Vec::with_capacity(table_size);
@@ -668,9 +666,9 @@ fn solve_factor_elimination(
             }
             let feasible = |value: bool, assignment: &mut [bool]| {
                 assignment[variable] = value;
-                bucket.iter().all(|factor| {
-                    factor.values[factor_index(&factor.scope, assignment)]
-                })
+                bucket
+                    .iter()
+                    .all(|factor| factor.values[factor_index(&factor.scope, assignment)])
             };
             let choice = if feasible(false, &mut assignment) {
                 Some(false)
@@ -683,8 +681,15 @@ fn solve_factor_elimination(
             choices.push(choice);
         }
         factors.retain(|factor| factor.scope.binary_search(&variable).is_err());
-        factors.push(BoolFactor { scope: scope.clone(), values });
-        records.push(EliminationRecord { variable, scope, choices });
+        factors.push(BoolFactor {
+            scope: scope.clone(),
+            values,
+        });
+        records.push(EliminationRecord {
+            variable,
+            scope,
+            choices,
+        });
     }
 
     if factors.iter().any(|factor| !factor.values[0]) {

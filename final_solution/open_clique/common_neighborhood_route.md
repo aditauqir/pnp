@@ -24,11 +24,11 @@ Here `n=2r+5` vertices and an adjacency-matrix input has `L=Θ(n²)` bits. The s
 
 ## Checks
 
-The external probe `/tmp/common_neighborhood_probe.rs` builds the graphs, verifies all `2ʳ` candidate masks are distinct for `r=3,4,8,12,16`, checks a proper `r−|S|+3` coloring for every state, and brute-forces `ω(G_r)=r+2` for `r=3,4`. Run it with:
+The Rust probe `probes/legacy/common_neighborhood_probe.rs` builds the graphs, verifies all `2ʳ` candidate masks are distinct for `r=3,4,8,12,16`, checks a proper `r−|S|+3` coloring for every state, and brute-forces `ω(G_r)=r+2` for `r=3,4`. Run it with:
 
 ```sh
-rustc --edition=2021 -O /tmp/common_neighborhood_probe.rs -o /tmp/common_neighborhood_probe
-/tmp/common_neighborhood_probe
+rustc --edition=2021 -O probes/legacy/common_neighborhood_probe.rs -o probes/legacy/common_neighborhood_probe
+probes/legacy/common_neighborhood_probe
 ```
 
 The existing Rust exact searches compile; their small 3-SAT example returned valid target cliques. The existing Lean files checked here also compile, including the SAT-to-CLIQUE witness lemma, coloring bound, complement facts, spectral examples, and finite matrix/rank lemmas. They check those stated facts, not a polynomial-time solver.

@@ -29,7 +29,7 @@ The suffix also defeats two cheap checks on these states. Its gcd is 1, and its 
 
 ## Test results
 
-An external Rust best-first search at `/tmp/pnp-knapsack/astar_relaxation.rs` used the state `(i,w)`, since `v=w` for these items. It used the exact equal-density bound above, deduplicated identical states, and exhausted the queue on `NO` instances. It expanded exactly `2^k−2` states for each tested `k` from 3 through 20: 6 at `k=3`, 254 at `k=8`, 65,534 at `k=16`, and 1,048,574 at `k=20`. At `k=20`, the input has 40 items and a 41-bit target. Maximum open-list size was 524,287.
+An Rust best-first search at `probes/legacy/pnp-knapsack/astar_relaxation.rs` used the state `(i,w)`, since `v=w` for these items. It used the exact equal-density bound above, deduplicated identical states, and exhausted the queue on `NO` instances. It expanded exactly `2^k−2` states for each tested `k` from 3 through 20: 6 at `k=3`, 254 at `k=8`, 65,534 at `k=16`, and 1,048,574 at `k=20`. At `k=20`, the input has 40 items and a 41-bit target. Maximum open-list size was 524,287.
 
 The helper also called the existing Rust `solve` on `k=3` through `8`; it returned `NO` for each. Their common weight gcd is 1, so the solver's gcd preprocessing does not collapse this family. Its numeric capacity table remains an exact fallback, with a bound depending on `T`.
 

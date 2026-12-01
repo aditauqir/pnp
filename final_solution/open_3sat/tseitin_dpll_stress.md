@@ -2,11 +2,11 @@
 
 Status: empirical heuristic check only. It does not give an asymptotic lower bound for DPLL or a result about P vs NP.
 
-The standalone Rust generator/probe is at `/Users/aditauqir/Code/pnp_tseitin_probe/tseitin_probe.rs`. It has an AGPL-3.0-only SPDX header. Reproduce with:
+The standalone Rust generator/probe is at `probes/pnp_tseitin_probe/tseitin_probe.rs`. It has an AGPL-3.0-only SPDX header. Reproduce with:
 
 ```sh
-rustc -O /Users/aditauqir/Code/pnp_tseitin_probe/tseitin_probe.rs -o /tmp/tseitin_probe
-/tmp/tseitin_probe
+rustc -O probes/pnp_tseitin_probe/tseitin_probe.rs -o probes/legacy/tseitin_probe
+probes/legacy/tseitin_probe
 ```
 
 ## Formula construction

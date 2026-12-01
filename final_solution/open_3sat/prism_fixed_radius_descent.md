@@ -32,7 +32,7 @@ So no move of at most `r` variables strictly improves the all-zero assignment, e
 
 ## Checks
 
-The outside-repository Rust probe is `/Users/aditauqir/Code/pnp-check/sat-prism-radius/probe.rs`. It builds the actual clauses and checks all flips of size at most `r` for radii 1 through 5, plus a larger prism at radius 2. On the six-rung prism (`r=2`), it also compares the clause score and equation-violation count over all 262,144 assignments:
+The in-repository Rust probe is `probes/pnp-check/sat-prism-radius/probe.rs`. It builds the actual clauses and checks all flips of size at most `r` for radii 1 through 5, plus a larger prism at radius 2. On the six-rung prism (`r=2`), it also compares the clause score and equation-violation count over all 262,144 assignments:
 
 ```text
 r=1, m=4: vertices=8, edge_vars=12, clauses=32, charge_distance=2, flips_checked=13
@@ -47,8 +47,8 @@ r=2, m=10: vertices=20, edge_vars=30, clauses=80, charge_distance=3, flips_check
 Each tested radius had minimum score 2 across its checked flips. Reproduce with:
 
 ```sh
-rustc --edition=2024 -D warnings -O /Users/aditauqir/Code/pnp-check/sat-prism-radius/probe.rs -o /tmp/pnp-sat-prism-radius
-/tmp/pnp-sat-prism-radius
+rustc --edition=2024 -D warnings -O probes/pnp-check/sat-prism-radius/probe.rs -o probes/legacy/pnp-sat-prism-radius
+probes/legacy/pnp-sat-prism-radius
 ```
 
 [`prism_radius2_trap.lean`](prism_radius2_trap.lean) checks the radius-two instance on the six-rung prism: 172 listed flips, the zero score, and a satisfying top path. The general boundary argument above covers arbitrary fixed `r` and `m ≥ 2r+2`.
