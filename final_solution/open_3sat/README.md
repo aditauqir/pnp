@@ -28,6 +28,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `nonlinear_filter_core.lean` checks a finite nonlinear hash core and its exact gate and size bounds. `../agent_reports/nonlinear_masked_hash.md` gives the bit-cost and the still-missing polynomial contractor.
 
+`local_nonlinear_isolation.lean` checks every two-bit truth-table mask against every distinct input pair. `../agent_reports/local_nonlinear_isolation.md` gives a same-variable-count, polynomial-size local filter and its missing contractor.
+
 `vv_hash_factor_probe.rs` measures raw min-fill widths for dense and weight-three parity rows; `../agent_reports/vv_hash_width_sweep.md` gives the results and limits.
 
 `vv_nullspace_scale_probe.rs` scales the unique-hash generator through 44 pairs; `../agent_reports/vv_nullspace_scale.md` records its exponential nullity and where the current prepass hands off to DPLL.
