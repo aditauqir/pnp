@@ -161,6 +161,71 @@ theorem nonlinear_row_has_unique_auxiliaries
     rw [nonlinear_row_semantics_iff] at h
     exact ⟨h.1, by simpa [h.1] using h.2.1⟩
 
+def boundedModuloWidth (k : Nat) : Nat :=
+  if k ≤ 1 then 0 else Nat.log2 (k - 1) + 1
+
+/-- The fixed bit width is enough for every residue, but is less than 2k. -/
+theorem bounded_modulo_width_bounds (k : Nat) (hk : 0 < k) :
+    k ≤ 2 ^ boundedModuloWidth k ∧ 2 ^ boundedModuloWidth k < 2 * k := by
+  by_cases hOne : k ≤ 1
+  · have hkLower : 1 ≤ k := (Nat.succ_le_iff).mpr hk
+    have hEq : k = 1 := Nat.le_antisymm hOne hkLower
+    subst k
+    decide
+  · have hTwo : 1 < k := Nat.not_le.mp hOne
+    have hkSub : 0 < k - 1 := (Nat.sub_pos_iff_lt).2 hTwo
+    have hLower := @Nat.lt_log2_self (k - 1)
+    have hPowLower : k ≤ 2 ^ (Nat.log2 (k - 1) + 1) := by
+      have hSucc : (k - 1).succ ≤ 2 ^ (Nat.log2 (k - 1) + 1) :=
+        Nat.succ_le_iff.mpr hLower
+      have hSub : k - 1 + 1 = k := Nat.sub_add_cancel (Nat.le_of_lt hTwo)
+      simpa [hSub] using hSucc
+    have hSubNe : k - 1 ≠ 0 := Nat.ne_of_gt hkSub
+    have hLog : 2 ^ Nat.log2 (k - 1) ≤ k - 1 := by
+      exact (Nat.le_log2 hSubNe).mp (Nat.le_refl _)
+    have hPowUpper : 2 ^ (Nat.log2 (k - 1) + 1) < 2 * k := by
+      rw [Nat.pow_succ]
+      calc
+        2 ^ Nat.log2 (k - 1) * 2 ≤ (k - 1) * 2 := Nat.mul_le_mul_right 2 hLog
+        _ < ((k - 1) + 1) * 2 :=
+          Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self (k - 1)) (by decide)
+        _ = 2 * k := by rw [Nat.sub_add_cancel (Nat.le_of_lt hTwo), Nat.mul_comm]
+    simpa [boundedModuloWidth, hOne] using And.intro hPowLower hPowUpper
+
+def boundedModuloPreimages (k w residue : Nat) : List Nat :=
+  (List.range (2 ^ w)).filter (fun seed => seed % k == residue)
+
+theorem bounded_modulo_residue_has_seed (k w : Nat)
+    (hkw : k ≤ 2 ^ w) (residue : Fin k) :
+    ∃ seed, seed ∈ List.range (2 ^ w) ∧ seed % k = residue.val := by
+  refine ⟨residue.val, ?_, ?_⟩
+  · exact List.mem_range.mpr (Nat.lt_of_lt_of_le residue.isLt hkw)
+  · exact Nat.mod_eq_of_lt residue.isLt
+
+theorem bounded_modulo_preimage_count_positive (k w : Nat)
+    (hkw : k ≤ 2 ^ w) (residue : Fin k) :
+    0 < (boundedModuloPreimages k w residue.val).length := by
+  have hseed := bounded_modulo_residue_has_seed k w hkw residue
+  rcases hseed with ⟨seed, hRange, hMod⟩
+  have hmem : seed ∈ boundedModuloPreimages k w residue.val := by
+    simp [boundedModuloPreimages, hRange, hMod]
+  exact (List.length_pos_iff).2 (List.ne_nil_of_mem hmem)
+
+/-- Cross-multiplied form: each residue has probability greater than 1/(2k). -/
+theorem bounded_modulo_probability_bound (k : Nat) (hk : 0 < k)
+    (residue : Fin k) :
+    2 ^ boundedModuloWidth k <
+      2 * k * (boundedModuloPreimages k (boundedModuloWidth k) residue.val).length := by
+  have hWidth := bounded_modulo_width_bounds k hk
+  have hCount :=
+    bounded_modulo_preimage_count_positive k (boundedModuloWidth k) hWidth.1 residue
+  have hScale : 2 * k ≤
+      2 * k * (boundedModuloPreimages k (boundedModuloWidth k) residue.val).length :=
+    Nat.le_mul_of_pos_right
+      (m := (boundedModuloPreimages k (boundedModuloWidth k) residue.val).length)
+      (2 * k) hCount
+  exact Nat.lt_of_lt_of_le hWidth.2 hScale
+
 def twoInputRowKeeps (x0 x1 a0 a1 constant : Bool) : Bool :=
   !(xor constant (xor (xor (a0 && x0) (a1 && x1)) (x0 && x1)))
 
@@ -238,6 +303,8 @@ theorem rows_preserve_zero_or_one_promise (width : Nat)
 #print axioms xor_chain_exists_unique_extension
 #print axioms nonlinear_row_semantics_iff
 #print axioms nonlinear_row_has_unique_auxiliaries
+#print axioms bounded_modulo_width_bounds
+#print axioms bounded_modulo_probability_bound
 #print axioms two_input_row_tseitin_is_parsimonious
 #print axioms forbidden_row_count_bound
 #print axioms forbidden_literal_count_bound

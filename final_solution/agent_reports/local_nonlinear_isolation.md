@@ -206,7 +206,18 @@ semantics for an arbitrary term list (`nonlinear_row_has_unique_auxiliaries`):
 the AND and prefix XOR outputs are forced, and the final keep equation decides
 whether an extension exists. The Lean file does not prove that the Rust code
 refines this relation, the asymptotic entropy estimates, or the full CIKP
-transfer.
+transfer. It also proves the modulo width satisfies k<=2^w<2k and that every
+residue has enough preimages to give probability greater than 1/(2k), in
+`bounded_modulo_probability_bound`.
+
+## Contractor experiments
+
+The [contractor attempt](nonlinear_contractor_attempt.md) gives two exact
+methods. Gaussian linearization is polynomial when its affine nullity is
+O(log L), but an allowed four-row seed leaves n free bits. Boolean-ideal
+elimination decides the full promise by quotient dimension, but its exact
+matrix has 2^(O(n)) coordinates. Neither gives a polynomial contractor for
+every output.
 
 ## Contractor target and implication chain
 
