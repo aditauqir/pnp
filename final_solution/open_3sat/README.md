@@ -26,6 +26,8 @@ Run DPLL with `cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpl
 
 `sparse_hash_coverage.lean` checks a support limit for sparse homogeneous parity hashes. `../agent_reports/sparse_vv_isolation.md` compares that limit with the published sparse-isolation result.
 
+`nonlinear_filter_core.lean` checks a finite nonlinear hash core and its exact gate and size bounds. `../agent_reports/nonlinear_masked_hash.md` gives the bit-cost and the still-missing polynomial contractor.
+
 `vv_hash_factor_probe.rs` measures raw min-fill widths for dense and weight-three parity rows; `../agent_reports/vv_hash_width_sweep.md` gives the results and limits.
 
 `vv_nullspace_scale_probe.rs` scales the unique-hash generator through 44 pairs; `../agent_reports/vv_nullspace_scale.md` records its exponential nullity and where the current prepass hands off to DPLL.
