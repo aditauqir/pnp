@@ -182,3 +182,270 @@ theorem npToP_of_satInP (npLanguage : (List Bool → Bool) → Prop)
   intro language isNp
   obtain ⟨reduction⟩ := cookLevin language isNp
   exact ⟨satDeciderTransfers language sat reduction satSolver⟩
+
+namespace CompleteWitnessBridge
+
+/-- Total serialized size of a list of candidate bit strings. -/
+def candidateEncodingBits : List (List Bool) → Nat
+  | [] => 0
+  | witness :: rest => witness.length + 1 + candidateEncodingBits rest
+
+theorem candidate_count_le_encoding_bits (candidates : List (List Bool)) :
+    candidates.length ≤ candidateEncodingBits candidates := by
+  induction candidates with
+  | nil => simp [candidateEncodingBits]
+  | cons witness rest ih =>
+      simp only [List.length_cons, candidateEncodingBits]
+      omega
+
+theorem candidate_length_le_encoding_bits
+    {candidates : List (List Bool)} {witness : List Bool}
+    (member : witness ∈ candidates) :
+    witness.length ≤ candidateEncodingBits candidates := by
+  induction candidates with
+  | nil => simp at member
+  | cons head rest ih =>
+      simp only [candidateEncodingBits]
+      simp at member
+      rcases member with same | member
+      · subst witness
+        omega
+      · have restBound := ih member
+        omega
+
+/-- Boolean search over a finite candidate list. -/
+def acceptsCandidateList (verify : List Bool → List Bool → Bool)
+    (input : List Bool) : List (List Bool) → Bool
+  | [] => false
+  | witness :: rest =>
+      verify input witness || acceptsCandidateList verify input rest
+
+theorem acceptsCandidateList_true_iff
+    (verify : List Bool → List Bool → Bool) (input : List Bool)
+    (candidates : List (List Bool)) :
+    acceptsCandidateList verify input candidates = true ↔
+      ∃ witness, witness ∈ candidates ∧ verify input witness = true := by
+  induction candidates with
+  | nil => simp [acceptsCandidateList]
+  | cons witness rest ih =>
+      simp [acceptsCandidateList, ih]
+
+/-- Sum of checker work over every generated candidate. -/
+def candidateScanCost (verifyCost : List Bool → List Bool → Nat)
+    (input : List Bool) : List (List Bool) → Nat
+  | [] => 0
+  | witness :: rest =>
+      verifyCost input witness + candidateScanCost verifyCost input rest
+
+theorem candidateScanCost_le
+    (verifyCost : List Bool → List Bool → Nat) (input : List Bool)
+    (candidates : List (List Bool)) (unitBound : Nat)
+    (eachBound : ∀ witness, witness ∈ candidates →
+      verifyCost input witness ≤ unitBound) :
+    candidateScanCost verifyCost input candidates ≤
+      candidates.length * unitBound := by
+  induction candidates with
+  | nil => simp [candidateScanCost]
+  | cons witness rest ih =>
+      simp only [candidateScanCost, List.length_cons]
+      have headBound := eachBound witness (by simp)
+      have tailBound : ∀ candidate, candidate ∈ rest →
+          verifyCost input candidate ≤ unitBound := by
+        intro candidate member
+        exact eachBound candidate (by simp [member])
+      have restCost := ih tailBound
+      calc
+        verifyCost input witness + candidateScanCost verifyCost input rest ≤
+            unitBound + rest.length * unitBound :=
+          Nat.add_le_add headBound restCost
+        _ = (rest.length + 1) * unitBound := by
+          simp [Nat.add_mul, Nat.one_mul, Nat.add_comm]
+
+theorem polynomialInputBound_mul
+    {left right : List Bool → Nat}
+    (leftBound : PolynomialInputBound left)
+    (rightBound : PolynomialInputBound right) :
+    PolynomialInputBound (fun input => left input * right input) := by
+  obtain ⟨leftCoefficient, leftDegree, leftLimit⟩ := leftBound
+  obtain ⟨rightCoefficient, rightDegree, rightLimit⟩ := rightBound
+  refine ⟨leftCoefficient * rightCoefficient,
+    leftDegree + rightDegree, ?_⟩
+  intro input
+  let base := input.length + 1
+  calc
+    left input * right input ≤
+        (leftCoefficient * base ^ leftDegree) *
+          (rightCoefficient * base ^ rightDegree) :=
+      Nat.mul_le_mul (leftLimit input) (rightLimit input)
+    _ = leftCoefficient * rightCoefficient *
+          (base ^ leftDegree * base ^ rightDegree) := by ac_rfl
+    _ = leftCoefficient * rightCoefficient *
+          base ^ (leftDegree + rightDegree) := by
+      rw [← Nat.pow_add]
+
+theorem polynomialInputBound_polyEval
+    (size : List Bool → Nat)
+    (sizeBound : PolynomialInputBound size)
+    (coefficient degree : Nat) :
+    PolynomialInputBound (fun input => coefficient * (size input + 1) ^ degree) := by
+  obtain ⟨sizeCoefficient, sizeDegree, sizeLimit⟩ := sizeBound
+  refine ⟨coefficient * (sizeCoefficient + 1) ^ degree,
+    sizeDegree * degree, ?_⟩
+  intro input
+  let base := input.length + 1
+  have basePositive : 1 ≤ base := by
+    dsimp [base]
+    omega
+  have basePowerPositive : 1 ≤ base ^ sizeDegree := by
+    calc
+      1 = 1 ^ sizeDegree := by simp
+      _ ≤ base ^ sizeDegree :=
+        Nat.pow_le_pow_left basePositive sizeDegree
+  have sizePlusBound :
+      size input + 1 ≤ (sizeCoefficient + 1) * base ^ sizeDegree := by
+    calc
+      size input + 1 ≤ sizeCoefficient * base ^ sizeDegree + 1 :=
+        Nat.add_le_add_right (sizeLimit input) 1
+      _ ≤ sizeCoefficient * base ^ sizeDegree + base ^ sizeDegree :=
+        Nat.add_le_add_left basePowerPositive _
+      _ = (sizeCoefficient + 1) * base ^ sizeDegree := by
+        rw [Nat.add_mul]
+        simp
+  have poweredBound := Nat.pow_le_pow_left sizePlusBound degree
+  calc
+    coefficient * (size input + 1) ^ degree ≤
+        coefficient *
+          ((sizeCoefficient + 1) * base ^ sizeDegree) ^ degree :=
+      Nat.mul_le_mul_left coefficient poweredBound
+    _ = coefficient * (sizeCoefficient + 1) ^ degree *
+          base ^ (sizeDegree * degree) := by
+      rw [Nat.mul_pow, ← Nat.pow_mul]
+      ac_rfl
+
+theorem polynomialInputBound_mono
+    {left right : List Bool → Nat}
+    (pointwise : ∀ input, left input ≤ right input)
+    (rightBound : PolynomialInputBound right) :
+    PolynomialInputBound left := by
+  obtain ⟨coefficient, degree, limit⟩ := rightBound
+  exact ⟨coefficient, degree, fun input =>
+    Nat.le_trans (pointwise input) (limit input)⟩
+
+def candidatePayloadSize (candidates : List Bool → List (List Bool))
+    (input : List Bool) : Nat :=
+  input.length + candidateEncodingBits (candidates input)
+
+def completeWitnessRun
+    (candidates : List Bool → List (List Bool))
+    (verify : List Bool → List Bool → Bool) (input : List Bool) : Bool :=
+  acceptsCandidateList verify input (candidates input)
+
+/--
+A complete candidate scheme gives a decider when the generator, total
+candidate encoding, and checking every candidate have polynomial bit cost.
+The candidate need not itself be an assignment.
+-/
+structure PolynomialCompleteWitnessSet (language : List Bool → Bool) where
+  candidates : List Bool → List (List Bool)
+  verify : List Bool → List Bool → Bool
+  generationCost : List Bool → Nat
+  verificationCost : List Bool → List Bool → Nat
+  complete : ∀ input, language input = true ↔
+    ∃ witness, witness ∈ candidates input ∧ verify input witness = true
+  generationCostBound : PolynomialInputBound generationCost
+  candidateBitsBound : PolynomialInputBound
+    (fun input => candidateEncodingBits (candidates input))
+  verifyCostCoefficient : Nat
+  verifyCostDegree : Nat
+  verificationCostBound : ∀ input witness,
+    witness ∈ candidates input →
+      verificationCost input witness ≤
+        verifyCostCoefficient *
+          (candidatePayloadSize candidates input + 1) ^ verifyCostDegree
+
+def completeWitnessDecisionCost
+    {language : List Bool → Bool}
+    (scheme : PolynomialCompleteWitnessSet language) (input : List Bool) : Nat :=
+  scheme.generationCost input +
+    candidateEncodingBits (scheme.candidates input) +
+    candidateScanCost scheme.verificationCost input (scheme.candidates input)
+
+def polynomialCompleteWitnessSet_decider
+    {language : List Bool → Bool}
+    (scheme : PolynomialCompleteWitnessSet language) :
+    PolynomialDecider language := by
+  let verifyCoefficient := scheme.verifyCostCoefficient
+  let verifyDegree := scheme.verifyCostDegree
+  have inputLengthBound :
+      PolynomialInputBound (fun input : List Bool => input.length) := by
+    refine ⟨1, 1, ?_⟩
+    intro input
+    simp
+  have payloadBound := polynomialInputBound_add
+    inputLengthBound scheme.candidateBitsBound
+  have eachCheckBound := polynomialInputBound_polyEval
+    (candidatePayloadSize scheme.candidates) payloadBound
+    verifyCoefficient verifyDegree
+  have totalCheckBound := polynomialInputBound_mul
+    scheme.candidateBitsBound eachCheckBound
+  have scanPointwise : ∀ input,
+      candidateScanCost scheme.verificationCost input
+          (scheme.candidates input) ≤
+        candidateEncodingBits (scheme.candidates input) *
+          (verifyCoefficient *
+            (candidatePayloadSize scheme.candidates input + 1) ^ verifyDegree) := by
+    intro input
+    calc
+      candidateScanCost scheme.verificationCost input
+          (scheme.candidates input) ≤
+          (scheme.candidates input).length *
+            (verifyCoefficient *
+              (candidatePayloadSize scheme.candidates input + 1) ^ verifyDegree) :=
+        candidateScanCost_le scheme.verificationCost input
+          (scheme.candidates input)
+          (verifyCoefficient *
+            (candidatePayloadSize scheme.candidates input + 1) ^ verifyDegree)
+          (by
+            intro witness member
+            exact scheme.verificationCostBound input witness member)
+      _ ≤ candidateEncodingBits (scheme.candidates input) *
+            (verifyCoefficient *
+              (candidatePayloadSize scheme.candidates input + 1) ^ verifyDegree) :=
+        Nat.mul_le_mul_right _
+          (candidate_count_le_encoding_bits (scheme.candidates input))
+  have scanBound : PolynomialInputBound
+      (fun input => candidateScanCost scheme.verificationCost input
+        (scheme.candidates input)) :=
+    polynomialInputBound_mono scanPointwise totalCheckBound
+  have firstTwoBound := polynomialInputBound_add
+    scheme.generationCostBound scheme.candidateBitsBound
+  have fullCostBound := polynomialInputBound_add firstTwoBound scanBound
+  refine ⟨completeWitnessRun scheme.candidates scheme.verify,
+    completeWitnessDecisionCost scheme, ?_, fullCostBound⟩
+  intro input
+  have hrun :
+      completeWitnessRun scheme.candidates scheme.verify input = true ↔
+        language input = true := by
+    change acceptsCandidateList scheme.verify input
+        (scheme.candidates input) = true ↔ language input = true
+    rw [acceptsCandidateList_true_iff]
+    exact (scheme.complete input).symm
+  cases hresult : completeWitnessRun scheme.candidates scheme.verify input <;>
+    cases hlanguage : language input <;> simp_all
+
+/-- A complete candidate set for SAT transfers through Cook-Levin. -/
+theorem npToP_of_completeWitnessSet
+    (npLanguage : (List Bool → Bool) → Prop)
+    (sat : List Bool → Bool)
+    (cookLevin : ∀ language, npLanguage language →
+      Nonempty (PolynomialReduction language sat))
+    (scheme : PolynomialCompleteWitnessSet sat) :
+    ∀ language, npLanguage language →
+      Nonempty (PolynomialDecider language) :=
+  npToP_of_satInP npLanguage sat cookLevin
+    (polynomialCompleteWitnessSet_decider scheme)
+
+#print axioms polynomialCompleteWitnessSet_decider
+#print axioms npToP_of_completeWitnessSet
+
+end CompleteWitnessBridge
