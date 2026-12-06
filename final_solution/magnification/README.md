@@ -24,13 +24,13 @@ proven.
 
 | file | lines | role |
 |---|---|---|
-| `magnification.lean` | 1022 | the artifact: `MCSP` predicate, verifier, `sRat` arithmetic, headline theorem, Section 9 execution relations |
+| `magnification.lean` | 1124 | the artifact: `MCSP` predicate, verifier, `sRat` arithmetic, headline theorem, `OTM` machine model + `RunsIn` execution ties (Sections 4, 10, 10.5) |
 | `mcsp_probe.rs` | 182 | concatenation `R` model (independent cross-check + spot values) |
 | `mcsp_probe_knuth.rs` | 224 | formula-size oracle; `n = 3` and `n = 4`, validated against published counts |
 | `mcsp_probe_sharing.rs` | 684 | gate-sharing regression test: formula vs DAG vs depth; finds the witness |
 | `mcsp_sharing_fixture.txt` | 13 | frozen witness (`0x377a`) + its six gates + assertions |
 | `probe_results.md` | — | probe models, results, literature cross-check, limits |
-| `obligations.md` | — | exact theorem statement, axioms A1/A2, execution-relation obligation, locality barrier |
+| `obligations.md` | — | exact theorem statement, axioms A1/A2, machine-model description, vacuity re-test, locality barrier |
 
 ## Build and run
 
@@ -61,6 +61,16 @@ judge by exit code and output text.)
   external axioms (`mcsp_streaming_under_PNP`, `streaming_to_one_tape[_tied]`)
   plus Lean's standard `propext`/`Quot.sound`/`Classical.choice`.  The
   decider-level execution tie `tiedDecider_runCost` needs no external axiom.
+- **Machine model + execution ties.**  Every cost field (`steps`, `time`,
+  `updateTime`, `stateBits`) is the halting time of a concrete `OTM` started
+  in a canonical start (`startConfig`/`instConfig`), tied by `RunsIn` — so
+  `steps = 0`/`time = 0` is impossible (the start control is `0`) and the
+  `StreamingAlgorithm` prefix state bound (`stateOk`) kills the buffer-then-
+  collapse attack.
+- **Vacuity re-test.**  The reviewer's 13 satisfiers (free `run`/`cost`,
+  `steps := 0`, `time := 0`, `updateTime := 0`, last-bit/buffer streamers)
+  were re-run against the refactored interfaces; **all 13 fail to compile**,
+  each at its intended field (see `obligations.md` §6).
 - **Formula sizes** reproduced exactly: `n = 3` → `8 30 114 80 24`;
   `n = 4` → `10 60 456 2474 10624 24184 24640 3088`.
 - **Sharing regression.**  `DAG≤5 == formula≤5` as sets (37808 functions);
@@ -74,6 +84,10 @@ This is **hardness magnification**, not a proof of `P = NP` and not a
 one-direction claim: a weak MCSP lower bound *would* imply strong
 separations.  The fixed-`n` probes are base checks of the size machinery, not
 asymptotic lower bounds; the asymptotic side is carried by the cited
-obligations.  See [`obligations.md`](obligations.md) §4 for the
-Chen–Hirahara–Oliveira–Pich–Rajgopal–Santhanam locality-barrier caveat and
-§5 for the proven-vs-obligated table.  No `solved_*` folder is claimed.
+obligations.  The two external axioms are machine-carrying (they output
+concrete `OTM`/`OneTapeAlgorithm` machines), so the tied and untied headlines
+share one honesty contract.  See [`obligations.md`](obligations.md) §3 for
+the machine model and execution ties, §4 for the
+Chen–Hirahara–Oliveira–Pich–Rajgopal–Santhanam locality-barrier caveat, §5
+for the proven-vs-obligated table, and §6 for the vacuity re-test.  No
+`solved_*` folder is claimed.

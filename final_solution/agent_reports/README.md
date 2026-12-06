@@ -24,4 +24,4 @@ Reports should include the route, files changed, evidence, limits, and next step
 
 ## Hardness magnification
 
-- [`hardness_magnification.md`](hardness_magnification.md): MCSP hardness magnification formalized in Lean (core + Std); execution-tied `N^{1.01}` one-tape bound; gate-sharing regression probe finds a 6-gate DAG / 7-gate formula witness at `n = 4`.
+- [`hardness_magnification.md`](hardness_magnification.md): MCSP hardness magnification formalized in Lean (core + Std); machine-carrying execution ties (`OTM` + `RunsIn`), 13/13 reviewer satisfiers fail the refactored interfaces; gate-sharing regression probe finds a 6-gate DAG / 7-gate formula witness at `n = 4`.
