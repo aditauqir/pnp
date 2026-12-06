@@ -5,7 +5,10 @@
 What [`magnification.lean`](magnification.lean) proves, what it assumes, and
 exactly what the fixed-`n` probes do and do not certify.  Written against
 the reviewer's three flaws: (1) formula vs DAG size, (2) cost fields untied
-from runs, (3) the scope of the 4-input experiment.
+from runs, (3) the scope of the 4-input experiment — and updated after the
+C1–C3 refactor that made every cost field the halting time of a concrete
+machine, plus the vacuity re-test (§6) that re-runs the reviewer's satisfiers
+against the new interfaces.
 
 ## 1. The exact theorem statement (flaw #3, scoping)
 
@@ -21,11 +24,27 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
         ∀ r < 2 ^ n, evalCircuit n gs (decodeRow n r) = T[r]!
 ```
 
-- **Circuit class.**  Gate-list DAG (`List Gate` with `wfCircuit`): the ten
-  non-degenerate binary Boolean functions, free constants, free `NOT`,
-  unrestricted fan-out.  **Size = `gs.length` = number of gates.**
+- **Circuit class (Lean).**  Gate-list DAG: `List Gate` with `wfCircuit`,
+  `Gate = const | var | and2 | or2 | not1` (line 79) — the AND/OR/NOT basis
+  with free constants and variables — and unrestricted fan-out.  **Size =
+  `gs.length` = number of gates**, counting every list entry including
+  `const`/`var` (the header comment at line 75 says so).
+- **Circuit class (probes).**  The Rust probes use the *published* model:
+  the ten non-degenerate binary Boolean functions, free `NOT`, and leaves
+  free (`mcsp_probe_knuth.rs` lines 12–20, `mcsp_probe_sharing.rs` lines
+  56–78).  So the probes validate a *related* size notion — the published
+  exact counts at `n = 3, 4` — not the Lean `Gate` basis itself; an
+  AND/OR/NOT probe for the Lean basis is future work.  (Reviewer N2.)
+- **Size units.**  The sharing probe reports sizes in GATES; the knuth probe
+  and the published Knuth–Saarinen–Seidler tables count LEAVES, with
+  `leaves = gates + 1` (knuth header: size 1 = free leaves, 0 gates).  So
+  the sharing probe's ≤4-gate set (13624) is the published ≤5-leaf set, its
+  ≤5-gate set (37808) the published ≤6-leaf set, and its six-gate
+  divergence (DAG 25008 vs formula 24640, gap 368) is the published size-7
+  divergence.  The knuth probe reproduces the published per-leaf formula
+  distribution exactly (`10 60 456 2474 10624 24184 24640 3088` at n = 4).
 - **Size parameter.**  `s(n) = 2^{β n}` with `β = 1/b`, kept in `Nat` by the
-  ceiling encoding (line 354):
+  ceiling encoding (line 571):
 
   ```lean
   def sRat (a b n : Nat) : Nat := max n (2 ^ ((a * n + (b - 1)) / b))
@@ -36,7 +55,7 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
   `TimeConstructible` (no subtraction of a variable).
 - **Conclusion.**  `N^{1.01}` is encoded by 200th powers so every exponent
   stays a natural number: `time ≤ C·N^{1.01}` iff `time^200 ≤ C^200·N^202`
-  (line 391):
+  (line 638):
 
   ```lean
   def InOneTape101 (s : Nat → Nat) : Prop :=
@@ -45,7 +64,7 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
         (M.steps N T) ^ 200 ≤ C ^ 200 * N ^ 202
   ```
 
-- **The headline** (line 720, and its execution-tied twin at line 899):
+- **The headline** (line 967, and its execution-tied twin at line 1089):
 
   ```lean
   theorem oneTape_magnification (hPnp : PEqualsNP) :
@@ -53,9 +72,12 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
   ```
 
   Read contrapositively: if `MCSP[2^{n/b}]` has **no** one-tape `N^{1.01}`
-  algorithm for some `b ≥ 4`, then `P ≠ NP`.  Constructively, `P = NP`
-  produces such an algorithm at `b = 200 · max d 1`, where `(c, d)` is the
-  uniform polynomial from obligation A1.
+  algorithm for **all** `b ≥ 4` (equivalently, for the specific
+  `b = 200 · max d 1` that `P = NP` would produce), then `P ≠ NP`.
+  Constructively, `P = NP` produces such an algorithm at
+  `b = 200 · max d 1`, where `(c, d)` is the uniform polynomial from
+  obligation A1.  (Reviewer N3: the contrapositive of `∃ b` is `∀ b`, not
+  "for some `b ≥ 4`" — the weaker premise does not follow as written.)
 
 **Scope of the probes.**  The 4-input experiment (`mcsp_probe_sharing.rs`,
 `mcsp_probe_knuth.rs`) measures per-function formula and DAG size at
@@ -67,7 +89,7 @@ asymptotic content enters only through the two cited axioms below.
 
 ## 2. The two external axioms
 
-**A1 — `mcsp_streaming_under_PNP`** (line 685, an `axiom`).
+**A1 — `mcsp_streaming_under_PNP`** (line 932, an `axiom`).
 
 ```lean
 axiom mcsp_streaming_under_PNP (hPnp : PEqualsNP) :
@@ -82,31 +104,39 @@ time is a fixed polynomial in the size parameter.  Source: McKay–Murray–
 Williams STOC 2019 (Thms 1.2–1.3) plus the PH collapse and a POLY-LEVELING
 argument; Oliveira–Santhanam FOCS 2018, §2.
 
-**A2 — `streaming_to_one_tape`** (line 699, an `axiom`).
+**A2 — `streaming_to_one_tape`** (line 948, an `axiom`).  Machine-carrying
+after the refactor:
 
 ```lean
 axiom streaming_to_one_tape :
     ∀ (s : Nat → Nat) (M : StreamingAlgorithm s),
-      ∃ run steps,
-        (∀ N T, T.size = N → run N T = M.finish (T.foldl M.step M.init)) ∧
-        (∀ n T, T.size = 2 ^ n → steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n)
+      ∃ A : OneTapeAlgorithm s,
+        ∀ n T, T.size = 2 ^ n →
+          A.steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n
 ```
 
-The streaming-to-one-tape simulation: total one-tape steps at most
-`N · updateTime n`.  Source: "One-Tape Turing Machine and Branching Program
-Lower Bounds for MCSP", ToCS 2022, Lemma 10 and appendix A (Thm 59), which
-state the bound as `N · updateTime`.
+The streaming-to-one-tape simulation: a concrete one-tape machine `A.m`
+reading the `2^n`-bit truth table from the canonical start, with total step
+count at most `N · updateTime n`.  Source: "One-Tape Turing Machine and
+Branching Program Lower Bounds for MCSP", ToCS 2022, Lemma 10 and appendix A
+(Thm 59), which state the bound as `N · updateTime`.
 
-**Axiom audit** (`#print axioms`, Lean 4.36.0, core + Std only):
+**Axiom audit** (`#print axioms`, Lean 4.36.0, core + Std only, post-refactor):
 
 ```text
 mcsp_poly_decidable        ← [propext, Quot.sound]
-oneTape_magnification      ← [mcsp_streaming_under_PNP, streaming_to_one_tape,
-                              propext, Classical.choice, Quot.sound]
-oneTape_magnification_tied ← [mcsp_streaming_under_PNP, streaming_to_one_tape_tied,
-                              propext, Classical.choice, Quot.sound]
+oneTape_magnification      ← [mcsp_streaming_under_PNP, propext,
+                              streaming_to_one_tape, Classical.choice, Quot.sound]
+oneTape_magnification_tied ← [mcsp_streaming_under_PNP, propext,
+                              streaming_to_one_tape_tied, Classical.choice, Quot.sound]
 tiedDecider_runCost        ← [propext, Classical.choice, Quot.sound]
 ```
+
+Plus the supporting audits: `if_ctrl_eq` and `sRat_timeConstructible` have no
+axioms; `core_bound`, `finish_le`, `mcspVerifier_certBits_poly`,
+`mcspVerifier_stepBits_poly`, `mcsp_iff_exists_verify`,
+`verifyMCSP_true_iff` are `[propext, Quot.sound]`; `sRat_pow_regime1/2` add
+only `Classical.choice`.
 
 So the headline depends on *exactly* the two cited external axioms (plus
 Lean's standard `propext`/`Quot.sound`/`Classical.choice`); everything else
@@ -114,45 +144,66 @@ Lean's standard `propext`/`Quot.sound`/`Classical.choice`); everything else
 is proven.  `mcsp_poly_decidable` (MCSP is poly-time decidable) is itself
 proven, depending on no external axiom.
 
-## 3. Execution relations (flaw #2, tying cost to runs)
+## 3. The machine model and the execution ties (flaw #2 + C1–C3)
 
-Every resource bound above is a *field* of a structure: `PEqualsNP`'s
-`time`, `StreamingAlgorithm`'s `updateTime`, `OneTapeAlgorithm`'s `steps`,
-and `PolynomialDecider`'s `cost` in the public file
-`complexity_transfer.lean`.  Left abstract, such a field is untethered from
-the computation it bounds: for any Boolean-valued language one can take
-`run := language` and `cost := fun _ => 0` and satisfy `correct` and
-`costBound` at once.  Section 9 of the Lean file closes this.
+Every resource bound is a *field* of a structure.  Left abstract, such a
+field is untethered from the computation it bounds: for any Boolean-valued
+language one can take `run := language` and `cost := fun _ => 0` and satisfy
+`correct` and `costBound` at once.  The refactor (C1–C3) makes every cost
+field the halting time of a concrete machine read from a canonical start.
 
-**The machine.**  A one-tape machine `OTM` over the Boolean truth-table
-input: `OTMConfig` (control, head, tape `Nat → Bool`), transition
-`delta : Nat → Bool → Nat × Nat × Bool`, primitive step `tick`, and
-`runK` for the configuration after `k` steps.  `HaltsIn`/`RunsIn` (lines
-848–856) are the execution relations: `RunsIn m c k b` asserts an actual run
+**The machine (Section 4, lines 300–379).**  `OTMConfig` (control, head,
+tape `Nat → Bool`); `OTM` (line 312) with a FINITE control set (`states`),
+transition `delta : Nat → Bool → Nat × Nat × Bool`, per-tick work `work`, and
+`ctrlOk` keeping the control inside `[0, states)` — a genuine Turing machine
+up to encoding.  `tick` (323), `runK` (333).  Two canonical starts, both
+`ctrl := 0`, `head := 0`, reading ONLY the input: `startConfig T` (342) loads
+`T` into cells `0 .. T.size - 1`; `instConfig n s T` (359) loads `T`, a
+`true` marker, `n` in unary, a `false` marker, and `s` in unary (length
+`instSize n s T = T.size + n + s + 2`, line 350).  `HaltsIn`/`RunsIn`
+(371/377) are the execution relations: `RunsIn m c k b` asserts an actual run
 of length `j ≤ k` that halts and reads answer `b`, so `k` is a real run
 length, not a free field.
 
-**The tied structures.**  `TiedOneTape` (line 862) upgrades `OneTapeAlgorithm`
-so that `steps` is the halting time of a concrete machine and the halt
-control after exactly `steps (2^n) T` ticks reads the MCSP answer.
-`TiedDecider` (line 979) does the same at the decider level, fixing
-`PolynomialDecider`'s `run`/`cost` independence; `tiedDecider_runCost`
-(line 998) exhibits the underlying `run`/`cost` pair from a `TiedDecider`,
-with **no external axiom**.
+**P = NP (Section 5, lines 385–419).**  `PolyTimeVerifier` (385): language,
+acceptance on a witness gate list, poly `certBits`/`stepBits` bounds, and the
+verifier's own `correct`/`stepOk`.  `PEqualsNP` (409): every such verifier
+language has a decider `D` whose runtime is the halting time of a one-tape
+machine started in `instConfig n s T`, tied by `RunsIn` at
+`time (instSize n s T)`.  `mcspVerifier` (421) discharges the verifier side
+with `certBits`/`stepBits` polynomial in `2^n + s + 1` (lines 483/502), so
+`mcsp_poly_decidable` (524) is a theorem of `PEqualsNP` alone.
 
-**Tied obligation A2 — `streaming_to_one_tape_tied`** (line 885).  The same
-simulation as A2, but carried out by a concrete one-tape machine `M` whose
-halting time is `steps`, tied by `TiedOneTape.decides`.  Same source as A2.
+**Streaming (Section 6, lines 588–615).**  `StreamingAlgorithm s` with state
+`Nat` (so its size is its bit-length), per-bit `step`/`finish`, and the ties:
+`workOk` (`work n ≤ updateTime n`), `workPos` (`1 ≤ work n` — the machine
+really reads the table), `stateBits`/`stateBitsOk`/`stateOk` (after reading
+any prefix `k ≤ T.size` the state is `< 2 ^ stateBits n ≤ 2 ^ updateTime n` —
+the prefix bound that rules out buffering the whole table under a
+sub-exponential update time).
+
+**One-tape (Section 6, lines 617–643).**  `OneTapeAlgorithm s` carries the
+machine `m`; `steps (2^n) T` is the halting time of `m` started in
+`startConfig T`; `halts` ties the budget to an actual run (`∃ j ≤ steps`,
+control ≠ 0); `correct` reads the MCSP answer at the budget.  `C = 0` and
+`steps := 0` are now impossible (the start control is `0`).
+
+**Tied structures (Sections 10/10.5, lines 1055–1219).**  `TiedOneTape`
+(1055) upgrades `OneTapeAlgorithm` so `steps` is the halting time of a
+concrete machine and `ties` packages the tie via `RunsIn`;
+`InOneTape101Tied` (1064); the tied axiom `streaming_to_one_tape_tied`
+(1075); the tied headline `oneTape_magnification_tied` (1089) reuses the
+*same* arithmetic (`core_bound`, `sRat_pow_regime1/2`) unchanged.
+`TiedDecider` (1175) does the same at the decider level, fixing
+`PolynomialDecider`'s `run`/`cost` independence; `tiedDecider_runCost`
+(1201) exhibits the underlying `run`/`cost` pair from a `TiedDecider`, with
+**no external axiom**, and now exports the `RunsIn` tie itself (witness
+`j := time T.size`).
 
 **The obligation this discharges.**  The cited simulations (MMW19's streaming
 construction; the ToCS 2022 one-tape simulation) must be realizable by
 concrete machines, so that the tied axiom is exactly as honest as the untied
-one.  The tied headline `oneTape_magnification_tied` reuses the *same*
-arithmetic (`core_bound`, `sRat_pow_regime1/2`) unchanged; only the meaning
-of the step field is upgraded from "a free natural number" to "the halting
-time of this machine".  The decider-level ties (`PEqualsNP.time`,
-`PolynomialDecider`, `StreamingAlgorithm.updateTime`) drop onto the same
-`runK`/`HaltsIn`/`RunsIn` package verbatim.
+one.
 
 ## 4. The locality-barrier caveat
 
@@ -171,14 +222,43 @@ probes are honest about their scope for the same reason.
 | component | status |
 |---|---|
 | `MCSP` predicate, gate-list circuits, `evalCircuit` | proven (Lean) |
-| `mcsp_poly_decidable` | proven, no external axiom |
+| `mcspVerifier` + `mcsp_poly_decidable` | proven, no external axiom |
 | `sRat` + `TimeConstructible` closure | proven |
 | `core_bound`, `sRat_pow_regime1/2`, the `N^{1.01}` arithmetic | proven |
+| `OTM` machine model, `startConfig`/`instConfig`, `RunsIn` | proven (Lean) |
 | `oneTape_magnification` / `_tied` | proven **from A1 + A2 (+ tied A2)** |
 | `TiedOneTape`, `TiedDecider`, `tiedDecider_runCost` | proven (execution tie) |
 | A1: streaming under P=NP | **obligated** (MMW19 + OS18) |
 | A2 / A2-tied: streaming-to-one-tape | **obligated** (ToCS 2022) |
 | size machinery at `n = 3, 4` | **probes** (published counts reproduced) |
+
+## 6. Vacuity re-test (the reviewer's satisfiers, new interfaces)
+
+The review's C1–C3 satisfiers were re-run against the refactored interfaces
+(appended to a copy of `magnification.lean`; each must FAIL to compile, each
+at its intended field).  All 13 fail:
+
+| attack | form | fails at |
+|---|---|---|
+| `pEqualsNP_true` | `time := 1` | `RunsIn` tie: `⊢ V.lang n s T` |
+| `pEqualsNP_true0` | `time := 0` | halting (`0 ≠ 0`) + tie `⊢ ¬V.lang n s T` |
+| `mcsp_poly_decidable_trivial` | `time := 1` | tie: `⊢ MCSP n s T` |
+| `mcsp_poly_decidable_trivial0` | `time := 0` | halting + tie `⊢ ¬MCSP n s T` |
+| `everything_untied_trivial` | `steps := 0` | halting + correct (`0 = 1 ↔ MCSP`) |
+| `everything_tied_trivial` | `steps := 0` | ties-halting + tie `⊢ ¬MCSP n (s n) T` |
+| `everything_tied_trivial2` | `steps := 1` | b-tie: `⊢ MCSP n (s n) T` |
+| `trivialDecider` | `time := 0` | halting + decides (`0 = 1 ↔ lang`) |
+| `trivialDecider2` | `time := 1` | decides: `⊢ lang n T` |
+| `streaming_to_one_tape_provable` | `steps := 0` | halting + correct |
+| `mcsp_streaming_under_PNP_provable` | last-bit streamer, `updateTime := 1` | correct only |
+| `..._provable2` | `updateTime := 0`, `work := 0` | `workPos` + correct |
+| `..._provable3` | buffering streamer, `updateTime := 1` | `stateOk` + correct |
+
+The `2 ^ n` atom in some omega counterexample reports is just the
+`T.size = 2 ^ n` hypothesis in scope; the "No usable constraints" messages
+are the atom-free false goals left after the machine's start control `0` is
+substituted — omega handles `Ne` goals, it just has nothing left to prove
+once the control is pinned to `0`.
 
 No `solved_*` folder, no P = NP claim: the route is hardness *magnification*
 — a weak MCSP lower bound would imply strong class separations — formalized

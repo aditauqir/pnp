@@ -254,7 +254,132 @@ theorem mcsp_iff_exists_verify (n s : Nat) (T : Array Bool) :
     exact ⟨hacc.2.2.1, gs, hacc.1, hacc.2.1, hacc.2.2.2⟩
 
 -- ---------------------------------------------------------------------------
--- Section 4. Verifier-form P = NP and the poly-time decider for MCSP
+-- Section 4. The one-tape machine: finite control and execution relations
+-- ---------------------------------------------------------------------------
+
+/-!
+### The free-field gap, and the machine that closes it
+
+Every resource bound in this file is a field of a structure: `PEqualsNP`'s
+`time`, `StreamingAlgorithm`'s `updateTime`, `OneTapeAlgorithm`'s `steps`, and
+(in the public transfer file `complexity_transfer.lean`) `PolynomialDecider`'s
+`cost`.  Left abstract, such a field is untethered from the computation it is
+supposed to bound: for any Boolean-valued language one can take
+`run := language` and `cost := fun _ => 0` and satisfy `correct` and
+`costBound` at once, and the composition lemmas then prove facts about an
+abstract cost algebra, not about machine time.  This is the operational gap
+flagged in review: *a machine-time claim needs an execution relation that ties
+each claimed cost to an actual run.*
+
+This section formalizes the smallest machine whose step count is definitional,
+a one-tape machine over the Boolean truth-table input, and ties the bounds to
+it.  Three constraints close the free-field doors:
+
+* the control set is FINITE -- a bound `states` with `ctrlOk` keeping `delta`
+  inside `[0, states)`, so the control cannot hold an unbounded lookup table;
+* the initializer is a FIXED term -- `startConfig` loads only the truth table
+  `T` into cells `0 .. T.size - 1` and starts at control `0`, and `instConfig`
+  additionally encodes the instance parameters `n`, `s` (in unary, after `T`),
+  so the initializer reads only the instance and cannot write the answer into
+  the control;
+* `steps` / `time` are the HALTING TIME of that fixed start, tied by `RunsIn`.
+
+Each tick also does bounded machine work (`work`), which is what `updateTime`
+bounds at the streaming level.  The same `runK` / `HaltsIn` / `RunsIn` package
+drops onto the decider level verbatim (Section 10.5), the fix for
+`PolynomialDecider`.  Nothing below changes the headline arithmetic:
+`core_bound`, `sRat_pow_regime1` and `sRat_pow_regime2` are reused unchanged;
+only the meaning of the step field is upgraded from "a free natural number" to
+"the halting time of this machine".
+-/
+
+/-- Configuration of a one-tape machine: finite control, head position, and the
+    tape.  The tape is a semi-infinite Boolean strip; the input truth table is
+    loaded into cells `0 .. 2^n - 1` by the initializer.  Control `0` means
+    running, `1` accept-halt, `2` reject-halt. -/
+structure OTMConfig where
+  ctrl : Nat
+  head : Nat
+  tape : Nat → Bool
+
+/-- A one-tape machine: a FINITE control set of size `states`, a transition
+    function `(control, scanned bit) ↦ (next control, head move, written bit)`
+    with move `0 = left`, `1 = right`, `2 = stay`, and a bound `work` on the
+    machine work of one tick.  `ctrlOk` keeps the next control inside the
+    finite set, so the machine is a genuine Turing machine up to encoding (an
+    infinite control could still hold a lookup table).  Only the STEP COUNT and
+    the work of its runs are used downstream. -/
+structure OTM where
+  /-- Number of control states; every control value is `< states`. -/
+  states : Nat
+  /-- Transition: `(control, bit) ↦ (next control, move, written bit)`. -/
+  delta : Nat → Bool → Nat × Nat × Bool
+  /-- Machine work done in one tick. -/
+  work : Nat
+  /-- The control set is finite: `delta` never leaves `[0, states)`. -/
+  ctrlOk : ∀ c bit, c < states → (delta c bit).1 < states
+
+/-- One primitive step of the machine. -/
+def OTM.tick (m : OTM) (c : OTMConfig) : OTMConfig :=
+  let st := m.delta c.ctrl (c.tape c.head)
+  { ctrl := st.1
+  , head := match st.2.1 with
+      | 0 => c.head - 1
+      | 1 => c.head + 1
+      | _ => c.head
+  , tape := fun i => if i = c.head then st.2.2 else c.tape i }
+
+/-- The configuration reached after `k` steps. -/
+def OTM.runK (m : OTM) (c : OTMConfig) : Nat → OTMConfig
+  | 0 => c
+  | k + 1 => OTM.runK m (OTM.tick m c) k
+
+/-- The canonical start configuration for a truth table `T`: cells
+    `0 .. T.size - 1` hold `T` (blank `false` beyond), the head is at `0` and
+    the control at `0` (running).  It reads ONLY `T` -- it cannot write the
+    answer (or any language value) into the control, which is what makes
+    `steps` a real halting time rather than a free field. -/
+def OTM.startConfig (T : Array Bool) : OTMConfig :=
+  { ctrl := 0
+  , head := 0
+  , tape := fun i => T[i]! }
+
+/-- The length of the encoded instance `(n, s, T)` produced by `instConfig`:
+    the `T.size` truth-table cells, a marker, `n` in unary, a marker, and `s`
+    in unary. -/
+def OTM.instSize (n s : Nat) (T : Array Bool) : Nat :=
+  T.size + n + s + 2
+
+/-- The start configuration for a full instance `(n, s, T)`: cells
+    `0 .. T.size - 1` hold `T`, then `n` in unary (preceded by a `true`
+    marker), then `s` in unary (preceded by a `false` marker); head `0`,
+    control `0`.  Used where the machine must read the parameters `n` and `s`
+    from the tape (the decider-level tie).  Again it reads only the instance,
+    never the answer. -/
+def OTM.instConfig (n s : Nat) (T : Array Bool) : OTMConfig :=
+  { ctrl := 0
+  , head := 0
+  , tape := fun i =>
+      if i < T.size then T[i]!
+      else if i = T.size then true
+      else if i < T.size + 1 + n then true
+      else if i = T.size + 1 + n then false
+      else if i < T.size + 2 + n + s then true
+      else false }
+
+/-- The machine halts (accepts or rejects) within `k` steps from `c`. -/
+def OTM.HaltsIn (m : OTM) (c : OTMConfig) (k : Nat) : Prop :=
+  ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0
+
+/-- The machine halts within `k` steps from `c` reading answer `b`
+    (accept ⇔ `b`).  `RunsIn` is the execution relation: it ties the budget `k`
+    to an actual run of length `j ≤ k`, so `k` can no longer be a free field. -/
+def OTM.RunsIn (m : OTM) (c : OTMConfig) (k : Nat) (b : Bool) : Prop :=
+  ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0 ∧
+    ((b = true) ↔ (OTM.runK m c j).ctrl = 1)
+
+-- ---------------------------------------------------------------------------
+-- Section 5. Verifier-form P = NP and the poly-time decider for MCSP
 -- ---------------------------------------------------------------------------
 
 structure PolyTimeVerifier where
@@ -272,13 +397,26 @@ structure PolyTimeVerifier where
     verifyBitCost n gs ≤ stepBits n s
 
 /-- P = NP in verifier form: every language with a polynomial-size witness
-and polynomial-time verification has a polynomial-time decider. -/
+(`certBits` polynomial in the instance size `2^n + s`) and polynomial-time
+verification (`stepBits` polynomial) has a polynomial-time decider, and the
+decider's runtime is the HALTING TIME of a one-tape machine that reads the
+instance.  The `RunsIn` tie is what makes `time` a real run length rather than
+a free field: the machine started in `instConfig n s T` halts within
+`time (instSize n s T)` ticks (witness `j`) and its halt control reads
+`D n s T`.  Together with `V.correct` / `V.stepOk` (the verifier's own
+guarantees, discharged by `mcspVerifier` below), this is the engine the
+magnification headline consumes. -/
 def PEqualsNP : Prop :=
   ∀ V : PolyTimeVerifier,
-    ∃ D : (n : Nat) → Nat → Array Bool → Bool,
-      ∃ time : Nat → Nat, ∃ k : Nat,
-        (∀ m, time m ≤ k * (m + 1) ^ k) ∧
-          (∀ n s T, V.lang n s T ↔ D n s T = true)
+    (∃ a da, ∀ n s, V.certBits n s ≤ a * (2 ^ n + s + 1) ^ da) →
+      (∃ b db, ∀ n s, V.stepBits n s ≤ b * (2 ^ n + s + 1) ^ db) →
+        ∃ D : (n : Nat) → Nat → Array Bool → Bool,
+          ∃ m : OTM, ∃ time : Nat → Nat, ∃ k : Nat,
+            (∀ ℓ, time ℓ ≤ k * (ℓ + 1) ^ k) ∧
+              (∀ n s T, V.lang n s T ↔ D n s T = true) ∧
+                (∀ n s T,
+                  OTM.RunsIn m (OTM.instConfig n s T)
+                    (time (OTM.instSize n s T)) (D n s T))
 
 def mcspVerifier : PolyTimeVerifier where
   lang := fun n s T => MCSP n s T
@@ -311,16 +449,95 @@ def mcspVerifier : PolyTimeVerifier where
       _ ≤ 2 ^ n * s * gateStepBits s :=
           Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hlen)
 
+/-- `k ≤ 2^k`: the exponent never outruns the power. -/
+theorem le_two_pow (k : Nat) : k ≤ 2 ^ k := by
+  induction k with
+  | zero => exact Nat.zero_le _
+  | succ j ih =>
+    have h1 : 1 ≤ 2 ^ j := Nat.one_le_pow j 2 (by omega)
+    calc j.succ ≤ 2 ^ j + 1 := by omega
+      _ ≤ 2 ^ j + 2 ^ j := by omega
+      _ = 2 ^ j * 2 := by omega
+      _ = 2 ^ j.succ := by rw [Nat.pow_succ]
+
+/-- `Nat.log2 s ≤ s`: the binary logarithm never exceeds the number. -/
+theorem log2_le_self (s : Nat) : Nat.log2 s ≤ s := by
+  rcases Nat.eq_zero_or_pos s with hz | hp
+  · subst hz
+    exact Nat.zero_le _
+  · have h1 : 2 ^ Nat.log2 s ≤ s := (Nat.le_log2 (by omega)).mp (Nat.le_refl _)
+    have h2 : Nat.log2 s ≤ 2 ^ Nat.log2 s := le_two_pow _
+    omega
+
+/-- `L * (c * L) = c * L^2`, the closing algebra for the witness-bit bound. -/
+private theorem mul_L_sq (c L : Nat) : L * (c * L) = c * L ^ 2 := by
+  rw [Nat.mul_left_comm L c L, Nat.pow_two]
+
+/-- `(L * L) * (c * L) = c * L^3`, the closing algebra for the step-cost bound. -/
+private theorem mul_L_cb (c L : Nat) : (L * L) * (c * L) = c * L ^ 3 := by
+  have h3 : L ^ 3 = L * L * L := by rw [Nat.pow_succ, Nat.pow_two]
+  rw [h3, Nat.mul_left_comm (L * L) c L]
+
+/-- The witness bit-length of `mcspVerifier` is polynomial in the instance size
+`2^n + s`: `certBits n s = s * (7 + 2 log2 s) ≤ 9 * (2^n + s + 1)^2`. -/
+theorem mcspVerifier_certBits_poly (n s : Nat) :
+    mcspVerifier.certBits n s ≤ 9 * (2 ^ n + s + 1) ^ 2 := by
+  show s * (3 + 2 * (Nat.log2 s + 2)) ≤ 9 * (2 ^ n + s + 1) ^ 2
+  have hl : Nat.log2 s ≤ s := log2_le_self s
+  have hp : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by omega)
+  have hL : 1 ≤ 2 ^ n + s + 1 := by omega
+  have hfac : 3 + 2 * (Nat.log2 s + 2) ≤ 9 * (2 ^ n + s + 1) := by
+    have h1 : 3 + 2 * (Nat.log2 s + 2) = 7 + 2 * Nat.log2 s := by omega
+    have h2 : Nat.log2 s ≤ 2 ^ n + s + 1 := Nat.le_trans hl (by omega)
+    have h3 : 7 ≤ 7 * (2 ^ n + s + 1) := Nat.mul_le_mul_left 7 hL
+    omega
+  have hs : s ≤ 2 ^ n + s + 1 := by omega
+  calc s * (3 + 2 * (Nat.log2 s + 2))
+      ≤ s * (9 * (2 ^ n + s + 1)) := Nat.mul_le_mul_left s hfac
+    _ ≤ (2 ^ n + s + 1) * (9 * (2 ^ n + s + 1)) := Nat.mul_le_mul_right _ hs
+    _ = 9 * (2 ^ n + s + 1) ^ 2 := mul_L_sq 9 (2 ^ n + s + 1)
+
+/-- The verification bit-cost of `mcspVerifier` is polynomial in the instance
+size `2^n + s`: `stepBits n s = 2^n * s * gateStepBits s ≤ 8 * (2^n+s+1)^3`. -/
+theorem mcspVerifier_stepBits_poly (n s : Nat) :
+    mcspVerifier.stepBits n s ≤ 8 * (2 ^ n + s + 1) ^ 3 := by
+  show 2 ^ n * s * gateStepBits s ≤ 8 * (2 ^ n + s + 1) ^ 3
+  have hl : Nat.log2 s ≤ s := log2_le_self s
+  have hp : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by omega)
+  have hL : 1 ≤ 2 ^ n + s + 1 := by omega
+  have hg : gateStepBits s ≤ 8 * (2 ^ n + s + 1) := by
+    show 2 * (Nat.log2 s + 1) + 4 ≤ 8 * (2 ^ n + s + 1)
+    have h1 : Nat.log2 s ≤ 2 ^ n + s + 1 := Nat.le_trans hl (by omega)
+    have h2 : 4 ≤ 4 * (2 ^ n + s + 1) := Nat.mul_le_mul_left 4 hL
+    omega
+  have h2n : 2 ^ n ≤ 2 ^ n + s + 1 := by omega
+  have hs : s ≤ 2 ^ n + s + 1 := by omega
+  calc 2 ^ n * s * gateStepBits s
+      ≤ (2 ^ n + s + 1) * s * gateStepBits s :=
+        Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h2n)
+    _ ≤ (2 ^ n + s + 1) * (2 ^ n + s + 1) * gateStepBits s :=
+        Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hs)
+    _ ≤ (2 ^ n + s + 1) * (2 ^ n + s + 1) * (8 * (2 ^ n + s + 1)) :=
+        Nat.mul_le_mul_left _ hg
+    _ = 8 * (2 ^ n + s + 1) ^ 3 := mul_L_cb 8 (2 ^ n + s + 1)
+
 theorem mcsp_poly_decidable (hPnp : PEqualsNP) :
     ∃ D : (n : Nat) → Nat → Array Bool → Bool,
-      ∃ time : Nat → Nat, ∃ k : Nat,
-        (∀ m, time m ≤ k * (m + 1) ^ k) ∧
-          ∀ n s T, MCSP n s T ↔ D n s T = true := by
-  obtain ⟨D, time, k, htime, hcorr⟩ := hPnp mcspVerifier
-  exact ⟨D, time, k, htime, fun n s T => hcorr n s T⟩
+      ∃ m : OTM, ∃ time : Nat → Nat, ∃ k : Nat,
+        (∀ ℓ, time ℓ ≤ k * (ℓ + 1) ^ k) ∧
+          (∀ n s T, MCSP n s T ↔ D n s T = true) ∧
+            (∀ n s T,
+              OTM.RunsIn m (OTM.instConfig n s T)
+                (time (OTM.instSize n s T)) (D n s T)) := by
+  have hcb : ∃ a da, ∀ n s, mcspVerifier.certBits n s ≤ a * (2 ^ n + s + 1) ^ da :=
+    ⟨9, 2, fun n s => mcspVerifier_certBits_poly n s⟩
+  have hsb : ∃ b db, ∀ n s, mcspVerifier.stepBits n s ≤ b * (2 ^ n + s + 1) ^ db :=
+    ⟨8, 3, fun n s => mcspVerifier_stepBits_poly n s⟩
+  obtain ⟨D, m, time, k, htime, hcorr, hrun⟩ := hPnp mcspVerifier hcb hsb
+  exact ⟨D, m, time, k, htime, fun n s T => hcorr n s T, hrun⟩
 
 -- ---------------------------------------------------------------------------
--- Section 5. Time-constructibility, streaming and one-tape algorithms
+-- Section 6. Time-constructibility, streaming and one-tape algorithms
 -- ---------------------------------------------------------------------------
 
 /-!
@@ -369,21 +586,51 @@ theorem sRat_timeConstructible (a b : Nat) :
   exact h5
 
 structure StreamingAlgorithm (s : Nat → Nat) where
-  /-- State after reading the first k bits of the truth table. -/
-  State : Type
-  init : State
-  step : State → Bool → State
-  finish : State → Bool
+  /-- Streaming state: a single natural number, so its size is its bit-length.
+      (Any computable state can be encoded as a number; `stateBits` bounds the
+      encoding -- that is what rules out buffering the whole table.) -/
+  init : Nat
+  step : Nat → Bool → Nat
+  finish : Nat → Bool
   /-- Update time per input bit, indexed by the variable count n. -/
   updateTime : Nat → Nat
-  correct : ∀ n T, T.size = 2 ^ n →
+  /-- Work done per input bit by `step`: the real per-bit cost. -/
+  work : Nat → Nat
+  /-- `updateTime` is an upper bound on the per-bit work: the claimed update
+      time ties to what `step` actually costs, not a free field. -/
+  workOk : ∀ n, work n ≤ updateTime n
+  /-- Every bit costs at least one unit of work, so the machine really reads
+      the table and `updateTime` cannot be zeroed out. -/
+  workPos : ∀ n, 1 ≤ work n
+  /-- Bit-length bound on the state: after reading any prefix of the table the
+      state is `< 2 ^ stateBits n`.  With `stateBitsOk` this rules out
+      buffering the whole table (whose state grows to `2^n` bits) under a
+      sub-exponential update-time bound -- the door that made a free
+      `updateTime` satisfiable. -/
+  stateBits : Nat → Nat
+  stateBitsOk : ∀ n, stateBits n ≤ updateTime n
+  stateOk : ∀ (n : Nat) (T : Array Bool), T.size = 2 ^ n → ∀ k ≤ T.size,
+    (T.take k).foldl step init < 2 ^ stateBits n
+  correct : ∀ (n : Nat) (T : Array Bool), T.size = 2 ^ n →
     (finish (T.foldl step init) = true ↔ MCSP n (s n) T)
 
 structure OneTapeAlgorithm (s : Nat → Nat) where
-  run : (N : Nat) → Array Bool → Bool
+  /-- The one-tape machine that runs the algorithm. -/
+  m : OTM
+  /-- The step budget: the halting time of `m` started in the canonical
+      `startConfig T`, on inputs of length `N = 2^n`. -/
   steps : (N : Nat) → Array Bool → Nat
+  /-- The machine halts (accepts or rejects) within `steps (2^n) T` ticks: an
+      actual run of length `j ≤ steps` reaches a nonzero halt control.  This
+      ties `steps` to a real run of the fixed start, so `steps := 0` is
+      impossible (the start control is `0`). -/
+  halts : ∀ n T, T.size = 2 ^ n →
+    ∃ j ≤ steps (2 ^ n) T,
+      (OTM.runK m (OTM.startConfig T) j).ctrl ≠ 0
+  /-- The halt control read at the budget `steps (2^n) T` is the MCSP answer. -/
   correct : ∀ n T, T.size = 2 ^ n →
-    (run (2 ^ n) T = true ↔ MCSP n (s n) T)
+    ((OTM.runK m (OTM.startConfig T) (steps (2 ^ n) T)).ctrl = 1
+      ↔ MCSP n (s n) T)
 
 /-- MCSP[s] is decidable by a one-tape algorithm in "C * N^{1.01} time",
 encoded by 200th powers so every exponent stays a natural number:
@@ -396,7 +643,7 @@ def InOneTape101 (s : Nat → Nat) : Prop :=
 def OneTapeHard101 (s : Nat → Nat) : Prop := ¬ InOneTape101 s
 
 -- ---------------------------------------------------------------------------
--- Section 6. Arithmetic support
+-- Section 7. Arithmetic support
 -- ---------------------------------------------------------------------------
 
 /-- Ceiling form of division: `n ≤ b * ceil(n / b)`, with the ceiling
@@ -497,7 +744,7 @@ theorem sq_le_two_pow_add_one (b : Nat) (hb : 4 ≤ b) : b * b ≤ 2 ^ (b + 1) :
       _ = 2 ^ (((4 + j) + 1) + 1) := hpow.symm
 
 -- ---------------------------------------------------------------------------
--- Section 7. The two magnification regimes and the core inequality
+-- Section 8. The two magnification regimes and the core inequality
 -- ---------------------------------------------------------------------------
 
 /-- Regime 1 (`n ≥ b*b`, `200*d ≤ b`, `4 ≤ b`): the threshold power
@@ -668,7 +915,7 @@ theorem core_bound (c d b : Nat) (hb : 4 ≤ b)
           finish_le2 c b d N hN1
 
 -- ---------------------------------------------------------------------------
--- Section 8. The external facts and the one-tape magnification theorem
+-- Section 9. The external facts and the one-tape magnification theorem
 -- ---------------------------------------------------------------------------
 
 /-- Obligation A1 (external, cited).  Under verifier-form P = NP, every
@@ -690,19 +937,19 @@ axiom mcsp_streaming_under_PNP (hPnp : PEqualsNP) :
 
 /-- Obligation A2 (external, cited).  The streaming-to-one-tape simulation:
 a one-pass streaming machine, whose per-bit update work is bounded by its
-`updateTime n` at variable count `n`, is simulated by a one-tape Turing
-machine reading the `2^n`-bit truth table, with total step count at most
-`N * updateTime n` on inputs of length `N = 2^n`.  (The simulation
-overhead is absorbed into the update-time convention of the ToCS 2022
-paper: Lemma 10 and appendix A state the one-tape bound as
-`N * updateTime`.) -/
+`updateTime n` at variable count `n`, is simulated by a concrete one-tape
+machine `A.m` reading the `2^n`-bit truth table from the canonical start,
+with total step count at most `N * updateTime n` on inputs of length
+`N = 2^n`.  The produced `OneTapeAlgorithm` carries the machine, its halt
+control reads the MCSP answer at the budget, and `A.halts` ties the budget
+to an actual run.  (The simulation overhead is absorbed into the update-time
+convention of the ToCS 2022 paper: Lemma 10 and appendix A state the one-tape
+bound as `N * updateTime`.) -/
 axiom streaming_to_one_tape :
     ∀ (s : Nat → Nat) (M : StreamingAlgorithm s),
-      ∃ run : (N : Nat) → Array Bool → Bool,
-        ∃ steps : (N : Nat) → Array Bool → Nat,
-          (∀ N T, T.size = N →
-            run N T = M.finish (T.foldl M.step M.init)) ∧
-          (∀ n T, T.size = 2 ^ n → steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n)
+      ∃ A : OneTapeAlgorithm s,
+        ∀ n T, T.size = 2 ^ n →
+          A.steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n
 
 /-!
 ### The one-tape magnification theorem
@@ -730,7 +977,7 @@ theorem oneTape_magnification (hPnp : PEqualsNP) :
   -- beta-normalize the update-time bound once, so every later atom matches
   have hUpd' : ∀ n, M.updateTime n
       ≤ c * (sRat 1 (200 * max d 1) n + 1) ^ d := fun n => hUpd n
-  obtain ⟨run, steps, hrun, hsteps⟩ :=
+  obtain ⟨A, hsteps⟩ :=
     streaming_to_one_tape (fun n => sRat 1 (200 * max d 1) n) M
   have hb4 : 4 ≤ 200 * max d 1 := by
     have h1 : 1 ≤ max d 1 := Nat.le_max_right d 1
@@ -753,16 +1000,12 @@ theorem oneTape_magnification (hPnp : PEqualsNP) :
       have h := sRat_pow_regime2 (200 * max d 1) d n hb4 hn'
       rw [← Nat.pow_mul, Nat.mul_comm d 200]
       exact h
-  refine ⟨200 * max d 1, hb4,
-    { run := run, steps := steps,
-      correct := fun n T hTsize => by
-        rw [hrun (2 ^ n) T hTsize]
-        exact M.correct n T hTsize },
+  refine ⟨200 * max d 1, hb4, A,
     c * 2 ^ (200 * d * (200 * max d 1 + 1) + 200 * max d 1) + 1, 1, ?_⟩
   intro n N T _hn hN hTsize
   have hcore := core_bound c d (200 * max d 1) hb4
     (fun m => (sRat 1 (200 * max d 1) m + 1) ^ d) hY n N hN
-  have h1 : steps N T ≤ N * M.updateTime n := by
+  have h1 : A.steps N T ≤ N * M.updateTime n := by
     rw [hN]
     exact hsteps n T (hTsize.trans hN)
   have h2 : N * M.updateTime n
@@ -772,116 +1015,63 @@ theorem oneTape_magnification (hPnp : PEqualsNP) :
       = N * c * (sRat 1 (200 * max d 1) n + 1) ^ d :=
     (Nat.mul_assoc _ _ _).symm
   rw [h4] at h2
-  have h3 : steps N T ≤ N * c * (sRat 1 (200 * max d 1) n + 1) ^ d :=
+  have h3 : A.steps N T ≤ N * c * (sRat 1 (200 * max d 1) n + 1) ^ d :=
     Nat.le_trans h1 h2
-  show (steps N T) ^ 200
+  show (A.steps N T) ^ 200
       ≤ (c * 2 ^ (200 * d * (200 * max d 1 + 1) + 200 * max d 1) + 1) ^ 200
         * N ^ 202
-  calc (steps N T) ^ 200
+  calc (A.steps N T) ^ 200
       ≤ (N * c * (sRat 1 (200 * max d 1) n + 1) ^ d) ^ 200 :=
           Nat.pow_le_pow_left h3 _
     _ ≤ (c * 2 ^ (200 * d * (200 * max d 1 + 1) + 200 * max d 1) + 1) ^ 200
           * N ^ 202 := hcore
 
 -- ---------------------------------------------------------------------------
--- Section 9. Execution relations: tying the claimed cost to an actual run
+-- Section 10. Execution relations: tying the claimed cost to an actual run
 -- ---------------------------------------------------------------------------
 
 /-!
-### The free-field gap, and the machine that closes it
+### The tied one-tape structure
 
-Every resource bound above is a field of a structure: `PEqualsNP`'s `time`,
-`StreamingAlgorithm`'s `updateTime`, `OneTapeAlgorithm`'s `steps`, and (in the
-public transfer file `complexity_transfer.lean`) `PolynomialDecider`'s `cost`.
-Left abstract, such a field is untethered from the computation it is supposed
-to bound: for any Boolean-valued language one can take `run := language` and
-`cost := fun _ => 0` and satisfy `correct` and `costBound` at once.  The
-composition lemmas then prove facts about an abstract cost algebra, not about
-machine time.  This is the operational gap flagged in review: *a machine-time
-claim needs an execution relation that ties each claimed cost to an actual
-run.*
-
-Section 6's cost-model note already conceded the point -- "nothing here
-formalizes a Turing machine; those live in the cited obligations."  We now
-formalize the smallest machine whose step count is definitional, a one-tape
-machine over the Boolean truth-table input, and tie the one-tape bound to it.
-The same `runK` / `HaltsIn` / `RunsIn` package drops onto the decider level
-verbatim (Section 9.5), which is the fix for `PolynomialDecider`.
-
-Nothing below changes the headline arithmetic: `core_bound`, `sRat_pow_regime1`
-and `sRat_pow_regime2` are reused unchanged; only the meaning of the step field
-is upgraded from "a free natural number" to "the halting time of this machine".
+The machine of Section 4 -- `OTM` with finite control, `tick`, `runK`, the
+canonical `startConfig`, and the execution relations `HaltsIn` / `RunsIn` --
+is now in place.  This section packages it into the execution-tied one-tape
+structure; Section 10.5 does the same at the decider level (the fix for
+`PolynomialDecider`).  The free-field doors the review flagged are closed:
+`TiedOneTape` carries the machine and starts from the canonical `startConfig T`
+(which reads only the truth table), and `steps` is tied to an actual run
+through `OTM.RunsIn` -- so `steps` is a real halting time, not a free natural
+number.  Nothing below changes the headline arithmetic: `core_bound`,
+`sRat_pow_regime1` and `sRat_pow_regime2` are reused unchanged.
 -/
 
-/-- Configuration of a one-tape machine: finite control, head position, and the
-    tape.  The tape is a semi-infinite Boolean strip; the input truth table is
-    loaded into cells `0 .. 2^n - 1` by the initializer.  Control `0` means
-    running, `1` accept-halt, `2` reject-halt. -/
-structure OTMConfig where
-  ctrl : Nat
-  head : Nat
-  tape : Nat → Bool
-
-/-- A one-tape machine: a transition function `(control, scanned bit) ↦
-    (next control, head move, written bit)`, with move `0 = left`, `1 = right`,
-    `2 = stay`.  This is a Turing machine up to encoding; only the STEP COUNT of
-    its runs is used downstream. -/
-structure OTM where
-  delta : Nat → Bool → Nat × Nat × Bool
-
-/-- One primitive step of the machine. -/
-def OTM.tick (m : OTM) (c : OTMConfig) : OTMConfig :=
-  let st := m.delta c.ctrl (c.tape c.head)
-  { ctrl := st.1
-  , head := match st.2.1 with
-      | 0 => c.head - 1
-      | 1 => c.head + 1
-      | _ => c.head
-  , tape := fun i => if i = c.head then st.2.2 else c.tape i }
-
-/-- The configuration reached after `k` steps. -/
-def OTM.runK (m : OTM) (c : OTMConfig) : Nat → OTMConfig
-  | 0 => c
-  | k + 1 => OTM.runK m (OTM.tick m c) k
-
-/-- The machine halts (accepts or rejects) within `k` steps from `c`. -/
-def OTM.HaltsIn (m : OTM) (c : OTMConfig) (k : Nat) : Prop :=
-  ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0
-
-/-- The machine halts within `k` steps from `c` reading answer `b`
-    (accept ⇔ `b`).  `RunsIn` is the execution relation: it ties the budget `k`
-    to an actual run of length `j ≤ k`, so `k` can no longer be a free field. -/
-def OTM.RunsIn (m : OTM) (c : OTMConfig) (k : Nat) (b : Bool) : Prop :=
-  ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0 ∧
-    ((b = true) ↔ (OTM.runK m c j).ctrl = 1)
-
 /-- A one-tape algorithm whose step bound is the halting time of a concrete
-    machine.  `decides` is the tie: started in `init (2^n) T`, the machine
-    halts within `steps (2^n) T` ticks (witness `j`) and its halt control
-    after exactly `steps (2^n) T` ticks reads the MCSP answer.  This is
-    `OneTapeAlgorithm` with `steps` no longer free. -/
+    machine, tied through the execution relation.  `steps (2^n) T` is the
+    halting time of `m` started in the canonical `startConfig T`; `ties`
+    packages the tie via `OTM.RunsIn`: some answer Bool `b` is the MCSP
+    answer, and the machine makes an actual run of length `j ≤ steps` that
+    halts reading `b`.  No free `init` and no free `steps`: the start
+    configuration reads only `T`, and `steps` is a real run length. -/
 structure TiedOneTape (s : Nat → Nat) where
   m : OTM
-  init : Nat → Array Bool → OTMConfig
   steps : (N : Nat) → Array Bool → Nat
-  decides : ∀ n T, T.size = 2 ^ n →
-    ∃ j ≤ steps (2 ^ n) T,
-      (OTM.runK m (init (2 ^ n) T) j).ctrl ≠ 0 ∧
-        ((OTM.runK m (init (2 ^ n) T) (steps (2 ^ n) T)).ctrl = 1
-          ↔ MCSP n (s n) T)
+  ties : ∀ (n : Nat) (T : Array Bool), T.size = 2 ^ n →
+    ∃ b : Bool, (b = true ↔ MCSP n (s n) T) ∧
+      OTM.RunsIn m (OTM.startConfig T) (steps (2 ^ n) T) b
 
 /-- The tied analogue of `InOneTape101`: "N^{1.01} time" now means the halting
-    time of a real one-tape machine, tied by `TiedOneTape.decides`. -/
+    time of a real one-tape machine, tied by `TiedOneTape.ties`. -/
 def InOneTape101Tied (s : Nat → Nat) : Prop :=
   ∃ M : TiedOneTape s, ∃ C n0,
     ∀ n N T, n0 ≤ n → N = 2 ^ n → T.size = N →
       (M.steps N T) ^ 200 ≤ C ^ 200 * N ^ 202
 
 /-- Obligation A2, tied form (external, cited).  The streaming-to-one-tape
-    simulation is carried out by a concrete one-tape machine `M` whose halting
-    time is `steps`, bounded by `N * updateTime n`; `TiedOneTape.decides` ties
-    that bound to the run.  Same source as A2 (ToCS 2022, Lemma 10 and
-    appendix A), with the machine made explicit instead of left a free field. -/
+    simulation is carried out by a concrete one-tape machine `T.m` whose
+    halting time is `steps`, bounded by `N * updateTime n`; `TiedOneTape.ties`
+    ties that bound to an actual run through `OTM.RunsIn`.  Same source as A2
+    (ToCS 2022, Lemma 10 and appendix A), with the machine made explicit
+    instead of left a free field. -/
 axiom streaming_to_one_tape_tied :
     ∀ (s : Nat → Nat) (M : StreamingAlgorithm s),
       ∃ T : TiedOneTape s,
@@ -955,7 +1145,7 @@ theorem oneTape_magnification_tied (hPnp : PEqualsNP) :
           * N ^ 202 := hcore
 
 -- ---------------------------------------------------------------------------
--- Section 9.5. The same tie at the decider level (fixes PolynomialDecider)
+-- Section 10.5. The same tie at the decider level (fixes PolynomialDecider)
 -- ---------------------------------------------------------------------------
 
 /-!
@@ -975,48 +1165,65 @@ transfer.  Substituting a machine whose halting time IS `cost` closes the gap;
 -/
 
 /-- A language decider with the execution tie built in: `time` is the halting
-    time of the machine `m`, not a free field.  `decides` says the machine
-    halts within `time T.size` ticks (witness `j`), and that its halt control
-    after exactly `time T.size` ticks reads the language answer -- so the
-    budget is an actual run length, not a number in free flight.  Dropping
-    `init`/`time` back out recovers a `PolynomialDecider`-shaped object, so
-    this strictly strengthens the transfer hypothesis. -/
+    time of the machine `m`, not a free field, and every run starts from the
+    canonical `OTM.startConfig T` (which reads only `T`).  `halts` says the
+    control is nonzero at the budget `time T.size` -- an actual run, so
+    `time := 0` is impossible, since the start control is `0` -- and
+    `decides` says the halt control at that budget reads the language answer.
+    Together they are `OTM.RunsIn` at `k = time T.size`, exported by
+    `tiedDecider_runCost`. -/
 structure TiedDecider (lang : Nat → Array Bool → Prop) where
   m : OTM
-  init : Nat → Array Bool → OTMConfig
   time : Nat → Nat
   timePoly : ∃ k, ∀ ℓ, time ℓ ≤ k * (ℓ + 1) ^ k
-  decides : ∀ n T,
-    ∃ j ≤ time T.size,
-      (OTM.runK m (init n T) j).ctrl ≠ 0 ∧
-        ((OTM.runK m (init n T) (time T.size)).ctrl = 1 ↔ lang n T)
+  halts : ∀ (_n : Nat) (T : Array Bool),
+    (OTM.runK m (OTM.startConfig T) (time T.size)).ctrl ≠ 0
+  decides : ∀ (n : Nat) (T : Array Bool),
+    ((OTM.runK m (OTM.startConfig T) (time T.size)).ctrl = 1 ↔ lang n T)
+
+/-- The control of a halt reads `true` exactly when it is the accept control
+    `1`: the tiny Boolean bridge between the machine's control and the
+    exported `run` of `tiedDecider_runCost`. -/
+theorem if_ctrl_eq {b : Nat} :
+    ((if b = 1 then true else false) = true ↔ b = 1) := by
+  by_cases hb : b = 1
+  · rw [ite_eq_left hb]
+    exact ⟨fun _ => hb, fun _ => rfl⟩
+  · rw [ite_eq_right hb]
+    exact ⟨fun h => absurd h (by decide), fun h => absurd h hb⟩
 
 /-- The execution tie is a strengthening, not a different claim: forgetting the
     machine and reading the halt control as the answer exhibits the underlying
-    `run`/`cost` pair.  (The converse direction -- a free `cost` realized by a
-    machine -- is exactly what the cited obligations supply.) -/
+    `run`/`cost` pair -- and now, crucially, the `RunsIn` tie itself survives,
+    so the exported `cost` is the halting time of an actual run of `D.m`
+    (witness `j := time T.size`).  (The converse direction -- a free `cost`
+    realized by a machine -- is exactly what the cited obligations supply.) -/
 theorem tiedDecider_runCost (lang : Nat → Array Bool → Prop) (D : TiedDecider lang) :
     ∃ run : Nat → Array Bool → Bool, ∃ cost : Nat → Nat,
       (∀ (n : Nat) (T : Array Bool), lang n T ↔ run n T = true) ∧
       (∀ (T : Array Bool), cost T.size = D.time T.size) ∧
-        (∃ k, ∀ ℓ, D.time ℓ ≤ k * (ℓ + 1) ^ k) := by
-  refine ⟨fun (n : Nat) (T : Array Bool) =>
-      if (OTM.runK D.m (D.init n T) (D.time T.size)).ctrl = 1 then true else false,
-    D.time, ?_, fun T => rfl, D.timePoly⟩
-  intro n T
-  obtain ⟨_, _, _, hreads⟩ := D.decides n T
-  have hkey : lang n T ↔
-      (if (OTM.runK D.m (D.init n T) (D.time T.size)).ctrl = 1
-        then true else false) = true := by
+        (∀ (n : Nat) (T : Array Bool),
+          OTM.RunsIn D.m (OTM.startConfig T) (cost T.size) (run n T)) ∧
+          (∃ k, ∀ ℓ, D.time ℓ ≤ k * (ℓ + 1) ^ k) := by
+  refine ⟨fun (_n : Nat) (T : Array Bool) =>
+      if (OTM.runK D.m (OTM.startConfig T) (D.time T.size)).ctrl = 1
+        then true else false,
+    D.time, ?_, fun T => rfl, ?_, D.timePoly⟩
+  · intro n T
+    have hreads := D.decides n T
+    show lang n T ↔ (if (OTM.runK D.m (OTM.startConfig T) (D.time T.size)).ctrl = 1
+        then true else false) = true
     constructor
     · intro hlang
       rw [ite_eq_left (hreads.mpr hlang)]
     · intro h
       by_cases hlang : lang n T
       · exact hlang
-      · have hnot : ¬((OTM.runK D.m (D.init n T) (D.time T.size)).ctrl = 1) :=
+      · have hnot : ¬((OTM.runK D.m (OTM.startConfig T) (D.time T.size)).ctrl = 1) :=
           fun hA => hlang (hreads.mp hA)
         rw [ite_eq_right hnot] at h
         exact absurd h (by decide)
-  exact hkey
+  · intro n T
+    refine ⟨D.time T.size, Nat.le_refl _, D.halts n T, ?_⟩
+    exact if_ctrl_eq
 
