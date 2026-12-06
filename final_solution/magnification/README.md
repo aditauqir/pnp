@@ -24,11 +24,12 @@ proven.
 
 | file | lines | role |
 |---|---|---|
-| `magnification.lean` | 1124 | the artifact: `MCSP` predicate, verifier, `sRat` arithmetic, headline theorem, `OTM` machine model + `RunsIn` execution ties (Sections 4, 10, 10.5) |
+| `magnification.lean` | 1229 | the artifact: `MCSP` predicate, verifier, `sRat` arithmetic, headline theorem, `OTM` machine model + `RunsIn` execution ties (Sections 4, 10, 10.5) |
 | `mcsp_probe.rs` | 182 | concatenation `R` model (independent cross-check + spot values) |
 | `mcsp_probe_knuth.rs` | 224 | formula-size oracle; `n = 3` and `n = 4`, validated against published counts |
 | `mcsp_probe_sharing.rs` | 684 | gate-sharing regression test: formula vs DAG vs depth; finds the witness |
 | `mcsp_sharing_fixture.txt` | 13 | frozen witness (`0x377a`) + its six gates + assertions |
+| `vacuity_test.lean` | 374 | the reviewer's 13 satisfiers re-run against the refactored interfaces; all 13 must fail (see `obligations.md` §6) |
 | `probe_results.md` | — | probe models, results, literature cross-check, limits |
 | `obligations.md` | — | exact theorem statement, axioms A1/A2, machine-model description, vacuity re-test, locality barrier |
 

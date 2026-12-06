@@ -34,7 +34,7 @@ three structural flaws and a set of notes:
   `∃ b, 4 ≤ b` is `∀ b`, not "for some `b ≥ 4`".  **S1–S6.**  Line drift,
   structure descriptions, and doc fixes.
 
-### The C1–C3 refactor (in `magnification.lean`, 1124 lines)
+### The C1–C3 refactor (in `magnification.lean`, 1229 lines)
 
 - **Section 4 — the machine.**  New `OTMConfig` (control, head, tape), `OTM`
   (line 312) with a FINITE control set `states`, `delta`, per-tick `work`,
@@ -95,10 +95,13 @@ private streamer defs (bounds use `simp [atkStream]`).
 
 All under `final_solution/magnification/`:
 
-- `magnification.lean` (1124 lines) — the artifact, Sections 0–10.5.
+- `magnification.lean` (1229 lines) — the artifact, Sections 0–10.5.
 - `mcsp_probe_sharing.rs` (684 lines) — gate-sharing regression test.
 - `mcsp_probe_knuth.rs` (224 lines) — formula-size oracle, `n = 3, 4`.
 - `mcsp_sharing_fixture.txt` — frozen witness + assertions.
+- `vacuity_test.lean` (374 lines, new this round) — the reviewer's 13
+  satisfiers, re-run against the refactored interfaces; header documents the
+  assembly command and the expected 13-failure error map.
 - `probe_results.md`, `obligations.md`, `README.md` — documentation.
   `obligations.md` rewritten this round: N2 (probe vs Lean circuit model,
   size units in gates vs leaves), N3 (contrapositive `∀ b`), new line
@@ -128,7 +131,7 @@ add only `Classical.choice`.  The headline depends on *exactly* the two
 cited external axioms; the decider tie is pure Lean.
 
 **Vacuity re-test.**  13/13 attacks fail at their intended fields; full
-error list captured (assembled file, error lines − 1124 = block lines):
+error list captured (assembled file, error lines − 1229 = block lines):
 V1 tie at 1299, V1a halting+tie at 1318/1319, V2 tie at 1344, V2a at
 1367/1368, V3 halting+correct at 1381/1384, V4 ties at 1399/1400, V4b b-tie
 at 1412, V5 halting+decides at 1428/1431, V5b decides at 1444, V6 at
