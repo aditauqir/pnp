@@ -6,3 +6,7 @@ __pycache__/
 /probes/bin/
 /final_solution/target/
 
+# secrets — never commit the Adaption key
+.env
+.env.*
+

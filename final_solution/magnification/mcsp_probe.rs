@@ -115,7 +115,7 @@ fn report(best: &[u8]) {
     let mut hist = [0usize; 32];
     let mut hardest: Vec<(u8, u16)> = Vec::new();
     for (t, &b) in best.iter().enumerate() {
-        assert!(b != UNSET, "table {t} unsettled");
+        assert!(b != UNSET, "table {} unsettled", t);
         hist[b as usize] += 1;
         if b >= 6 {
             hardest.push((b, t as u16));

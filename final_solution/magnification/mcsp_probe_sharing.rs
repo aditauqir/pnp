@@ -556,6 +556,7 @@ fn main() {
         counts.iter().sum::<usize>()
     );
 
+    let fle4: Vec<bool> = (0..TABLES).map(|t| distf[t] != 255 && distf[t] <= 4).collect();
     let fle5: Vec<bool> = (0..TABLES).map(|t| distf[t] != 255 && distf[t] <= 5).collect();
     let fle6: Vec<bool> = (0..TABLES).map(|t| distf[t] != 255 && distf[t] <= 6).collect();
     let fle7: Vec<bool> = (0..TABLES).map(|t| distf[t] != 255 && distf[t] <= 7).collect();
@@ -566,8 +567,15 @@ fn main() {
     let bfs = dag_bfs(&distf, &fle5);
     let dag_le4_n = bfs.dag_le4.iter().filter(|&&v| v).count();
     let dag_le5_n = bfs.dag_le5.iter().filter(|&&v| v).count();
+    let fle4_n = fle4.iter().filter(|&&v| v).count();
     let fle5_n = fle5.iter().filter(|&&v| v).count();
     println!("  DAG<=4 size = {} (the spec's quoted 13624 figure counts through size 4)", dag_le4_n);
+    let set_equal4 = bfs.dag_le4 == fle4;
+    println!(
+        "  DAG<=4 == Fle4: {} (results through 4 gates agree, Fle4 size = {})",
+        if set_equal4 { "PASS" } else { "FAIL" },
+        fle4_n
+    );
     println!("  DAG<=5 size = {}, Fle5 (formula<=5) size = {}", dag_le5_n, fle5_n);
     let set_equal = bfs.dag_le5 == fle5;
     println!(
@@ -676,9 +684,10 @@ fn main() {
     println!("  fixture written: {}", if written { "PASS" } else { "FAIL" });
 
     println!();
-    let all_pass = formula_pass && set_equal && witness_pass && p4_ok && written && bfs.bfs_complete;
+    let all_pass = formula_pass && set_equal && set_equal4 && witness_pass && p4_ok && written && bfs.bfs_complete;
     println!(
-        "RESULT: {} (formula distribution, DAG<=5==Fle5, witness, parity4, fixture)",
+        "RESULT: {} (formula distribution, DAG<=4==Fle4, DAG<=5==Fle5, witness, parity4, fixture)",
         if all_pass { "ALL PASS" } else { "FAIL" }
     );
+    std::process::exit(if all_pass { 0 } else { 1 });
 }

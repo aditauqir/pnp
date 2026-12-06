@@ -86,7 +86,7 @@ on states.  This is sharing-aware: a gate may read any earlier gate's output
 for free.  Verified:
 
 ```text
-DAG<=4  ==  formula<=4   (13624 functions, both)
+DAG<=4  ==  formula<=4   (13624 functions, both, SET equality)
 DAG<=5  ==  formula<=5   (37808 functions, both, SET equality)
 ```
 

@@ -27,7 +27,7 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 - [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
 - [Short paper](final_solution/IEEE_paper.pdf)
 - [Short statement](final_solution/statement.md)
-- [MCSP hardness magnification (LOWER lane)](final_solution/magnification/README.md): Lean formalization that a weak one-tape N^1.01 lower bound for MCSP would imply strong class separations, with [formula/DAG probes](final_solution/magnification/probe_results.md) and a 6-gate-DAG / 7-gate-formula sharing witness at n=4
+- [MCSP hardness magnification (LOWER lane)](final_solution/magnification/README.md): Lean formalization that a weak one-tape N^1.01 lower bound for MCSP would imply strong class separations, with [formula/DAG probes](final_solution/magnification/probe_results.md), a 6-gate-DAG / 7-gate-formula sharing witness at n=4, and an [independent proof review](final_solution/magnification/proof_review.md)
 - [Fourier/Walsh companion](final_solution/fourier/README.md): Walsh-Hadamard transform and Parseval in Lean, plus a probe
 
 ![SAT solver flow](final_solution/diagrams/sat-search.svg)

@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only | Adi (Noor Tauqir) -->
+
 # Fourier companion to the hardness-magnification formalization
 
 Copyright (C) 2026 Adi (Noor Tauqir). Licensed under the GNU Affero General
@@ -13,6 +15,16 @@ repo. It contains three artifacts:
 | `fourier.lean` | Core + Std Lean 4.36 formalization of the Gaussian integers ℤ[i], the 4-point DFT matrix over ℤ[i], its two unitarity identities, the Walsh–Hadamard N=2/N=4 cases, and the DFT round trip on the four delta signals |
 | `fourier_probe.rs` | deterministic Rust probe: complex DFT and Walsh spectra of all 2^16 four-variable Boolean functions, cross-correlated with the exact circuit size `R(f)` from `final_solution/magnification/mcsp_probe.rs` |
 | `README.md` | this document |
+
+**Sign convention.** The Lean DFT matrix takes the *positive* exponent,
+`F j k = i^(j·k) = e^{+2πi jk/4}` (`fourier.lean:124`) — the inverse-DFT
+convention — while the Rust probe's twiddles take the *negative* exponent
+`e^{-2πi kr/N}` (`fourier_probe.rs:74`), the standard forward-DFT convention.
+The two are complex conjugates of one another (equivalently, inverses up to
+the `N = 4` normalisation), so they are the same transform up to that sign.
+All the verified identities — unitarity `FᴴF = FFᴴ = 4I`, the delta round
+trip, Parseval, and `Walsh == naive` — are independent of the sign choice and
+hold under either convention.
 
 **Status:** this does **not** prove any MCSP lower bound, and it does not
 establish P ≠ NP. It does not even prove that spectral concentration *implies*
