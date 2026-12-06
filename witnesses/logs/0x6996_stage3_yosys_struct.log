@@ -1,0 +1,193 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+211 (git sha1 bc7e35f27, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Running command `read_verilog -sv rtl/witness_0x6996.sv custom_cells/cells.sv; proc; splitnets; stat' --
+
+1. Executing Verilog-2005 frontend: rtl/witness_0x6996.sv
+Parsing SystemVerilog input from `rtl/witness_0x6996.sv' to AST representation.
+Generating RTLIL representation for module `\circuit'.
+Successfully finished Verilog frontend.
+
+2. Executing Verilog-2005 frontend: custom_cells/cells.sv
+Parsing SystemVerilog input from `custom_cells/cells.sv' to AST representation.
+Generating RTLIL representation for module `\NOT1'.
+Generating RTLIL representation for module `\BUF1'.
+Generating RTLIL representation for module `\AND2'.
+Generating RTLIL representation for module `\OR2'.
+Generating RTLIL representation for module `\XOR2'.
+Generating RTLIL representation for module `\NAND2'.
+Generating RTLIL representation for module `\NOR2'.
+Generating RTLIL representation for module `\XNOR2'.
+Successfully finished Verilog frontend.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module XNOR2.
+Optimizing module NOR2.
+Optimizing module NAND2.
+Optimizing module XOR2.
+Optimizing module OR2.
+Optimizing module AND2.
+Optimizing module BUF1.
+Optimizing module NOT1.
+Optimizing module circuit.
+
+4. Executing SPLITNETS pass (splitting up multi-bit signals).
+
+5. Printing statistics.
+
+=== XNOR2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        5 wires
+        5 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        2 cells
+        1   $not
+        1   $xor
+
+=== NOR2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        5 wires
+        5 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        2 cells
+        1   $not
+        1   $or
+
+=== NAND2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        5 wires
+        5 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        2 cells
+        1   $and
+        1   $not
+
+=== XOR2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        4 wires
+        4 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        1 cells
+        1   $xor
+
+=== OR2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        4 wires
+        4 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        1 cells
+        1   $or
+
+=== AND2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        4 wires
+        4 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        1 cells
+        1   $and
+
+=== BUF1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        2 wires
+        2 wire bits
+        2 public wires
+        2 public wire bits
+        2 ports
+        2 port bits
+
+=== NOT1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        3 wires
+        3 wire bits
+        2 public wires
+        2 public wire bits
+        2 ports
+        2 port bits
+        1 cells
+        1   $not
+
+=== circuit ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        7 wires
+        7 wire bits
+        7 public wires
+        7 public wire bits
+        5 ports
+        5 port bits
+        3 submodules
+        3   XOR2
+
+End of script. Logfile hash: 9e94daedab
+Yosys 0.71+211 (git sha1 bc7e35f27, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 6% 3x read_verilog (0 sec), 6% 2x proc_clean (0 sec), ...

@@ -56,6 +56,10 @@ Note:
 - solved_<problem> folder contains a the delverables, except the research paper which will be just a short, easy to understand statement.
 - make no mistakes
 - do not be afraid this is a cakewalk, you are an expert theroetical computer researcher with a strong background in mathematics
+- Allowlist primitives: grep/parse the AST (e.g., pyslang or Yosys write_json) and reject always, case, ternary ?:, or disallowed operators.
+- Check DAG vs. tree: walk the JSON netlist—if a wire has fan-out $> 1$, you're sharing gates (DAG); if every gate output feeds one sink, it's a formula tree.
+- Keep the oracle outside the RTL: let the agent edit custom_net.sv, never tb.sv or the netlist checker.
+- pose via MCP only if needed: for a single repo, shell commands beat writing a custom MCP server. Wrap it in MCP once you want reusable tools like check_netlist(sv, target_mask, allowed_gates)
 
 Nudges:
 

@@ -1,0 +1,3 @@
+NETLIST_SUMMARY file=rtl\witness_0x6996.sv cells=3 binary_gates=3 weighted_cost=3 max_fanout=1 class=TREE cell_counts=XOR2:3
+[check_netlist] fanout: g1=1, g2=1, x0=1, x1=1, x2=1, x3=1
+[check_netlist] OK

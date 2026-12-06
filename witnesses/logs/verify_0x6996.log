@@ -1,0 +1,7 @@
+=== witness 0x6996 (target=0x6996) ===
+--- STAGE 1: LINT ---
+--- STAGE 2: EQUIVALENCE ---
+--- STAGE 3: SYNTHESIS ---
+ice40_lut4=1
+--- STAGE 4: LEAN ---
+=== witness 0x6996: PASS ===

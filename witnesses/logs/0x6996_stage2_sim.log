@@ -1,0 +1,2 @@
+PASS: target=6996 rows=16 errors=0
+tb/tb_exhaustive.sv:45: $finish called at 16000 (1ps)

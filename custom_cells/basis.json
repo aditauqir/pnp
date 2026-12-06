@@ -1,0 +1,11 @@
+{
+  "_comment": "Adi (Noor Tauqir) — SPDX-License-Identifier: AGPL-3.0-only. Cost basis for the frozen MCSP fixtures: the ten non-degenerate binary Boolean functions each cost 1, and NOT is free (the probe models absorb input negation into the binary op). So binary cells have weight 1 and NOT1/BUF1 have weight 0. The weighted cost reproduces the fixture gate counts: 0x377a -> 6, 0x6996 -> 3.",
+  "NOT1": 0,
+  "BUF1": 0,
+  "AND2": 1,
+  "OR2": 1,
+  "XOR2": 1,
+  "NAND2": 1,
+  "NOR2": 1,
+  "XNOR2": 1
+}
