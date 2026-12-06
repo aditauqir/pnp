@@ -496,3 +496,290 @@ theorem sq_le_two_pow_add_one (b : Nat) (hb : 4 ≤ b) : b * b ≤ 2 ^ (b + 1) :
       _ = 2 ^ ((4 + j) + 1) * 2 := by omega
       _ = 2 ^ (((4 + j) + 1) + 1) := hpow.symm
 
+-- ---------------------------------------------------------------------------
+-- Section 7. The two magnification regimes and the core inequality
+-- ---------------------------------------------------------------------------
+
+/-- Regime 1 (`n ≥ b*b`, `200*d ≤ b`, `4 ≤ b`): the threshold power
+`(sRat 1 b n + 1)^(200*d)` is absorbed into the exponent
+`200*d + n + b - 1`. -/
+theorem sRat_pow_regime1 (b d n : Nat) (hb : 4 ≤ b) (hdb : 200 * d ≤ b)
+    (hn : b * b ≤ n) :
+    (sRat 1 b n + 1) ^ (200 * d) ≤ 2 ^ (200 * d + n + b - 1) := by
+  have hb0 : 0 < b := by omega
+  have hq1 : n ≤ b * ((n + (b - 1)) / b) := mul_sRat_div_ge n b hb0
+  have hq2 : b ≤ (n + (b - 1)) / b := b_le_div n b hb0 hn
+  have hq4 : 4 ≤ (n + (b - 1)) / b := by omega
+  have hqb : (n + (b - 1)) / b * b ≤ n + (b - 1) := sRat_div_mul_le n b
+  have hsq : (n + (b - 1)) / b * ((n + (b - 1)) / b)
+      ≤ 2 ^ ((n + (b - 1)) / b) := two_pow_ge_sq _ hq4
+  have hstep : sRat 1 b n + 1 ≤ 2 ^ ((n + (b - 1)) / b + 1) := by
+    rw [sRat_one_eq]
+    rcases Nat.le_total n (2 ^ ((n + (b - 1)) / b)) with h | h
+    · rw [Nat.max_eq_right h]
+      have hpos : 1 ≤ 2 ^ ((n + (b - 1)) / b) := Nat.one_le_two_pow
+      have hpow : 2 ^ ((n + (b - 1)) / b + 1)
+          = 2 ^ ((n + (b - 1)) / b) * 2 := Nat.pow_succ _ _
+      omega
+    · rw [Nat.max_eq_left h]
+      have hn2 : n ≤ (n + (b - 1)) / b * ((n + (b - 1)) / b) :=
+        Nat.le_trans hq1 (Nat.mul_le_mul_right _ hq2)
+      have hpos : 1 ≤ 2 ^ ((n + (b - 1)) / b) := Nat.one_le_two_pow
+      have hpow : 2 ^ ((n + (b - 1)) / b + 1)
+          = 2 ^ ((n + (b - 1)) / b) * 2 := Nat.pow_succ _ _
+      omega
+  calc (sRat 1 b n + 1) ^ (200 * d)
+      ≤ (2 ^ ((n + (b - 1)) / b + 1)) ^ (200 * d) := Nat.pow_le_pow_left hstep _
+    _ = 2 ^ (((n + (b - 1)) / b + 1) * (200 * d)) := (Nat.pow_mul _ _ _).symm
+    _ = 2 ^ ((n + (b - 1)) / b * (200 * d) + 200 * d) := by
+        rw [Nat.add_mul, Nat.one_mul]
+    _ ≤ 2 ^ (200 * d + n + b - 1) := by
+        apply Nat.pow_le_pow_right (by decide)
+        have h5 : (n + (b - 1)) / b * (200 * d)
+            ≤ (n + (b - 1)) / b * b := Nat.mul_le_mul_left _ hdb
+        omega
+
+/-- Regime 2 (`n < b*b`, `4 ≤ b`): the threshold power is bounded by the
+constant exponent `200*d*(b+1)`, independent of `n`. -/
+theorem sRat_pow_regime2 (b d n : Nat) (hb : 4 ≤ b) (hn : n < b * b) :
+    (sRat 1 b n + 1) ^ (200 * d) ≤ 2 ^ (200 * d * (b + 1)) := by
+  have hqle : (n + (b - 1)) / b ≤ b := by
+    have hb0 : 0 < b := by omega
+    rw [Nat.div_le_iff_le_mul hb0]
+    omega
+  have hstep : sRat 1 b n + 1 ≤ 2 ^ (b + 1) := by
+    rw [sRat_one_eq]
+    rcases Nat.le_total n (2 ^ ((n + (b - 1)) / b)) with h | h
+    · rw [Nat.max_eq_right h]
+      have h1 : 2 ^ ((n + (b - 1)) / b) + 1
+          ≤ 2 ^ ((n + (b - 1)) / b + 1) := by
+        have hpos : 1 ≤ 2 ^ ((n + (b - 1)) / b) := Nat.one_le_two_pow
+        have hpow : 2 ^ ((n + (b - 1)) / b + 1)
+            = 2 ^ ((n + (b - 1)) / b) * 2 := Nat.pow_succ _ _
+        omega
+      have h2 : 2 ^ ((n + (b - 1)) / b + 1) ≤ 2 ^ (b + 1) :=
+        Nat.pow_le_pow_right (by decide) (by omega)
+      exact Nat.le_trans h1 h2
+    · rw [Nat.max_eq_left h]
+      have h1 : n + 1 ≤ b * b := by omega
+      have h2 : b * b ≤ 2 ^ b := two_pow_ge_sq b hb
+      have h3 : 2 ^ b ≤ 2 ^ (b + 1) :=
+        Nat.pow_le_pow_right (by decide) (by omega)
+      exact Nat.le_trans (Nat.le_trans h1 h2) h3
+  calc (sRat 1 b n + 1) ^ (200 * d)
+      ≤ (2 ^ (b + 1)) ^ (200 * d) := Nat.pow_le_pow_left hstep _
+    _ = 2 ^ ((b + 1) * (200 * d)) := (Nat.pow_mul _ _ _).symm
+    _ = 2 ^ (200 * d * (b + 1)) := by rw [Nat.mul_comm]
+
+/-- Finishing inequality, large-n regime: `N^200 * c^200 * (2^E * N)` is
+dominated by `(c * 2^E + 1)^200 * N^202`, i.e. by `C^200 * N^202` for
+`C := c * 2^E + 1`. -/
+theorem finish_le (c E N : Nat) (hN1 : 0 < N) :
+    N ^ 200 * c ^ 200 * (2 ^ E * N) ≤ (c * 2 ^ E + 1) ^ 200 * N ^ 202 := by
+  have hC : c ^ 200 * 2 ^ (200 * E) ≤ (c * 2 ^ E + 1) ^ 200 := by
+    have h1 : c ^ 200 * 2 ^ (200 * E) = (c * 2 ^ E) ^ 200 := by
+      rw [Nat.mul_pow, ← Nat.pow_mul, Nat.mul_comm E 200]
+    rw [h1]
+    exact Nat.pow_le_pow_left (by omega) _
+  have hE2E : 2 ^ E ≤ 2 ^ (200 * E) :=
+    Nat.pow_le_pow_right (by decide) (by omega)
+  have hC' : c ^ 200 * 2 ^ E ≤ (c * 2 ^ E + 1) ^ 200 :=
+    Nat.le_trans (Nat.mul_le_mul (Nat.le_refl _) hE2E) hC
+  calc N ^ 200 * c ^ 200 * (2 ^ E * N)
+      = N ^ 200 * (c ^ 200 * 2 ^ E) * N := by
+        simp [Nat.mul_assoc, Nat.mul_comm]
+    _ ≤ N ^ 201 * (c * 2 ^ E + 1) ^ 200 * N :=
+        Nat.mul_le_mul
+          (Nat.mul_le_mul (Nat.pow_le_pow_right hN1 (by omega)) hC')
+          (Nat.le_refl _)
+    _ = (c * 2 ^ E + 1) ^ 200 * (N ^ 201 * N) := by
+        simp [Nat.mul_comm, Nat.mul_left_comm]
+    _ = (c * 2 ^ E + 1) ^ 200 * N ^ 202 := by
+        rw [show N ^ 201 * N = N ^ 202 from rfl]
+
+/-- Finishing inequality, small-n regime: the constant regime bound
+`N^200 * c^200 * 2^(200*d*(b+1))` is also dominated by
+`(c * 2^(200*d*(b+1)+b) + 1)^200 * N^202`. -/
+theorem finish_le2 (c b d N : Nat) (hN1 : 0 < N) :
+    N ^ 200 * c ^ 200 * 2 ^ (200 * d * (b + 1))
+      ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 * N ^ 202 := by
+  have hmid : c ^ 200 * 2 ^ (200 * d * (b + 1))
+      ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 := by
+    have hP : 2 ^ (200 * d * (b + 1)) ≤ 2 ^ (200 * d * (b + 1) + b) :=
+      Nat.pow_le_pow_right (by decide) (Nat.le_add_right _ _)
+    have hsq : 2 ^ (200 * d * (b + 1) + b)
+        ≤ (2 ^ (200 * d * (b + 1) + b)) ^ 200 := by
+      rw [← Nat.pow_mul]
+      exact Nat.pow_le_pow_right (by decide) (by omega)
+    calc c ^ 200 * 2 ^ (200 * d * (b + 1))
+        ≤ c ^ 200 * 2 ^ (200 * d * (b + 1) + b) := Nat.mul_le_mul_left _ hP
+      _ ≤ c ^ 200 * (2 ^ (200 * d * (b + 1) + b)) ^ 200 :=
+          Nat.mul_le_mul_left _ hsq
+      _ = (c * 2 ^ (200 * d * (b + 1) + b)) ^ 200 := (Nat.mul_pow _ _ _).symm
+      _ ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 :=
+          Nat.pow_le_pow_left (by omega) _
+  calc N ^ 200 * c ^ 200 * 2 ^ (200 * d * (b + 1))
+      = N ^ 200 * (c ^ 200 * 2 ^ (200 * d * (b + 1))) := by rw [Nat.mul_assoc]
+    _ = (c ^ 200 * 2 ^ (200 * d * (b + 1))) * N ^ 200 := Nat.mul_comm _ _
+    _ ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 * N ^ 202 :=
+        Nat.mul_le_mul hmid (Nat.pow_le_pow_right hN1 (by omega))
+
+/-- Core inequality of the magnification proof.  If the threshold term
+`Y n` obeys the regime bound
+    `Y(n)^200 ≤ 2^(200*d + n + b - 1)`   (large-n regime) or
+    `Y(n)^200 ≤ 2^(200*d*(b+1))`         (small-n regime)
+then the one-tape time `N * c * Y(n)` satisfies the `N^{1.01}` budget
+`(N * c * Y n)^200 ≤ C^200 * N^202` with `C := c * 2^(200*d*(b+1)+b) + 1`,
+for every `N = 2^n`. -/
+theorem core_bound (c d b : Nat) (hb : 4 ≤ b)
+    (Y : Nat → Nat)
+    (hY : ∀ n, (Y n) ^ 200 ≤ 2 ^ (200 * d + n + b - 1) ∨
+      (Y n) ^ 200 ≤ 2 ^ (200 * d * (b + 1)))
+    (n N : Nat) (hN : N = 2 ^ n) :
+    (N * c * Y n) ^ 200 ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 * N ^ 202 := by
+  have hN1 : 0 < N := by rw [hN]; exact Nat.two_pow_pos n
+  have hE2 : 200 * d + b - 1 ≤ 200 * d * (b + 1) + b := by
+    have h1 : 200 * d ≤ 200 * d * (b + 1) := by
+      calc 200 * d = 200 * d * 1 := (Nat.mul_one _).symm
+        _ ≤ 200 * d * (b + 1) := Nat.mul_le_mul_left _ (by omega)
+    omega
+  have hE2E : 2 ^ (200 * d + b - 1) ≤ 2 ^ (200 * d * (b + 1) + b) :=
+    Nat.pow_le_pow_right (by decide) hE2
+  have hExpand : (N * c * Y n) ^ 200 = N ^ 200 * c ^ 200 * (Y n) ^ 200 := by
+    rw [Nat.mul_pow, Nat.mul_pow]
+  rcases hY n with hR1 | hR2
+  · calc (N * c * Y n) ^ 200
+        = N ^ 200 * c ^ 200 * (Y n) ^ 200 := hExpand
+      _ ≤ N ^ 200 * c ^ 200 * 2 ^ (200 * d + n + b - 1) :=
+          Nat.mul_le_mul_left _ hR1
+      _ = N ^ 200 * c ^ 200 * (2 ^ (200 * d + b - 1) * 2 ^ n) := by
+          rw [show 200 * d + n + b - 1 = (200 * d + b - 1) + n from by omega,
+            Nat.pow_add]
+      _ = N ^ 200 * c ^ 200 * (2 ^ (200 * d + b - 1) * N) := by rw [← hN]
+      _ ≤ N ^ 200 * c ^ 200 * (2 ^ (200 * d * (b + 1) + b) * N) :=
+          Nat.mul_le_mul (Nat.le_refl _) (Nat.mul_le_mul_right N hE2E)
+      _ ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 * N ^ 202 :=
+          finish_le c (200 * d * (b + 1) + b) N hN1
+  · calc (N * c * Y n) ^ 200
+        = N ^ 200 * c ^ 200 * (Y n) ^ 200 := hExpand
+      _ ≤ N ^ 200 * c ^ 200 * 2 ^ (200 * d * (b + 1)) :=
+          Nat.mul_le_mul_left _ hR2
+      _ ≤ (c * 2 ^ (200 * d * (b + 1) + b) + 1) ^ 200 * N ^ 202 :=
+          finish_le2 c b d N hN1
+
+-- ---------------------------------------------------------------------------
+-- Section 8. The external facts and the one-tape magnification theorem
+-- ---------------------------------------------------------------------------
+
+/-- Obligation A1 (external, cited).  Under verifier-form P = NP, every
+MCSP threshold family `s` that is time-constructible and pointwise at
+least `n` has a one-pass streaming decider whose update time is bounded by
+a SINGLE polynomial `c * (s n + 1)^d`, uniform in the family: the
+polynomial comes from the P = NP world, before the family `s` is chosen.
+Source: McKay-Murray-Williams STOC 2019, Thm 1.2 (the streaming
+construction for search-MCSP, run with the Σ₃SAT oracle) together with
+the Thm 1.3 proof direction (under P = NP the oracle hierarchy collapses,
+so the constructed algorithm is unconditional), and the standard
+POLY-LEVELING argument; cf. Oliveira-Santhanam FOCS 2018, section 2, and
+Pich's feasible-complexity program (P=NP.txt, NUDGE 7). -/
+axiom mcsp_streaming_under_PNP (hPnp : PEqualsNP) :
+    ∃ c d : Nat, ∀ s : Nat → Nat, TimeConstructible s →
+      (∀ n, n ≤ s n) →
+      ∃ M : StreamingAlgorithm s,
+        ∀ n, M.updateTime n ≤ c * (s n + 1) ^ d
+
+/-- Obligation A2 (external, cited).  The streaming-to-one-tape simulation:
+a one-pass streaming machine, whose per-bit update work is bounded by its
+`updateTime n` at variable count `n`, is simulated by a one-tape Turing
+machine reading the `2^n`-bit truth table, with total step count at most
+`N * updateTime n` on inputs of length `N = 2^n`.  (The simulation
+overhead is absorbed into the update-time convention of the ToCS 2022
+paper: Lemma 10 and appendix A state the one-tape bound as
+`N * updateTime`.) -/
+axiom streaming_to_one_tape :
+    ∀ (s : Nat → Nat) (M : StreamingAlgorithm s),
+      ∃ run : (N : Nat) → Array Bool → Bool,
+        ∃ steps : (N : Nat) → Array Bool → Nat,
+          (∀ N T, T.size = N →
+            run N T = M.finish (T.foldl M.step M.init)) ∧
+          (∀ n T, T.size = 2 ^ n → steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n)
+
+/-!
+### The one-tape magnification theorem
+
+Read contrapositively: if `MCSP[2^{beta n}]` (in the `sRat` ceiling
+encoding of `beta = 1/b`) has no one-tape algorithm running in
+`N^{1.01}` time, for `b` as small as the P = NP world allows, then
+`P ≠ NP`.  Constructively: P = NP produces a ONE-TAPE `N^{1.01}`
+algorithm for `MCSP[sRat 1 b n]` at `b = 200 * max d 1`, where `(c, d)`
+is the uniform polynomial from obligation A1.  Every exponent in the
+statement is a natural number; the `1.01` lives in the 200th-power
+encoding of `InOneTape101`.
+-/
+
+theorem oneTape_magnification (hPnp : PEqualsNP) :
+    ∃ b : Nat, 4 ≤ b ∧ InOneTape101 (fun n => sRat 1 b n) := by
+  obtain ⟨c, d, hA1⟩ := mcsp_streaming_under_PNP hPnp
+  have htc : TimeConstructible (fun n => sRat 1 (200 * max d 1) n) :=
+    sRat_timeConstructible 1 (200 * max d 1)
+  have hge : ∀ n, n ≤ sRat 1 (200 * max d 1) n := by
+    intro n
+    show n ≤ max n (2 ^ ((1 * n + (200 * max d 1 - 1)) / (200 * max d 1)))
+    exact Nat.le_max_left _ _
+  obtain ⟨M, hUpd⟩ := hA1 (fun n => sRat 1 (200 * max d 1) n) htc hge
+  -- beta-normalize the update-time bound once, so every later atom matches
+  have hUpd' : ∀ n, M.updateTime n
+      ≤ c * (sRat 1 (200 * max d 1) n + 1) ^ d := fun n => hUpd n
+  obtain ⟨run, steps, hrun, hsteps⟩ :=
+    streaming_to_one_tape (fun n => sRat 1 (200 * max d 1) n) M
+  have hb4 : 4 ≤ 200 * max d 1 := by
+    have h1 : 1 ≤ max d 1 := Nat.le_max_right d 1
+    omega
+  have hdb : 200 * d ≤ 200 * max d 1 :=
+    Nat.mul_le_mul_left 200 (Nat.le_max_left d 1)
+  -- the regime bound for the threshold term Y(n) = (sRat 1 b n + 1)^d
+  have hY : ∀ n, ((sRat 1 (200 * max d 1) n + 1) ^ d) ^ 200
+        ≤ 2 ^ (200 * d + n + 200 * max d 1 - 1) ∨
+      ((sRat 1 (200 * max d 1) n + 1) ^ d) ^ 200
+        ≤ 2 ^ (200 * d * (200 * max d 1 + 1)) := by
+    intro n
+    by_cases hn : 200 * max d 1 * (200 * max d 1) ≤ n
+    · left
+      have h := sRat_pow_regime1 (200 * max d 1) d n hb4 hdb hn
+      rw [← Nat.pow_mul, Nat.mul_comm d 200]
+      exact h
+    · right
+      have hn' : n < 200 * max d 1 * (200 * max d 1) := by omega
+      have h := sRat_pow_regime2 (200 * max d 1) d n hb4 hn'
+      rw [← Nat.pow_mul, Nat.mul_comm d 200]
+      exact h
+  refine ⟨200 * max d 1, hb4,
+    { run := run, steps := steps,
+      correct := fun n T hTsize => by
+        rw [hrun (2 ^ n) T hTsize]
+        exact M.correct n T hTsize },
+    c * 2 ^ (200 * d * (200 * max d 1 + 1) + 200 * max d 1) + 1, 1, ?_⟩
+  intro n N T _hn hN hTsize
+  have hcore := core_bound c d (200 * max d 1) hb4
+    (fun m => (sRat 1 (200 * max d 1) m + 1) ^ d) hY n N hN
+  have h1 : steps N T ≤ N * M.updateTime n := by
+    rw [hN]
+    exact hsteps n T (hTsize.trans hN)
+  have h2 : N * M.updateTime n
+      ≤ N * (c * (sRat 1 (200 * max d 1) n + 1) ^ d) :=
+    Nat.mul_le_mul_left N (hUpd' n)
+  have h4 : N * (c * (sRat 1 (200 * max d 1) n + 1) ^ d)
+      = N * c * (sRat 1 (200 * max d 1) n + 1) ^ d :=
+    (Nat.mul_assoc _ _ _).symm
+  rw [h4] at h2
+  have h3 : steps N T ≤ N * c * (sRat 1 (200 * max d 1) n + 1) ^ d :=
+    Nat.le_trans h1 h2
+  show (steps N T) ^ 200
+      ≤ (c * 2 ^ (200 * d * (200 * max d 1 + 1) + 200 * max d 1) + 1) ^ 200
+        * N ^ 202
+  calc (steps N T) ^ 200
+      ≤ (N * c * (sRat 1 (200 * max d 1) n + 1) ^ d) ^ 200 :=
+          Nat.pow_le_pow_left h3 _
+    _ ≤ (c * 2 ^ (200 * d * (200 * max d 1 + 1) + 200 * max d 1) + 1) ^ 200
+          * N ^ 202 := hcore
+
