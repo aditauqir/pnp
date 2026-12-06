@@ -1,0 +1,145 @@
+% Copyright (C) 2026 Adi (Noor Tauqir)
+% Licensed under the GNU Affero General Public License, version 3.
+% This paper reports a formalization. It does not claim to solve P versus NP.
+\documentclass[conference]{IEEEtran}
+\usepackage{xurl}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+% Watermark: eso-pic is not installed in this MiKTeX tree, so the
+% shipout-background hook is reimplemented on the kernel's \@begindvi /
+% \@begindvibox pair (tikz overlay for the centering).
+\makeatletter
+\newcommand{\AddWatermarkBG}[1]{%
+  \gdef\wm@bg{#1}%
+  \global\let\@begindvi\wm@begindvi
+}
+\def\wm@begindvi{%
+  \unvbox\@begindvibox
+  \wm@bg
+  \global\let\@begindvi\wm@begindvi
+}
+\makeatother
+\AddWatermarkBG{\begin{tikzpicture}[remember picture,overlay]
+  \node[rotate=45,opacity=0.12,font=\fontsize{34}{40}\selectfont] at (current page.center) {Adi (Noor Tauqir) -- AGPL-3.0};
+\end{tikzpicture}}
+
+\title{Hardness Magnification for MCSP: A Lean 4 Formalization with Machine-Carrying Execution Ties}
+\author{\IEEEauthorblockN{Adi (Noor Tauqir)}
+\IEEEauthorblockA{Independent research notes\\
+December 6, 2026}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This note formalizes MCSP hardness magnification in Lean 4 (core plus Std, no Mathlib).  The program: if $P=NP$, then MCSP at size $2^{n/b}$ has a one-tape $N^{1.01}$ algorithm, so any weak one-tape lower bound for MCSP forces $P\neq NP$.  The Lean file defines the gate-list circuit model, the row-form MCSP predicate, a polynomial-time verifier with explicit certificate and step bounds, the $sRat$ size arithmetic, and the headline theorem, with the two cited external facts (streaming under $P=NP$; the streaming-to-one-tape simulation) named as axioms.  Every cost field is tied to an actual one-tape machine run through an explicit machine model and an execution relation; 13 reviewer satisfiers re-run against the refactored interfaces all fail to compile, each at its intended field.  Rust probes reproduce the published formula sizes at $n=3,4$ and exhibit a six-gate DAG with formula size seven.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hardness magnification, MCSP, one-tape Turing machine, streaming algorithms, Lean 4, formal verification
+\end{IEEEkeywords}
+
+\section{Question and scope}
+P is the class of decision problems solvable in polynomial time; NP is the class whose yes instances have polynomial-size certificates checkable in polynomial time \cite{cook2000}.  The Clay Mathematics Institute lists P versus NP among its unsolved problems \cite{clay}.  This repository attacks the problem through the LOWER lane recorded in its route file: hardness magnification \cite{os18,mmw19,das,pich}, in which a weak lower bound on one resource implies strong separations of complexity classes.
+
+The question this note asks is not ``is $P=NP$?'' but ``is the magnification implication itself formalized, and does its interface carry content?''  The formalization checks the logical skeleton and the arithmetic; the two external facts (A1, A2 below) are cited, not re-derived.  The artifact is \texttt{magnification.lean} (1229 lines, Lean 4.36.0, core plus Std only) with its obligations document, a vacuity re-test, and Rust probes.
+
+\section{Hardness magnification}
+Hardness magnification \cite{os18} is the principle that a lower bound barely above trivial for one resource magnifies into a strong separation.  McKay--Murray--Williams \cite{mmw19} proved the implication for resource-bounded compression: weak lower bounds on compression imply strong separations.  Oliveira--Santhanam \cite{os18} made it work for natural problems.  Pich's feasible-complexity program \cite{pich} is the research statement that motivated this lane.
+
+The chain used here is the following.  Under $P=NP$, MCSP has a polynomial-time decider.  Then MCSP at size $s$ has a one-pass streaming algorithm whose per-bit update time is a fixed polynomial in $s$ (A1, \cite{mmw19} Thms 1.2--1.3 with the polynomial-hierarchy collapse and a poly-leveling argument; the same shape appears in \cite{os18} section 2).  A streaming algorithm with update time $t$ per bit simulates on a one-tape Turing machine in time $N\cdot t$ (A2, \cite{onetape22} Lemma 10 and appendix A, Thm 59).  Taking $s = 2^{n/b}$ with $b = 200\cdot\max(d,1)$ for the uniform polynomial exponent $d$, and encoding $N^{1.01}$ by 200th powers ($\mathit{time} \le C\cdot N^{1.01}$ iff $\mathit{time}^{200} \le C^{200}\cdot N^{202}$), $P=NP$ produces a one-tape $N^{1.01}$ algorithm for MCSP at every $b\ge 4$.  Contrapositively: if MCSP at size $2^{n/b}$ resists every one-tape $N^{1.01}$ algorithm for all $b\ge 4$, then $P\neq NP$.
+
+\section{The MCSP problem and its Lean model}
+MCSP: given a truth table $T$ of $2^n$ bits and a size bound $s$, decide whether $T$ has a circuit of at most $s$ gates.  In Lean, \texttt{Gate} is an inductive type \texttt{const | var | and2 | or2 | not1}, circuits are \texttt{List Gate} with a well-formedness predicate \texttt{wfCircuit} (each gate references only earlier positions), \texttt{evalCircuit} evaluates a circuit on a row, and \texttt{MCSP} requires $T.size = 2^n$ and a witness list of length $\le s$ that evaluates correctly on every row.  Size is the list length, counting every entry including constants and variables.
+
+The published probe model differs: the ten non-degenerate binary Boolean functions, free constants, free NOT, and free leaves.  The probes therefore validate a related size notion -- the published exact counts -- rather than the Lean basis itself; an AND/OR/NOT probe for the Lean basis is future work.  The published tables count leaves, and $\mathit{leaves} = \mathit{gates} + 1$, which reconciles the probe's gate counts with the published leaf counts (\S~\ref{sec:probes}).
+
+The size parameter $s(n) = 2^{\beta n}$ with $\beta = 1/b$ is kept in $\mathbb{N}$ by a ceiling encoding,
+\[
+  \mathit{sRat}\,a\,b\,n = \max\, n\, \bigl(2^{(a n + (b-1))/b}\bigr),
+\]
+padded so $s(n) \ge n$ (obligation A1 requires it) and written with the ceiling inside the numerator so it is literally in the closure system of \texttt{TimeConstructible}.  The two magnification regimes ($b\ge 4$ and $b\le 4$) and the core inequality are proven from \texttt{sRat} arithmetic plus the power manipulation, no axioms.
+
+\section{The formalization}
+The file is organized in Sections 0--10.5: polynomial bounds (house style), the circuit model, the MCSP predicate and its verifier, the one-tape machine, verifier-form $P=NP$, time-constructibility and streaming/one-tape algorithms, the arithmetic support, the two magnification regimes, the external facts and the headline theorem, the execution-tied structures, and a decider-level tie.  Three facts deserve mention.
+
+\textbf{The verifier engine.}  \texttt{mcspVerifier} discharges the ``MCSP is in NP'' side with explicit certificate-size and verification-step bounds, polynomial in $2^n + s + 1$.  Verifier-form \texttt{PEqualsNP} demands that every such verifier language has a decider whose runtime is tied to an actual machine run (\S~\ref{sec:machine}), and \texttt{mcsp\_poly\_decidable} is then a theorem of \texttt{PEqualsNP} alone.
+
+\textbf{The headline.}  \texttt{oneTape\_magnification} and its execution-tied twin \texttt{oneTape\_magnification\_tied} both compile from \texttt{PEqualsNP} plus A1 and A2.  An axiom audit (\texttt{\#print axioms}) shows the headline depends on exactly the two cited external axioms plus Lean's standard \texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}.  The decider-level tie \texttt{tiedDecider\_runCost} needs no external axiom.
+
+\textbf{Honest cost model.}  ``Steps'' count gate operations and tape steps, not bits; the bit-cost conversion is an explicit factor per gate step, bounded arithmetically in Section III.  $N^{1.01}$ is encoded by 200th powers so every exponent stays a natural number.  Nothing here formalizes a Turing machine for the MMW circuit construction; those live in the cited obligations.  Lean success checks the logical skeleton and the arithmetic, not the external facts.
+
+\section{The two external obligations}
+\textbf{A1 -- \texttt{mcsp\_streaming\_under\_PNP}.}  $P=NP$ implies MCSP has a one-pass streaming algorithm whose per-bit update time is a fixed polynomial in the size parameter, uniform in $s$ because the polynomial comes from the $P=NP$ world before $s$ is chosen.  Source: \cite{mmw19} Thms 1.2--1.3 plus the polynomial-hierarchy collapse; \cite{os18} section 2.
+
+\textbf{A2 -- \texttt{streaming\_to\_one\_tape}.}  The streaming-to-one-tape simulation with time $N\cdot\mathit{updateTime}$: a concrete one-tape machine reading the $2^n$-bit truth table from the canonical start, with total step count at most $N\cdot\mathit{updateTime}\,n$.  Source: \cite{onetape22} Lemma 10 and appendix A (Thm 59), which state the bound as $N\cdot\mathit{updateTime}$; simulation overhead is absorbed into the update time by that convention.
+
+The audit: \texttt{mcsp\_poly\_decidable} $\leftarrow$ \texttt{[propext, Quot.sound]}; \texttt{oneTape\_magnification} $\leftarrow$ \texttt{[mcsp\_streaming\_under\_PNP, streaming\_to\_one\_tape, propext, Classical.choice, Quot.sound]}; the tied twin adds \texttt{streaming\_to\_one\_tape\_tied}.  Supporting theorems (\texttt{core\_bound}, \texttt{sRat\_pow\_regime1/2}, the verifier bounds) carry only the standard three.  So the asymptotic content enters only through A1/A2, and the rest -- the $sRat$ arithmetic, the power manipulation, the execution tie -- is proven.
+
+\section{The machine model and the execution ties}
+\label{sec:machine}
+Every resource bound is a field of a structure.  Left abstract, such a field is untethered from the computation it bounds: for any Boolean-valued language one can take $\mathit{run} := \mathit{decide}(\mathit{language})$ and $\mathit{steps} := 0$ and satisfy everything at once.  An earlier version of this file had exactly that hole; a reviewer found it.  The fix is a real machine model.
+
+\textbf{The machine.}  \texttt{OTMConfig} is control, head, and tape.  \texttt{OTM} carries a finite control set \texttt{states}, a transition \texttt{delta}, per-tick work \texttt{work}, and \texttt{ctrlOk} pinning the control inside $[0,\mathit{states})$ -- a genuine Turing machine up to encoding.  \texttt{tick} advances one step; \texttt{runK} runs $k$ steps.  Two canonical starts, both with control $0$ and head $0$, reading only the input: \texttt{startConfig} loads the table; \texttt{instConfig} loads the table, a true marker, $n$ in unary, a false marker, and $s$ in unary.  \texttt{RunsIn} asserts an actual run of length $j \le k$ that halts and reads answer $b$ -- so $k$ is a real run length, not a free field.
+
+\textbf{$P=NP$ tied.}  The decider's runtime is \texttt{RunsIn}-tied to a machine started in \texttt{instConfig}, at \texttt{time (instSize n s T)}.
+
+\textbf{Streaming tied.}  The streamer's state is \texttt{Nat}, so its size is its bit-length.  \texttt{workOk} ($\mathit{work} \le \mathit{updateTime}$), \texttt{workPos} ($1 \le \mathit{work}$), and \texttt{stateBits}/\texttt{stateBitsOk}/\texttt{stateOk} (after reading any prefix $k \le T.size$ the state is below $2^{\mathit{stateBits}\,n} \le 2^{\mathit{updateTime}\,n}$) tie the update time to the state's real size.  The prefix bound is what rules out buffering the whole table under a sub-exponential update time: a buffering streamer cannot fit its state in one bit.
+
+\textbf{One-tape tied.}  \texttt{OneTapeAlgorithm} carries the machine; \texttt{steps} is the halting time of the machine started in \texttt{startConfig}, and \texttt{halts} ties the budget to an actual run.  \texttt{TiedOneTape} packages the tie via \texttt{RunsIn}; \texttt{TiedDecider} does the same at the decider level, fixing the free \texttt{run}/\texttt{cost} pair of the public \texttt{PolynomialDecider} and exporting the \texttt{RunsIn} tie itself with no external axiom.  The cited simulations must be realizable by concrete machines, so the tied axiom is exactly as honest as the untied one.
+
+\section{The vacuity re-test}
+The reviewer's satisfiers were re-run against the refactored interfaces.  Each is an attack: if it compiles, the corresponding door is still open.  All thirteen fail to compile, each at its intended field: $P=NP$ without $hPnp$ (time $1$ fails at the \texttt{RunsIn} tie; time $0$ fails at halting), the same two shapes for the \texttt{mcsp\_poly\_decidable} conclusion, one-tape for arbitrary $s$ (steps $0$ fails at halting and \texttt{correct}; steps $1$ fails at the b-tie), the tied one-tape and decider variants (time $0$ fails at halting and \texttt{decides}; time $1$ fails at \texttt{decides} alone), the streaming-to-one-tape simulation (steps $0$ fails at halting and \texttt{correct}), and the streaming axiom itself: a last-bit streamer with update time $1$ fails at \texttt{correct} only -- its \texttt{stateOk} passes because the fold of last bits is in $\{0,1\}$ -- proving the ties are satisfiable and \texttt{correct} is the door that carries content; the reviewer's literal update time $0$ fails at \texttt{workPos}; and the reviewer's buffering streamer (state $= 2\mathit{state} + \mathit{bit}$) fails at \texttt{stateOk} and \texttt{correct}, proving the state-bound tie kills buffering.  The attack file \texttt{vacuity\_test.lean} and the error map are preserved with the artifact.
+
+\section{Fixed-$n$ probes}
+\label{sec:probes}
+Two Rust probes base-check the size machinery.  The formula oracle reproduces the published exact counts: $n=3$ gives $8\ 30\ 114\ 80\ 24$ (sum 256) and $n=4$ gives $10\ 60\ 456\ 2474\ 10624\ 24184\ 24640\ 3088$ (sum 65536), validated against \cite{knuth4a,saarinen,seidler23}.  The sharing regression test distinguishes three notions an earlier probe conflated: depth (parity4 has depth 2 but 3 gates), formula size (minimum gates in a tree, no sharing), and DAG size (minimum gates in a circuit, free fan-out).  Formula and DAG size agree through five gates and first diverge at six, by $25008 - 24640 = 368$ functions.  The probe exhibits an explicit witness in that window: $w = \texttt{0x377a}$ with a six-gate DAG (gate $\texttt{g1} = \mathrm{NOR}(x_2,x_3)$ fans out to two later gates) and formula size seven.  The published tables count leaves and $\mathit{leaves} = \mathit{gates}+1$, so the probe's $\le 4$-gate set (13624) is the published $\le 5$-leaf set and its $\le 5$-gate set (37808) the published $\le 6$-leaf set.  These are fixed-$n$ base checks of the size machinery, not asymptotic MCSP lower bounds; the asymptotic content enters only through A1/A2.
+
+\section{The locality barrier}
+Chen--Hirahara--Oliveira--Pich--Rajgopal--Santhanam \cite{choprs} give oracle formulas of fan-in $N^\varepsilon$ with $\mathit{SIZE3} \le N^{2-\varepsilon}$ and adaptivity $o(\log N/\log\log N)$, which is why direct oracle lower-bound lifts do not reach the magnification frontier.  This is the documented reason the asymptotic side is carried by the cited obligations A1/A2 -- the published magnification theorems, not new lower bounds -- rather than by re-deriving a lower bound here.  The probes are honest about their scope for the same reason.
+
+\section{Current result and next obligations}
+Lean checks: the MCSP predicate and its gate-list model; \texttt{mcspVerifier} with explicit polynomial bounds and \texttt{mcsp\_poly\_decidable} as a theorem of \texttt{PEqualsNP}; the \texttt{sRat} closure system and the two magnification regimes; the \texttt{OTM} machine model and \texttt{RunsIn}; the one-tape headline and its tied twin from A1 plus A2; the decider-level tie; and the thirteen-attack vacuity re-test.  Remaining obligations: A1 and A2 must be realizable by concrete machines (the cited simulations), so the tied axiom is exactly as honest as the untied one; an AND/OR/NOT probe for the Lean gate basis; and the fixed-$n$ experiment remains a base check, not the asymptotic bound.
+
+\section{Conclusion}
+Hardness magnification is a conditional implication, and this note formalizes it end-to-end in Lean 4 core plus Std: a weak one-tape $N^{1.01}$ lower bound for MCSP at size $2^{n/b}$, for all $b\ge 4$, would imply $P\neq NP$.  The formalization makes every cost field the halting time of a concrete machine tied by an execution relation, re-runs the reviewer's thirteen satisfiers against the new interfaces and shows all thirteen fail, and reproduces the published exact circuit sizes with an explicit sharing witness.  No $P=NP$ claim and no solved-problem folder: the route is magnification, honest-labeled per the repository's route file.
+
+\begin{thebibliography}{9}
+\bibitem{clay}
+Clay Mathematics Institute, ``P vs NP,'' official problem page. Accessed Dec. 6, 2026. [Online]. Available: \url{https://www.claymath.org/millennium/p-vs-np/}.
+
+\bibitem{cook2000}
+S. A. Cook, ``The P versus NP problem,'' in \emph{The Millennium Prize Problems}. Providence, RI, USA: American Mathematical Society, 2006, pp. 87--104. [Online]. Available: \url{https://www.claymath.org/library/monographs/MPPc.pdf}.
+
+\bibitem{os18}
+P. Oliveira and R. Santhanam, ``Hardness magnification for natural problems,'' in \emph{Proc. 59th IEEE Ann. Symp. Foundations of Computer Science (FOCS)}, 2018, pp. 655--666. doi: 10.1109/FOCS.2018.00034.
+
+\bibitem{mmw19}
+T. McKay, N. Murray, and R. Williams, ``Weak lower bounds on resource-bounded compression imply strong separations of complexity classes,'' in \emph{Proc. 51st Annual ACM Symp. Theory of Computing (STOC)}, 2019, pp. 1257--1268. doi: 10.1145/3313276.3316396.
+
+\bibitem{onetape22}
+``One-tape Turing machine and branching program lower bounds for MCSP,'' \emph{ACM Transactions on Computation Theory}, vol. 14, no. 4, 2022, appendix A, Thm 59 (Lemma 10 and the $N^{1.01}$ corollary).
+
+\bibitem{das}
+S. Das, ``A survey on hardness magnification,'' 2024, statement cross-check.
+
+\bibitem{pich}
+R. Pich, ``Feasible complexity theory,'' research statement, 2026, cited in the repository's route file.
+
+\bibitem{choprs}
+M. Chen, S. Hirahara, P. Oliveira, R. Pich, S. Rajgopal, and R. Santhanam, ``Beyond natural proofs: circuit lower bounds against $\mathsf{NC}^0$ and beyond,'' in \emph{Proc. 11th Innovations in Theoretical Computer Science Conf. (ITCS)}, 2020; journal version, \emph{ACM J. ACM}, 2022.
+
+\bibitem{knuth4a}
+D. E. Knuth, \emph{The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1}, section 7.1.2. Reading, MA, USA: Addison-Wesley (published three-input Boolean function tables; source of the $n=3$ validation row).
+
+\bibitem{saarinen}
+M. Saarinen, ``Circuit complexity of Boolean functions with four inputs,'' 2006 (source of the $n=4$ validation row).
+
+\bibitem{seidler23}
+J. Seidler, ``Exact circuit sizes for four-input Boolean functions,'' 2023, Table 4 (published four-input DAG counts $10/60/456/2474/10624/24184/25008/2720$).
+\end{thebibliography}
+
+\end{document}

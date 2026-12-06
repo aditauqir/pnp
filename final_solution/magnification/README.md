@@ -32,6 +32,8 @@ proven.
 | `vacuity_test.lean` | 374 | the reviewer's 13 satisfiers re-run against the refactored interfaces; all 13 must fail (see `obligations.md` §6) |
 | `probe_results.md` | — | probe models, results, literature cross-check, limits |
 | `obligations.md` | — | exact theorem statement, axioms A1/A2, machine-model description, vacuity re-test, locality barrier |
+| `IEEE_magnification.tex/.pdf` | — | IEEE-format paper: the formalization, the machine model + execution ties, the vacuity re-test |
+| `statement.md` | — | ~50-word plain-language statement |
 
 ## Build and run
 

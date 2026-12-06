@@ -102,6 +102,11 @@ All under `final_solution/magnification/`:
 - `vacuity_test.lean` (374 lines, new this round) — the reviewer's 13
   satisfiers, re-run against the refactored interfaces; header documents the
   assembly command and the expected 13-failure error map.
+- `IEEE_magnification.tex` / `.pdf` (new this round) — IEEE-format paper
+  (MiKTeX; eso-pic missing, so the shipout watermark is reimplemented on the
+  kernel's `\@begindvi`/`\@begindvibox` pair with a tikz overlay); 3 pages,
+  zero errors, zero overfull boxes.
+- `statement.md` (new this round) — the ~50-word plain-language statement.
 - `probe_results.md`, `obligations.md`, `README.md` — documentation.
   `obligations.md` rewritten this round: N2 (probe vs Lean circuit model,
   size units in gates vs leaves), N3 (contrapositive `∀ b`), new line
@@ -177,8 +182,6 @@ formula and DAG agree through five gates and first diverge at six, by
 
 ## Next step
 
-IEEE-format LaTeX paper (MiKTeX `pdflatex` available) describing the
-formalization, the machine model + execution ties, and the vacuity re-test,
-plus the ~50-word plain statement; commit in ~200–300-line chunks and push
-to `origin`; fresh DeepSeek re-check against the frozen spec; delete the
-generated `.exe`/`.rcgu.o` artifacts.
+Push to `origin` (three commits staged locally; the machine's network was
+down at commit time); fresh DeepSeek re-check against the frozen spec;
+delete this round's temp files in the approved scratch dir.
