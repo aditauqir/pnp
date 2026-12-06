@@ -6,13 +6,9 @@ It is still [unsolved](https://www.claymath.org/millennium/p-vs-np/).
 
 **Status: Attempt failed.** No deterministic polynomial-time SAT decider, no worst-case polynomial bit-cost proof, and no end-to-end Lean-checked `P = NP` proof was found. The repo contains restricted solvers, probes, counterexamples, and scoped reports; none establish `P = NP`.
 
-## Goal
-
-Find a deterministic polynomial-time algorithm for SAT and prove it works on every input. SAT is NP-complete, so this would prove that every NP problem can be solved in polynomial time, and therefore prove P = NP. The runtime bound must hold in the worst case.
-
 ## In short
 
-P=NP asks if every problem thats quick to check is also quick to solve. I tried this on 3-SAT. A proposed assignment is quick to check. My program finds one by trying every assignment, which can take exponential time. This is a correct baseline, but it does not prove P=NP.
+P=NP asks if every problem thats quick to check is also quick to solve. I tried this on 3-SAT. A proposed assignment is quick to check. My program finds one by trying every assignment, which can take exponential time. This is a correct baseline, but it does not prove P=NP. SAT is NP-complete, so one fast SAT decider with a worst-case polynomial proof would make every NP problem fast too. The runtime bound must hold in the worst case.
 
 ## Work so far
 
@@ -31,6 +27,8 @@ P=NP asks if every problem thats quick to check is also quick to solve. I tried 
 - [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
 - [Short paper](final_solution/IEEE_paper.pdf)
 - [Short statement](final_solution/statement.md)
+- [MCSP hardness magnification (LOWER lane)](final_solution/magnification/README.md): Lean formalization that a weak one-tape N^1.01 lower bound for MCSP would imply strong class separations, with [formula/DAG probes](final_solution/magnification/probe_results.md) and a 6-gate-DAG / 7-gate-formula sharing witness at n=4
+- [Fourier/Walsh companion](final_solution/fourier/README.md): Walsh-Hadamard transform and Parseval in Lean, plus a probe
 
 ![SAT solver flow](final_solution/diagrams/sat-search.svg)
 
@@ -52,6 +50,8 @@ lean final_solution/open_hamiltonian_path/proof.lean
 lean final_solution/open_knapsack/proof.lean
 lean final_solution/open_tsp/proof.lean
 lean final_solution/open_tsp/assignment_attack.lean
+lean final_solution/magnification/magnification.lean
+lean final_solution/fourier/fourier.lean
 ```
 
 For `example_3sat.cnf`, `SAT` with `v -1 -2 3 0` means x1=false, x2=false, x3=true. This makes clause 1 and 3 true with x3, and clause 2 true with not-x1. The DPLL solver checks its model before printing it. `UNSAT` means its full search found no satisfying assignment.

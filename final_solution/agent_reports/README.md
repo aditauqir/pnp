@@ -21,3 +21,7 @@ Reports should include the route, files changed, evidence, limits, and next step
 
 - [`rsa_50digit_probe.md`](rsa_50digit_probe.md): small-prime trial division on easy and balanced 50-digit semiprimes.
 - [`rsa_50digit_probe_review.md`](rsa_50digit_probe_review.md): independent review of the test design and its proof limits.
+
+## Hardness magnification
+
+- [`hardness_magnification.md`](hardness_magnification.md): MCSP hardness magnification formalized in Lean (core + Std); execution-tied `N^{1.01}` one-tape bound; gate-sharing regression probe finds a 6-gate DAG / 7-gate formula witness at `n = 4`.
