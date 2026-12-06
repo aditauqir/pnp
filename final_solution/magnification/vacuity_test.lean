@@ -2,14 +2,23 @@
 Copyright (C) 2026 Adi (Noor Tauqir)
 SPDX-License-Identifier: AGPL-3.0-only
 
-# Vacuity re-test: the reviewer's 13 attacks on the refactored interfaces
+# Vacuity re-test: the reviewer's 16 attacks on the refactored interfaces
 
-WHAT THIS FILE IS.  The satisfiers from `proof_review.md` (C1-C3) re-run
-against the post-refactor interfaces of `magnification.lean` -- each one is an
-ATTACK on the interface: if it compiles, the corresponding door is still
-open.  Every one of them must FAIL to compile, each at its intended field.
-This is the reproducibility record for the vacuity re-test described in
-`obligations.md` section 6.
+WHAT THIS FILE IS.  The satisfiers from `proof_review.md` (C1-C3), plus the
+DeepSeek re-check's three strongest round-3 attacks (free-`steps` / free-`j`
+satisfiers found AFTER the C1-C3 refactor), re-run against the post-refactor
+interfaces of `magnification.lean` -- each one is an ATTACK on the interface:
+if it compiles, the corresponding door is still open.  Every one of them must
+FAIL to compile, each at its intended field.  This is the reproducibility
+record for the vacuity re-test described in `obligations.md` section 6.
+
+THE ROUND-3 HOLE FIX.  `statesPos` + `haltAbsorb` on the OTM and the
+prefix-pinned `RunsIn` close the doors the re-check found.  Attacks 14/14b/15
+(V8/V8b/V9) test the fix at its strongest: the re-check's original toggling
+machine (states 1 <-> 2) is rejected at the OTM structure's own `haltAbsorb`
+field, so each of the three uses the ABSORBING `atkOTM` and picks the run
+witness `j` by the answer.  The prefix condition pins `j` to the first halt,
+so the answer-steering `j` dies there (V8b/V9) or at the `correct` tie (V8).
 
 HOW TO RUN (from this directory, elan on `PATH`):
 
@@ -20,37 +29,42 @@ HOW TO RUN (from this directory, elan on `PATH`):
     [System.IO.File]::WriteAllText("magnification_vacuity.lean", $main + $block, $enc)
     lean magnification_vacuity.lean        # EXPECTED: exit 1
 
-The expected result: `lean` exits 1 with exactly the 13 attack failures
+The expected result: `lean` exits 1 with exactly the 16 attack failures
 recorded in `obligations.md` section 6 -- every attack fails at its intended
 field, nothing else breaks.  The `sorry`/`hPnp` warnings are cosmetic (they
 mark the attacked theorems propagating the helper-def failure -- exactly the
-point).  Error-map convention: assembled line - 1229 - 54 = attack-section line (the
-file `magnification.lean` has 1229 lines; this 54-line header is followed by
-the attack section, which is `vacuity_block` appended verbatim).  The map
-below lists attack-section lines.
+point).  Error-map convention: assembled line - 1361 = this file's line (the
+file `magnification.lean` has 1361 lines; this header is followed by the
+attack section, appended verbatim).  The map below lists this-file lines.
 
-THE ATTACKS (attack-section line -> attack):
-  70   V1  pEqualsNP_true            (time := 1)      fails at RunsIn tie
-  90   V1a pEqualsNP_true0           (time := 0)      fails at halting + tie
-  115  V2  mcsp_poly_decidable_...   (time := 1)      fails at RunsIn tie
-  139  V2a ..._trivial0              (time := 0)      fails at halting + tie
-  152  V3  everything_untied_...     (steps := 0)     fails at halting + correct
-  171  V4  everything_tied_...       (steps := 0)     fails at ties + tie
-  183  V4b everything_tied_...2      (steps := 1)     fails at b-tie
-  199  V5  trivialDecider            (time := 0)      fails at halting + decides
-  215  V5b trivialDecider2           (time := 1)      fails at decides
-  224  V6  streaming_to_one_tape_... (steps := 0)     fails at halting + correct
-  256  V7  mcsp_streaming_...        (last-bit, updateTime := 1)  fails at correct ONLY
-  277  V7b ..._provable2             (updateTime := 0, work := 0) fails at workPos + correct
-  308  V7c ..._provable3             (buffer streamer, updateTime := 1)
-                                     fails at stateOk + correct
+THE ATTACKS (this-file line -> attack, death field):
+  131  V1  pEqualsNP_true            (time := 1)          RunsIn tie
+  156  V1a pEqualsNP_true0           (time := 0)          halting + tie
+  177  V2  mcsp_poly_decidable_...   (time := 1)          RunsIn tie
+  206  V2a ..._trivial0              (time := 0)          halting + tie
+  234  V3  everything_untied_...     (steps := 0)         halting + correct
+  249  V4  everything_tied_...       (steps := 0)         ties + tie
+  271  V4b everything_tied_...2      (steps := 1)         b-tie
+  293  V5  trivialDecider            (time := 0)          halting + decides
+  306  V5b trivialDecider2           (time := 1)          decides
+  319  V6  atkOneTape                (steps := 0)         halts + correct
+  343  V7  atkStream                 (last-bit, ut := 1)  correct ONLY
+  370  V7b atkStream2                (ut := 0, work := 0) workPos + correct
+  398  V7c atkStream3                (buffer, ut := 1)    stateOk + correct
+  461  V8  everything_untied_...freeSteps   correct tie (MCSP from nothing)
+  497  V8b everything_tied_...freeSteps     prefix (j pinned to first halt)
+  528  V9  pEqualsNP_true_freeJ            prefix + tie
 
 V7 is the load-bearing check: its stateOk passes (foldl of last bits is in
 {0,1}) and updateTime := 1 is legal, so ONLY `correct` fails -- proving the
 ties are satisfiable and `correct` is the door that carries content.  V7c is
 the reviewer's buffering attack: the state accumulates the whole prefix as a
 binary number, so stateBits := 1 cannot hold it -- stateOk and correct both
-fail, proving the state-bound tie kills buffering.
+fail, proving the state-bound tie kills buffering.  V8/V8b/V9 are the round-3
+re-check's attacks: V8 dies at the `correct` tie (the absorbing machine's
+control is 1 whatever the answer, so the MCSP-false branch forces MCSP from
+`1 = 1`); V8b/V9 die at the `RunsIn`/tie prefix, which pins the witness `j`
+to the first halt and rejects the answer-steering `j` (goal `1 = 0`).
 -/
 
 -- ============ VACUITY RE-TEST: the reviewer's attacks, new interfaces ============
@@ -72,7 +86,12 @@ fail, proving the state-bound tie kills buffering.
 -- The attacker's always-halt machine: two controls, every transition accepts.
 private def atkOTM : OTM :=
   { states := 2, delta := fun _ _ => (1, 2, true), work := 1,
-    ctrlOk := fun _ _ _ => by omega }
+    statesPos := by decide,
+    ctrlOk := fun _ _ _ => by omega,
+    haltAbsorb := fun c _ h1 h2 => by
+      have hc1 : c = 1 := by omega
+      subst hc1
+      rfl }
 
 -- Fold lemmas the attackers need (Array.foldl_toList + List.foldl_cons).
 private theorem foldlt_two (as : Array Bool) :
@@ -118,7 +137,12 @@ theorem pEqualsNP_true : PEqualsNP := by
   · intro n s T
     rw [decide_eq_true_eq]
   · intro n s T
-    refine ⟨1, Nat.le_refl _, ?_, ?_⟩
+    refine ⟨1, Nat.le_refl _, ?_, ?_, ?_⟩
+    · intro j' hj'
+      have hj0 : j' = 0 := by omega
+      subst hj0
+      have hc : (atkOTM.runK (OTM.instConfig n s T) 0).ctrl = 0 := rfl
+      exact hc
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 1).ctrl = 1 := rfl
       omega
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 1).ctrl = 1 := rfl
@@ -138,7 +162,9 @@ theorem pEqualsNP_true0 : PEqualsNP := by
   · intro n s T
     rw [decide_eq_true_eq]
   · intro n s T
-    refine ⟨0, Nat.le_refl _, ?_, ?_⟩
+    refine ⟨0, Nat.le_refl _, ?_, ?_, ?_⟩
+    · intro j' hj'
+      omega
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 0).ctrl = 0 := rfl
       omega
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 0).ctrl = 0 := rfl
@@ -163,7 +189,12 @@ theorem mcsp_poly_decidable_trivial :
   · intro n s T
     rw [decide_eq_true_eq]
   · intro n s T
-    refine ⟨1, Nat.le_refl _, ?_, ?_⟩
+    refine ⟨1, Nat.le_refl _, ?_, ?_, ?_⟩
+    · intro j' hj'
+      have hj0 : j' = 0 := by omega
+      subst hj0
+      have hc : (atkOTM.runK (OTM.instConfig n s T) 0).ctrl = 0 := rfl
+      exact hc
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 1).ctrl = 1 := rfl
       omega
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 1).ctrl = 1 := rfl
@@ -187,7 +218,9 @@ theorem mcsp_poly_decidable_trivial0 :
   · intro n s T
     rw [decide_eq_true_eq]
   · intro n s T
-    refine ⟨0, Nat.le_refl _, ?_, ?_⟩
+    refine ⟨0, Nat.le_refl _, ?_, ?_, ?_⟩
+    · intro j' hj'
+      omega
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 0).ctrl = 0 := rfl
       omega
     · have hc : (atkOTM.runK (OTM.instConfig n s T) 0).ctrl = 0 := rfl
@@ -219,11 +252,15 @@ theorem everything_tied_trivial (s : Nat → Nat) : InOneTape101Tied s :=
      ties := fun n T _ => ⟨decide (MCSP n (s n) T), by
        rw [decide_eq_true_eq],
        ⟨0, Nat.le_refl _, by
+         intro j' hj'
+         omega,
+        by
          have hc : (atkOTM.runK (OTM.startConfig T) 0).ctrl = 0 := rfl
-         refine ⟨?_, ?_⟩
-         · omega
-         · rw [decide_eq_true_eq]
-           simp [hc]⟩⟩ },
+         omega,
+        by
+         have hc : (atkOTM.runK (OTM.startConfig T) 0).ctrl = 0 := rfl
+         rw [decide_eq_true_eq]
+         simp [hc]⟩⟩ },
     1, 0, fun n N T _hn hN _ => by
       simp [hN]⟩
 
@@ -235,6 +272,15 @@ theorem everything_tied_trivial2 (s : Nat → Nat) : InOneTape101Tied s :=
   ⟨{ m := atkOTM
      steps := fun _ _ => 1
      ties := fun n T _ => ⟨true, by simp, ⟨1, by omega, by
+       intro j' hj'
+       have hj0 : j' = 0 := by omega
+       subst hj0
+       have hc : (atkOTM.runK (OTM.startConfig T) 0).ctrl = 0 := rfl
+       exact hc,
+       by
+       have hc : (atkOTM.runK (OTM.startConfig T) 1).ctrl = 1 := rfl
+       omega,
+       by
        have hc : (atkOTM.runK (OTM.startConfig T) 1).ctrl = 1 := rfl
        simp [hc]⟩⟩ },
     1, 0, fun n N T _hn hN _ => by
@@ -371,3 +417,139 @@ theorem mcsp_streaming_under_PNP_provable3 :
           ∀ n, M.updateTime n ≤ c * (s n + 1) ^ d := by
   intro _
   refine ⟨1, 0, fun s _ _ => ⟨atkStream3 s, fun n => by simp [atkStream3]⟩⟩
+
+-- ============ PART 2: the re-check's attacks 14 / 14b / 15 ============
+-- (DeepSeek re-check, round 3: the free-`steps` / free-`j` satisfiers found
+--  AFTER the C1-C3 refactor.  The hole fix -- `statesPos` + `haltAbsorb` on
+--  the OTM and the prefix-pinned `RunsIn` -- is tested here against the
+--  STRONGEST form of each attack.  The re-check's original toggling machine
+--  (states := 3, `delta 1 = 2`, `delta _ = 1`) is now rejected at the OTM
+--  structure's own `haltAbsorb` field, so each attack below uses the
+--  ABSORBING atkOTM and chooses the run-length witness `j` by the answer.
+--  The prefix condition of `RunsIn` pins `j` to the FIRST halt, so the
+--  answer-steering `j = 2` choice dies there.)
+
+open Classical
+
+-- The absorbing attack machine's run facts (startConfig level).
+private theorem atk_ctrl1 (T : Array Bool) :
+    (atkOTM.runK (OTM.startConfig T) 1).ctrl = 1 := by
+  simp [OTM.runK, OTM.tick, OTM.startConfig, atkOTM]
+
+private theorem atk_ctrl2 (T : Array Bool) :
+    (atkOTM.runK (OTM.startConfig T) 2).ctrl = 1 := by
+  simp [OTM.runK, OTM.tick, OTM.startConfig, atkOTM]
+
+-- The same at the instConfig level (the PEqualsNP-level start).
+private theorem atk_inst1 (n s : Nat) (T : Array Bool) :
+    (atkOTM.runK (OTM.instConfig n s T) 1).ctrl = 1 := by
+  simp [OTM.runK, OTM.tick, OTM.instConfig, atkOTM]
+
+private theorem atk_inst2 (n s : Nat) (T : Array Bool) :
+    (atkOTM.runK (OTM.instConfig n s T) 2).ctrl = 1 := by
+  simp [OTM.runK, OTM.tick, OTM.instConfig, atkOTM]
+
+-- V8 (attack 14): InOneTape101 with a free `steps` read off the machine:
+-- `steps := if MCSP then 1 else 2`.  With the absorbing atkOTM the halt
+-- control is 1 at BOTH steps 1 and 2, so `correct` in the MCSP-false branch
+-- forces `MCSP n (s n) T` from nothing -- unprovable.  (The re-check's
+-- original toggling machine is rejected earlier, at the OTM structure's
+-- `haltAbsorb` field.)
+private noncomputable def atkSteps (s : Nat → Nat) (N : Nat) (T : Array Bool) : Nat :=
+  if MCSP (Nat.log2 N) (s (Nat.log2 N)) T then 1 else 2
+
+theorem everything_untied_trivial_freeSteps (s : Nat → Nat) : InOneTape101 s := by
+  refine ⟨{ m := atkOTM
+            steps := atkSteps s
+            halts := ?_
+            correct := ?_ }, 2, 0, ?_⟩
+  · intro n T _
+    refine ⟨1, ?_, ?_⟩
+    · show 1 ≤ atkSteps s (2 ^ n) T
+      unfold atkSteps
+      rw [Nat.log2_two_pow]
+      by_cases h : MCSP n (s n) T <;> simp [h]
+    · rw [atk_ctrl1]; omega
+  · intro n T _
+    have hlog : Nat.log2 (2 ^ n) = n := Nat.log2_two_pow
+    unfold atkSteps
+    rw [hlog]
+    by_cases h : MCSP n (s n) T
+    · have hstep : (if MCSP n (s n) T then 1 else 2) = 1 := by simp [h]
+      rw [hstep]
+      exact ⟨fun _ => h, fun _ => by rw [atk_ctrl1]⟩
+    · have hstep : (if MCSP n (s n) T then 1 else 2) = 2 := by simp [h]
+      rw [hstep]
+      exact ⟨fun hc => by rw [atk_ctrl2] at hc; omega, fun hm => absurd hm h⟩
+  · intro n N T _ hN _
+    have hN1 : 0 < N := by rw [hN]; exact Nat.two_pow_pos n
+    have hle : atkSteps s N T ≤ 2 := by
+      unfold atkSteps
+      split <;> omega
+    calc (atkSteps s N T) ^ 200 ≤ 2 ^ 200 := Nat.pow_le_pow_left hle 200
+      _ ≤ 2 ^ 200 * N ^ 202 := Nat.le_mul_of_pos_right _ (Nat.pow_pos hN1)
+
+-- V8b (attack 14b): InOneTape101Tied with CONSTANT `steps := 2` and the
+-- witness `j` chosen by the answer: j := 1 when MCSP (b := true), j := 2
+-- when not (b := false).  The prefix condition pins j to the first halt (1),
+-- so the j := 2 choice dies at the prefix component (j' = 1 has control 1,
+-- not 0) -- the exact door the re-check's free-`j` attack used.
+theorem everything_tied_trivial_freeSteps (s : Nat → Nat) : InOneTape101Tied s := by
+  refine ⟨{ m := atkOTM
+            steps := fun _ _ => 2
+            ties := ?_ }, 2, 0, ?_⟩
+  · intro n T _
+    by_cases h : MCSP n (s n) T
+    · refine ⟨true, ⟨fun _ => h, fun _ => rfl⟩, ⟨1, by simp, ?_, ?_, ?_⟩⟩
+      · intro j' hj'
+        cases j' with
+        | zero => rfl
+        | succ k => omega
+      · rw [atk_ctrl1]; omega
+      · simp [atk_ctrl1]
+    · refine ⟨false, ⟨fun hb => absurd hb (by decide), fun hm => absurd hm h⟩,
+          ⟨2, by simp, ?_, ?_, ?_⟩⟩
+      · intro j' hj'
+        have hj01 : j' = 0 ∨ j' = 1 := by omega
+        rcases hj01 with h' | h'
+        · subst h'; rfl
+        · subst h'; rw [atk_ctrl1]
+      · rw [atk_ctrl1]; omega
+      · simp [atk_ctrl1]
+  · intro n N T _ hN _
+    have hN1 : 0 < N := by rw [hN]; exact Nat.two_pow_pos n
+    exact Nat.le_mul_of_pos_right _ (Nat.pow_pos hN1)
+
+-- V9 (attack 15): PEqualsNP without hPnp.  D := decide (V.lang), the machine
+-- atkOTM, time := 2, k := 2, and the RunsIn witness j chosen by V.lang:
+-- j := 1 when V.lang (b := true), j := 2 when not (b := false).  Same death:
+-- the prefix condition pins j to the first halt, so j := 2 dies at the prefix
+-- component (j' = 1 has control 1), and the b-tie dies with it.
+theorem pEqualsNP_true_freeJ : PEqualsNP := by
+  intro V _hcb _hsb
+  refine ⟨fun n s T => decide (V.lang n s T), atkOTM, fun _ => 2, 2, ?_, ?_, ?_⟩
+  · intro ℓ
+    show 2 ≤ 2 * (ℓ + 1) ^ 2
+    have h : 0 < (ℓ + 1) ^ 2 := Nat.pow_pos (by omega)
+    omega
+  · intro n s T
+    rw [decide_eq_true_eq]
+  · intro n s T
+    by_cases h : V.lang n s T
+    · refine ⟨1, by simp, ?_, ?_, ?_⟩
+      · intro j' hj'
+        cases j' with
+        | zero => rfl
+        | succ k => omega
+      · rw [atk_inst1]; omega
+      · rw [decide_eq_true_eq]
+        simp [atk_inst1, h]
+    · refine ⟨2, by simp, ?_, ?_, ?_⟩
+      · intro j' hj'
+        have hj01 : j' = 0 ∨ j' = 1 := by omega
+        rcases hj01 with h' | h'
+        · subst h'; rfl
+        · subst h'; rw [atk_inst1]
+      · rw [atk_inst2]; omega
+      · rw [decide_eq_true_eq]
+        simp [atk_inst2]

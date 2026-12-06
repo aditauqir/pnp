@@ -273,16 +273,24 @@ each claimed cost to an actual run.*
 
 This section formalizes the smallest machine whose step count is definitional,
 a one-tape machine over the Boolean truth-table input, and ties the bounds to
-it.  Three constraints close the free-field doors:
+it.  Four constraints close the free-field doors (the two marked [R] are the
+re-check's fixes for the toggling / free-run-length satisfiers):
 
-* the control set is FINITE -- a bound `states` with `ctrlOk` keeping `delta`
-  inside `[0, states)`, so the control cannot hold an unbounded lookup table;
+* the control set is FINITE and NONEMPTY [R] -- a bound `states` with
+  `statesPos` (`0 < states`, so the start control `0` is legal) and `ctrlOk`
+  keeping `delta` inside `[0, states)`, so the control cannot hold an
+  unbounded lookup table and `states := 0` (which made `ctrlOk` vacuous) is
+  excluded;
+* halt controls are ABSORBING [R] -- `haltAbsorb` forces `delta c _ = (c, _, _)`
+  for every `1 ≤ c < states`, so halting is terminal and the halt control is
+  frozen at the first halt;
 * the initializer is a FIXED term -- `startConfig` loads only the truth table
   `T` into cells `0 .. T.size - 1` and starts at control `0`, and `instConfig`
   additionally encodes the instance parameters `n`, `s` (in unary, after `T`),
   so the initializer reads only the instance and cannot write the answer into
   the control;
-* `steps` / `time` are the HALTING TIME of that fixed start, tied by `RunsIn`.
+* `steps` / `time` are the HALTING TIME of that fixed start, tied by `RunsIn`,
+  whose prefix condition pins the run-length witness `j` to the FIRST halt.
 
 Each tick also does bounded machine work (`work`), which is what `updateTime`
 bounds at the streaming level.  The same `runK` / `HaltsIn` / `RunsIn` package
@@ -307,8 +315,12 @@ structure OTMConfig where
     with move `0 = left`, `1 = right`, `2 = stay`, and a bound `work` on the
     machine work of one tick.  `ctrlOk` keeps the next control inside the
     finite set, so the machine is a genuine Turing machine up to encoding (an
-    infinite control could still hold a lookup table).  Only the STEP COUNT and
-    the work of its runs are used downstream. -/
+    infinite control could still hold a lookup table).  `statesPos` makes the
+    start control `0` legal, and `haltAbsorb` makes every halt control
+    absorbing: a control `c ≥ 1` maps to itself under every transition, so
+    halting is terminal and the control at the first halt is pinned by the
+    run -- a machine can no longer toggle between `1` and `2` to encode a
+    proof-chosen answer. -/
 structure OTM where
   /-- Number of control states; every control value is `< states`. -/
   states : Nat
@@ -316,8 +328,15 @@ structure OTM where
   delta : Nat → Bool → Nat × Nat × Bool
   /-- Machine work done in one tick. -/
   work : Nat
+  /-- The control set is nonempty: the start control `0` is a legal control. -/
+  statesPos : 0 < states
   /-- The control set is finite: `delta` never leaves `[0, states)`. -/
   ctrlOk : ∀ c bit, c < states → (delta c bit).1 < states
+  /-- Halt controls are absorbing: `delta c _ = (c, _, _)` for every
+      `1 ≤ c < states`.  This is the re-check's fix for the toggling
+      satisfiers: once the machine halts, the halt control is frozen, so the
+      answer read by `RunsIn` cannot be steered by choosing the run length. -/
+  haltAbsorb : ∀ c bit, 1 ≤ c → c < states → (delta c bit).1 = c
 
 /-- One primitive step of the machine. -/
 def OTM.tick (m : OTM) (c : OTMConfig) : OTMConfig :=
@@ -373,10 +392,100 @@ def OTM.HaltsIn (m : OTM) (c : OTMConfig) (k : Nat) : Prop :=
 
 /-- The machine halts within `k` steps from `c` reading answer `b`
     (accept ⇔ `b`).  `RunsIn` is the execution relation: it ties the budget `k`
-    to an actual run of length `j ≤ k`, so `k` can no longer be a free field. -/
+    to an actual run of length `j ≤ k`, so `k` can no longer be a free field.
+    The witness `j` is not free either: the prefix condition forces `j` to be
+    the FIRST halt time of the run, and with `haltAbsorb` the control at `j`
+    is frozen (it equals the control at every later step), so the answer `b`
+    is determined by `(m, c)` alone.  A proof can no longer choose `j` -- or a
+    toggling machine alternating `1` and `2` -- to match a preselected
+    answer. -/
 def OTM.RunsIn (m : OTM) (c : OTMConfig) (k : Nat) (b : Bool) : Prop :=
-  ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0 ∧
+  ∃ j ≤ k, (∀ j' < j, (OTM.runK m c j').ctrl = 0) ∧
+    (OTM.runK m c j).ctrl ≠ 0 ∧
     ((b = true) ↔ (OTM.runK m c j).ctrl = 1)
+
+/-- Every control encountered along a run stays `< states`: the start control
+    is legal (`statesPos` gives `0 < states`) and `ctrlOk` preserves the
+    invariant. -/
+theorem OTM.runK_ctrl_lt (m : OTM) : ∀ (c : OTMConfig), c.ctrl < m.states →
+    ∀ k, (OTM.runK m c k).ctrl < m.states := by
+  intro c hc k
+  induction k generalizing c with
+  | zero => exact hc
+  | succ j ih =>
+    exact ih (OTM.tick m c) (m.ctrlOk c.ctrl (c.tape c.head) hc)
+
+/-- One tick from a halt control stays at that control (`haltAbsorb`). -/
+theorem OTM.tick_ctrl_absorb (m : OTM) (c : OTMConfig)
+    (h1 : 1 ≤ c.ctrl) (h2 : c.ctrl < m.states) :
+    (OTM.tick m c).ctrl = c.ctrl :=
+  m.haltAbsorb c.ctrl (c.tape c.head) h1 h2
+
+/-- Composition of runs: `a + b` steps from `c` equals `b` steps from the
+    configuration reached after `a` steps. -/
+theorem OTM.runK_add (m : OTM) (c : OTMConfig) (a b : Nat) :
+    OTM.runK m c (a + b) = OTM.runK m (OTM.runK m c a) b := by
+  induction a generalizing c with
+  | zero => simp [OTM.runK]
+  | succ i ih =>
+    have e : i.succ + b = (i + b).succ := by omega
+    rw [e]
+    have u1 : OTM.runK m c (i + b).succ = OTM.runK m (OTM.tick m c) (i + b) := rfl
+    have u2 : OTM.runK m c i.succ = OTM.runK m (OTM.tick m c) i := rfl
+    rw [u1, u2]
+    exact ih (OTM.tick m c)
+
+/-- After a halt the control is frozen: `d` steps past the halt carry the same
+    control (`haltAbsorb`). -/
+theorem OTM.runK_ctrl_halt_eq (m : OTM) (c : OTMConfig) (j : Nat)
+    (h1 : 1 ≤ (OTM.runK m c j).ctrl)
+    (h2 : (OTM.runK m c j).ctrl < m.states) :
+    ∀ d, (OTM.runK m c (j + d)).ctrl = (OTM.runK m c j).ctrl := by
+  intro d
+  induction d with
+  | zero => rfl
+  | succ i ih =>
+    have e : j + i.succ = (j + i) + 1 := by omega
+    rw [e, OTM.runK_add]
+    have u : OTM.runK m (OTM.runK m c (j + i)) 1 =
+        OTM.tick m (OTM.runK m c (j + i)) := rfl
+    rw [u, OTM.tick_ctrl_absorb]
+    · exact ih
+    · have hih := ih
+      omega
+    · rw [ih]
+      exact h2
+
+/-- The LEAST halt within `k` steps, by strong induction on `k` (written by
+    hand because this toolchain has no `Nat.find`): if the machine halts
+    somewhere in `[0, k]`, there is a least such `j`, and the control is `0`
+    at every step before it. -/
+theorem OTM.exists_first_halt (m : OTM) (c : OTMConfig) :
+    ∀ k, (∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0) →
+      ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0 ∧
+        ∀ j' < j, (OTM.runK m c j').ctrl = 0 := by
+  intro k
+  refine Nat.strongRecOn (motive := fun k =>
+    (∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0) →
+    ∃ j ≤ k, (OTM.runK m c j).ctrl ≠ 0 ∧
+      ∀ j' < j, (OTM.runK m c j').ctrl = 0) k ?_
+  intro k ih h
+  obtain ⟨w, hwk, hw⟩ := h
+  by_cases hmin : ∀ j' < w, (OTM.runK m c j').ctrl = 0
+  · exact ⟨w, hwk, hw, hmin⟩
+  · have hex : ∃ j' < w, (OTM.runK m c j').ctrl ≠ 0 := by
+      rcases Classical.em
+          (∃ j' < w, (OTM.runK m c j').ctrl ≠ 0) with hex | hex
+      · exact hex
+      · exfalso
+        apply hmin
+        intro j' hj'
+        rcases Classical.em ((OTM.runK m c j').ctrl = 0) with hz | hz
+        · exact hz
+        · exact absurd ⟨j', hj', hz⟩ hex
+    obtain ⟨w', hw'lt, hw'ne⟩ := hex
+    obtain ⟨l, hlw', hpl, hminl⟩ := ih w' (by omega) ⟨w', Nat.le_refl _, hw'ne⟩
+    exact ⟨l, by omega, hpl, hminl⟩
 
 -- ---------------------------------------------------------------------------
 -- Section 5. Verifier-form P = NP and the poly-time decider for MCSP
@@ -401,11 +510,12 @@ structure PolyTimeVerifier where
 verification (`stepBits` polynomial) has a polynomial-time decider, and the
 decider's runtime is the HALTING TIME of a one-tape machine that reads the
 instance.  The `RunsIn` tie is what makes `time` a real run length rather than
-a free field: the machine started in `instConfig n s T` halts within
-`time (instSize n s T)` ticks (witness `j`) and its halt control reads
-`D n s T`.  Together with `V.correct` / `V.stepOk` (the verifier's own
-guarantees, discharged by `mcspVerifier` below), this is the engine the
-magnification headline consumes. -/
+a free field: the machine started in `instConfig n s T` makes an actual run
+whose FIRST halt is at some `j ≤ time (instSize n s T)` -- the prefix
+condition of `RunsIn` pins `j`, and `haltAbsorb` freezes the control there --
+and the frozen halt control reads `D n s T`.  Together with `V.correct` /
+`V.stepOk` (the verifier's own guarantees, discharged by `mcspVerifier`
+below), this is the engine the magnification headline consumes. -/
 def PEqualsNP : Prop :=
   ∀ V : PolyTimeVerifier,
     (∃ a da, ∀ n s, V.certBits n s ≤ a * (2 ^ n + s + 1) ^ da) →
@@ -1040,18 +1150,20 @@ structure; Section 10.5 does the same at the decider level (the fix for
 `PolynomialDecider`).  The free-field doors the review flagged are closed:
 `TiedOneTape` carries the machine and starts from the canonical `startConfig T`
 (which reads only the truth table), and `steps` is tied to an actual run
-through `OTM.RunsIn` -- so `steps` is a real halting time, not a free natural
-number.  Nothing below changes the headline arithmetic: `core_bound`,
+through `OTM.RunsIn` -- whose prefix condition pins the run-length witness to
+the FIRST halt and whose `haltAbsorb` freezes the halt control -- so `steps`
+is a real halting time, not a free natural number.  Nothing below changes the headline arithmetic: `core_bound`,
 `sRat_pow_regime1` and `sRat_pow_regime2` are reused unchanged.
 -/
 
 /-- A one-tape algorithm whose step bound is the halting time of a concrete
     machine, tied through the execution relation.  `steps (2^n) T` is the
     halting time of `m` started in the canonical `startConfig T`; `ties`
-    packages the tie via `OTM.RunsIn`: some answer Bool `b` is the MCSP
-    answer, and the machine makes an actual run of length `j ≤ steps` that
-    halts reading `b`.  No free `init` and no free `steps`: the start
-    configuration reads only `T`, and `steps` is a real run length. -/
+    packages the tie via `OTM.RunsIn`: the machine makes an actual run whose
+    FIRST halt (pinned by the prefix condition, frozen by `haltAbsorb`) is at
+    some `j ≤ steps`, and the frozen halt control reads the MCSP answer `b`.
+    No free `init` and no free `steps`: the start configuration reads only
+    `T`, and `steps` is a real run length. -/
 structure TiedOneTape (s : Nat → Nat) where
   m : OTM
   steps : (N : Nat) → Array Bool → Nat
@@ -1224,6 +1336,26 @@ theorem tiedDecider_runCost (lang : Nat → Array Bool → Prop) (D : TiedDecide
         rw [ite_eq_right hnot] at h
         exact absurd h (by decide)
   · intro n T
-    refine ⟨D.time T.size, Nat.le_refl _, D.halts n T, ?_⟩
-    exact if_ctrl_eq
+    -- the FIRST halt of `D.m` on `startConfig T` within the budget
+    -- (`halts` guarantees a halt by `time T.size`; `exists_first_halt`
+    -- pinches the least one and the prefix before it)
+    obtain ⟨j0, hj0k, hj0, hj0min⟩ :=
+      OTM.exists_first_halt D.m (OTM.startConfig T) (D.time T.size)
+        ⟨D.time T.size, Nat.le_refl _, D.halts n T⟩
+    have hpos : 1 ≤ (OTM.runK D.m (OTM.startConfig T) j0).ctrl := by omega
+    have hlt : (OTM.runK D.m (OTM.startConfig T) j0).ctrl < D.m.states :=
+      OTM.runK_ctrl_lt D.m (OTM.startConfig T)
+        (by show (0 : Nat) < D.m.states; exact D.m.statesPos) j0
+    -- the halt control at `time T.size` equals the one at the first halt
+    -- (`haltAbsorb` freezes it)
+    have hfrz : (OTM.runK D.m (OTM.startConfig T) (D.time T.size)).ctrl =
+        (OTM.runK D.m (OTM.startConfig T) j0).ctrl := by
+      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hj0k
+      rw [hd]
+      exact OTM.runK_ctrl_halt_eq D.m (OTM.startConfig T) j0 hpos hlt d
+    refine ⟨j0, hj0k, hj0min, hj0, ?_⟩
+    · show ((if (OTM.runK D.m (OTM.startConfig T) (D.time T.size)).ctrl = 1
+          then true else false) = true ↔
+        (OTM.runK D.m (OTM.startConfig T) j0).ctrl = 1)
+      rw [if_ctrl_eq, hfrz]
 

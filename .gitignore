@@ -10,3 +10,10 @@ __pycache__/
 .env
 .env.*
 
+
+# assembled vacuity test file (reproducible: magnification.lean + vacuity_test.lean)
+final_solution/magnification/magnification_vacuity.lean
+
+# LaTeX build byproducts (magnification paper; witnesses/logs/*.log are tracked audit trails)
+final_solution/magnification/*.aux
+final_solution/magnification/*.log
