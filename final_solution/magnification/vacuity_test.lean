@@ -24,8 +24,8 @@ The expected result: `lean` exits 1 with exactly the 13 attack failures
 recorded in `obligations.md` section 6 -- every attack fails at its intended
 field, nothing else breaks.  The `sorry`/`hPnp` warnings are cosmetic (they
 mark the attacked theorems propagating the helper-def failure -- exactly the
-point).  Error-map convention: assembled line - 1229 - 53 = attack-section line (the
-file `magnification.lean` has 1229 lines; this 53-line header is followed by
+point).  Error-map convention: assembled line - 1229 - 54 = attack-section line (the
+file `magnification.lean` has 1229 lines; this 54-line header is followed by
 the attack section, which is `vacuity_block` appended verbatim).  The map
 below lists attack-section lines.
 

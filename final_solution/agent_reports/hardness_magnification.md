@@ -99,7 +99,7 @@ All under `final_solution/magnification/`:
 - `mcsp_probe_sharing.rs` (684 lines) — gate-sharing regression test.
 - `mcsp_probe_knuth.rs` (224 lines) — formula-size oracle, `n = 3, 4`.
 - `mcsp_sharing_fixture.txt` — frozen witness + assertions.
-- `vacuity_test.lean` (374 lines, new this round) — the reviewer's 13
+- `vacuity_test.lean` (373 lines, new this round) — the reviewer's 13
   satisfiers, re-run against the refactored interfaces; header documents the
   assembly command and the expected 13-failure error map.
 - `IEEE_magnification.tex` / `.pdf` (new this round) — IEEE-format paper

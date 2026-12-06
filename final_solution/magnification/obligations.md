@@ -235,7 +235,7 @@ probes are honest about their scope for the same reason.
 ## 6. Vacuity re-test (the reviewer's satisfiers, new interfaces)
 
 The review's C1–C3 satisfiers were re-run against the refactored interfaces
-(the 374-line attack file is preserved as [`vacuity_test.lean`](vacuity_test.lean)
+(the 373-line attack file is preserved as [`vacuity_test.lean`](vacuity_test.lean)
 — append it to a copy of `magnification.lean` and compile; each attack must
 FAIL to compile, each at its intended field).  All 13 fail:
 
