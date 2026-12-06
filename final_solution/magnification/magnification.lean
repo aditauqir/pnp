@@ -319,3 +319,180 @@ theorem mcsp_poly_decidable (hPnp : PEqualsNP) :
   obtain ⟨D, time, k, htime, hcorr⟩ := hPnp mcspVerifier
   exact ⟨D, time, k, htime, fun n s T => hcorr n s T⟩
 
+-- ---------------------------------------------------------------------------
+-- Section 5. Time-constructibility, streaming and one-tape algorithms
+-- ---------------------------------------------------------------------------
+
+/-!
+Time-constructibility, modelled by the closure system the argument uses.
+Each constructor is a standard fact about the usual notion (a machine writes
+the binary representation of `s(n)` in time polynomial in the output size):
+from a program for `f` one gets programs for `k * f`, `f + k`, `f / k`,
+`2 ^ f`, and `max (f) (g)` with the same guarantee.  See OS18 section 2 and
+MMW section 2 for the standard notion this mirrors.
+-/
+inductive TimeConstructible : (Nat → Nat) → Prop
+  | idF : TimeConstructible (fun n => n)
+  | constF (k : Nat) : TimeConstructible (fun _ => k)
+  | addF {f : Nat → Nat} (k : Nat) :
+      TimeConstructible f → TimeConstructible (fun n => f n + k)
+  | mulF {f : Nat → Nat} (k : Nat) :
+      TimeConstructible f → TimeConstructible (fun n => k * f n)
+  | divF {f : Nat → Nat} (k : Nat) :
+      TimeConstructible f → TimeConstructible (fun n => f n / k)
+  | pow2F {f : Nat → Nat} :
+      TimeConstructible f → TimeConstructible (fun n => 2 ^ f n)
+  | maxF {f g : Nat → Nat} :
+      TimeConstructible f → TimeConstructible g →
+        TimeConstructible (fun n => max (f n) (g n))
+
+/-- sRat a b n = max n (2^{ceil(a*n/b)}): the threshold family MCSP[2^{beta n}]
+with beta = a/b, ceilings kept inside the natural numbers and padded so that
+s(n) >= n, which the streaming construction of obligation A1 requires.
+The ceiling is written `(a*n + (b-1))/b` so that it is literally in the
+closure system of `TimeConstructible` (no subtraction of a variable). -/
+def sRat (a b n : Nat) : Nat :=
+  max n (2 ^ ((a * n + (b - 1)) / b))
+
+theorem sRat_timeConstructible (a b : Nat) :
+    TimeConstructible (fun n => sRat a b n) := by
+  have h1 : TimeConstructible (fun n => a * n) :=
+    TimeConstructible.mulF a TimeConstructible.idF
+  have h2 : TimeConstructible (fun n => a * n + (b - 1)) :=
+    TimeConstructible.addF (b - 1) h1
+  have h3 : TimeConstructible (fun n => (a * n + (b - 1)) / b) :=
+    TimeConstructible.divF b h2
+  have h4 : TimeConstructible (fun n => 2 ^ ((a * n + (b - 1)) / b)) :=
+    TimeConstructible.pow2F h3
+  have h5 : TimeConstructible (fun n => max n (2 ^ ((a * n + (b - 1)) / b))) :=
+    TimeConstructible.maxF TimeConstructible.idF h4
+  exact h5
+
+structure StreamingAlgorithm (s : Nat → Nat) where
+  /-- State after reading the first k bits of the truth table. -/
+  State : Type
+  init : State
+  step : State → Bool → State
+  finish : State → Bool
+  /-- Update time per input bit, indexed by the variable count n. -/
+  updateTime : Nat → Nat
+  correct : ∀ n T, T.size = 2 ^ n →
+    (finish (T.foldl step init) = true ↔ MCSP n (s n) T)
+
+structure OneTapeAlgorithm (s : Nat → Nat) where
+  run : (N : Nat) → Array Bool → Bool
+  steps : (N : Nat) → Array Bool → Nat
+  correct : ∀ n T, T.size = 2 ^ n →
+    (run (2 ^ n) T = true ↔ MCSP n (s n) T)
+
+/-- MCSP[s] is decidable by a one-tape algorithm in "C * N^{1.01} time",
+encoded by 200th powers so every exponent stays a natural number:
+time <= C * N^{1.01} iff time^200 <= C^200 * N^202. -/
+def InOneTape101 (s : Nat → Nat) : Prop :=
+  ∃ M : OneTapeAlgorithm s, ∃ C n0,
+    ∀ n N T, n0 ≤ n → N = 2 ^ n → T.size = N →
+      (M.steps N T) ^ 200 ≤ C ^ 200 * N ^ 202
+
+def OneTapeHard101 (s : Nat → Nat) : Prop := ¬ InOneTape101 s
+
+-- ---------------------------------------------------------------------------
+-- Section 6. Arithmetic support
+-- ---------------------------------------------------------------------------
+
+/-- Ceiling form of division: `n ≤ b * ceil(n / b)`, with the ceiling
+written `(n + (b-1)) / b`. -/
+theorem mul_sRat_div_ge (n b : Nat) (hb : 0 < b) :
+    n ≤ b * ((n + (b - 1)) / b) := by
+  have h1 := Nat.div_add_mod (n + (b - 1)) b
+  have h2 := Nat.mod_lt (n + (b - 1)) hb
+  omega
+
+/-- Companion upper bound `(n + (b-1)) / b * b ≤ n + (b-1)`, in the
+commuted form used by the exponent bookkeeping. -/
+theorem sRat_div_mul_le (n b : Nat) :
+    (n + (b - 1)) / b * b ≤ n + (b - 1) := by
+  have h1 := Nat.div_add_mod (n + (b - 1)) b
+  have h2 : b * ((n + (b - 1)) / b) = (n + (b - 1)) / b * b := Nat.mul_comm _ _
+  omega
+
+/-- `b ≤ (n + (b-1)) / b` whenever `b * b ≤ n`. -/
+theorem b_le_div (n b : Nat) (hb : 0 < b) (h : b * b ≤ n) :
+    b ≤ (n + (b - 1)) / b := by
+  rw [Nat.le_div_iff_mul_le hb]
+  omega
+
+/-- Unfolding of `sRat 1` with the `1 * n` normalized to `n`. -/
+theorem sRat_one_eq (b n : Nat) :
+    sRat 1 b n = max n (2 ^ ((n + (b - 1)) / b)) := by
+  show max n (2 ^ ((1 * n + (b - 1)) / b)) = max n (2 ^ ((n + (b - 1)) / b))
+  rw [Nat.one_mul]
+
+theorem two_mul_add_one_le_two_pow (m : Nat) : 2 * (4 + m) + 1 ≤ 2 ^ (4 + m) := by
+  induction m with
+  | zero => decide
+  | succ j ih =>
+    have e : 4 + (j + 1) = (4 + j) + 1 := by omega
+    rw [e]
+    have h2 : 2 ≤ 2 ^ (4 + j) := by
+      calc 2 = 2 ^ 1 := by decide
+        _ ≤ 2 ^ (4 + j) := Nat.pow_le_pow_right (by decide) (by omega)
+    have hpow : 2 ^ ((4 + j) + 1) = 2 ^ (4 + j) * 2 := Nat.pow_succ _ _
+    calc 2 * ((4 + j) + 1) + 1 = (2 * (4 + j) + 1) + 2 := by omega
+      _ ≤ 2 ^ (4 + j) + 2 := by omega
+      _ ≤ 2 ^ (4 + j) + 2 ^ (4 + j) := by omega
+      _ = 2 ^ (4 + j) * 2 := by omega
+      _ = 2 ^ ((4 + j) + 1) := hpow.symm
+
+theorem two_pow_ge_sq (k : Nat) (hk : 4 ≤ k) : k * k ≤ 2 ^ k := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
+  induction m with
+  | zero => decide
+  | succ j ih =>
+    have e : 4 + (j + 1) = (4 + j) + 1 := by omega
+    rw [e]
+    have h1 : 2 * (4 + j) + 1 ≤ 2 ^ (4 + j) := two_mul_add_one_le_two_pow j
+    have hpow : 2 ^ ((4 + j) + 1) = 2 ^ (4 + j) * 2 := Nat.pow_succ _ _
+    have hexp : ((4 + j) + 1) * ((4 + j) + 1)
+        = (4 + j) * (4 + j) + (2 * (4 + j) + 1) := by
+      have e1 : ((4 + j) + 1) * ((4 + j) + 1)
+          = (4 + j) * ((4 + j) + 1) + ((4 + j) + 1) := by
+        rw [Nat.add_mul, Nat.one_mul]
+      have e2 : (4 + j) * ((4 + j) + 1) = (4 + j) * (4 + j) + (4 + j) := by
+        rw [Nat.mul_add, Nat.mul_one]
+      rw [e1, e2]
+      omega
+    calc ((4 + j) + 1) * ((4 + j) + 1)
+        = (4 + j) * (4 + j) + (2 * (4 + j) + 1) := hexp
+      _ ≤ 2 ^ (4 + j) + 2 ^ (4 + j) := by omega
+      _ = 2 ^ (4 + j) * 2 := by omega
+      _ = 2 ^ ((4 + j) + 1) := hpow.symm
+
+theorem sq_le_two_pow_add_one (b : Nat) (hb : 4 ≤ b) : b * b ≤ 2 ^ (b + 1) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hb
+  induction m with
+  | zero => decide
+  | succ j ih =>
+    have e1 : 4 + (j + 1) = (4 + j) + 1 := by omega
+    rw [e1]
+    have hlin : 2 * (4 + j) + 1 ≤ 2 ^ (4 + j) := two_mul_add_one_le_two_pow j
+    have hX : 2 ^ (4 + j) ≤ 2 ^ ((4 + j) + 1) :=
+      Nat.pow_le_pow_right (by decide) (by omega)
+    have hpow : 2 ^ (((4 + j) + 1) + 1) = 2 ^ (4 + j) * 2 * 2 := by
+      rw [show ((4 + j) + 1) + 1 = (4 + j) + 2 from by omega, Nat.pow_add,
+        show (2 : Nat) ^ 2 = 2 * 2 from by decide, ← Nat.mul_assoc]
+    have hexp : ((4 + j) + 1) * ((4 + j) + 1)
+        = (4 + j) * (4 + j) + (2 * (4 + j) + 1) := by
+      have e1 : ((4 + j) + 1) * ((4 + j) + 1)
+          = (4 + j) * ((4 + j) + 1) + ((4 + j) + 1) := by
+        rw [Nat.add_mul, Nat.one_mul]
+      have e2 : (4 + j) * ((4 + j) + 1) = (4 + j) * (4 + j) + (4 + j) := by
+        rw [Nat.mul_add, Nat.mul_one]
+      rw [e1, e2]
+      omega
+    calc ((4 + j) + 1) * ((4 + j) + 1)
+        = (4 + j) * (4 + j) + (2 * (4 + j) + 1) := hexp
+      _ ≤ 2 ^ ((4 + j) + 1) + 2 ^ (4 + j) := by omega
+      _ ≤ 2 ^ ((4 + j) + 1) + 2 ^ ((4 + j) + 1) := by omega
+      _ = 2 ^ ((4 + j) + 1) * 2 := by omega
+      _ = 2 ^ (((4 + j) + 1) + 1) := hpow.symm
+
