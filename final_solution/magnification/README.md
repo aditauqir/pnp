@@ -24,12 +24,12 @@ proven.
 
 | file | lines | role |
 |---|---|---|
-| `magnification.lean` | 1229 | the artifact: `MCSP` predicate, verifier, `sRat` arithmetic, headline theorem, `OTM` machine model + `RunsIn` execution ties (Sections 4, 10, 10.5) |
+| `magnification.lean` | 1361 | the artifact: `MCSP` predicate, verifier, `sRat` arithmetic, headline theorem, `OTM` machine model (`statesPos`/`haltAbsorb`) + prefix-pinned `RunsIn` execution ties (Sections 4, 10, 10.5) |
 | `mcsp_probe.rs` | 182 | concatenation `R` model (independent cross-check + spot values) |
 | `mcsp_probe_knuth.rs` | 224 | formula-size oracle; `n = 3` and `n = 4`, validated against published counts |
 | `mcsp_probe_sharing.rs` | 684 | gate-sharing regression test: formula vs DAG vs depth; finds the witness |
 | `mcsp_sharing_fixture.txt` | 13 | frozen witness (`0x377a`) + its six gates + assertions |
-| `vacuity_test.lean` | 373 | the reviewer's 13 satisfiers re-run against the refactored interfaces; all 13 must fail (see `obligations.md` §6) |
+| `vacuity_test.lean` | 554 | the reviewer's satisfiers + the re-check's 3 round-3 attacks re-run against the refactored interfaces; all 16 must fail (see `obligations.md` §6) |
 | `probe_results.md` | — | probe models, results, literature cross-check, limits |
 | `obligations.md` | — | exact theorem statement, axioms A1/A2, machine-model description, vacuity re-test, locality barrier |
 | `IEEE_magnification.tex/.pdf` | — | IEEE-format paper: the formalization, the machine model + execution ties, the vacuity re-test |
@@ -41,7 +41,7 @@ proven.
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
-lean magnification.lean        # exit 0, ~1.3 s, no sorry, no warning
+lean magnification.lean        # exit 0, ~2 s, no sorry, no warning
 ```
 
 **Rust** (GNU target — the MSVC toolchain here has no linker; gcc at
@@ -69,11 +69,15 @@ judge by exit code and output text.)
   in a canonical start (`startConfig`/`instConfig`), tied by `RunsIn` — so
   `steps = 0`/`time = 0` is impossible (the start control is `0`) and the
   `StreamingAlgorithm` prefix state bound (`stateOk`) kills the buffer-then-
-  collapse attack.
-- **Vacuity re-test.**  The reviewer's 13 satisfiers (free `run`/`cost`,
-  `steps := 0`, `time := 0`, `updateTime := 0`, last-bit/buffer streamers)
-  were re-run against the refactored interfaces; **all 13 fail to compile**,
-  each at its intended field (see `obligations.md` §6).
+  collapse attack.  The round-3 hole fix adds `statesPos`/`haltAbsorb` (the
+  halt control absorbs, killing the 1↔2 toggling machine) and a prefix-pinned
+  `RunsIn` (the witness `j` is the FIRST halt), closing the re-check's
+  free-`steps`/free-`j` doors.
+- **Vacuity re-test.**  The reviewer's satisfiers (free `run`/`cost`,
+  `steps := 0`, `time := 0`, `updateTime := 0`, last-bit/buffer streamers) plus
+  the DeepSeek re-check's 3 round-3 attacks (free-`steps`/free-`j`) were re-run
+  against the refactored interfaces; **all 16 fail to compile**, each at its
+  intended field (see `obligations.md` §6).
 - **Formula sizes** reproduced exactly: `n = 3` → `8 30 114 80 24`;
   `n = 4` → `10 60 456 2474 10624 24184 24640 3088`.
 - **Sharing regression.**  `DAG≤5 == formula≤5` as sets (37808 functions);

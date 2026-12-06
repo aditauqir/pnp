@@ -7,8 +7,9 @@ exactly what the fixed-`n` probes do and do not certify.  Written against
 the reviewer's three flaws: (1) formula vs DAG size, (2) cost fields untied
 from runs, (3) the scope of the 4-input experiment — and updated after the
 C1–C3 refactor that made every cost field the halting time of a concrete
-machine, plus the vacuity re-test (§6) that re-runs the reviewer's satisfiers
-against the new interfaces.
+machine, the DeepSeek re-check's round-3 hole fix (`statesPos` + `haltAbsorb`
+on the OTM, prefix-pinned `RunsIn`), and the vacuity re-test (§6) that re-runs
+the reviewer's satisfiers — now 16 attacks — against the new interfaces.
 
 ## 1. The exact theorem statement (flaw #3, scoping)
 
@@ -44,7 +45,7 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
   divergence.  The knuth probe reproduces the published per-leaf formula
   distribution exactly (`10 60 456 2474 10624 24184 24640 3088` at n = 4).
 - **Size parameter.**  `s(n) = 2^{β n}` with `β = 1/b`, kept in `Nat` by the
-  ceiling encoding (line 571):
+  ceiling encoding (line 681):
 
   ```lean
   def sRat (a b n : Nat) : Nat := max n (2 ^ ((a * n + (b - 1)) / b))
@@ -55,7 +56,7 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
   `TimeConstructible` (no subtraction of a variable).
 - **Conclusion.**  `N^{1.01}` is encoded by 200th powers so every exponent
   stays a natural number: `time ≤ C·N^{1.01}` iff `time^200 ≤ C^200·N^202`
-  (line 638):
+  (line 748):
 
   ```lean
   def InOneTape101 (s : Nat → Nat) : Prop :=
@@ -64,7 +65,7 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
         (M.steps N T) ^ 200 ≤ C ^ 200 * N ^ 202
   ```
 
-- **The headline** (line 967, and its execution-tied twin at line 1089):
+- **The headline** (line 1077, and its execution-tied twin at line 1201):
 
   ```lean
   theorem oneTape_magnification (hPnp : PEqualsNP) :
@@ -89,7 +90,7 @@ asymptotic content enters only through the two cited axioms below.
 
 ## 2. The two external axioms
 
-**A1 — `mcsp_streaming_under_PNP`** (line 932, an `axiom`).
+**A1 — `mcsp_streaming_under_PNP`** (line 1042, an `axiom`).
 
 ```lean
 axiom mcsp_streaming_under_PNP (hPnp : PEqualsNP) :
@@ -104,7 +105,7 @@ time is a fixed polynomial in the size parameter.  Source: McKay–Murray–
 Williams STOC 2019 (Thms 1.2–1.3) plus the PH collapse and a POLY-LEVELING
 argument; Oliveira–Santhanam FOCS 2018, §2.
 
-**A2 — `streaming_to_one_tape`** (line 948, an `axiom`).  Machine-carrying
+**A2 — `streaming_to_one_tape`** (line 1058, an `axiom`).  Machine-carrying
 after the refactor:
 
 ```lean
@@ -152,29 +153,33 @@ language one can take `run := language` and `cost := fun _ => 0` and satisfy
 `correct` and `costBound` at once.  The refactor (C1–C3) makes every cost
 field the halting time of a concrete machine read from a canonical start.
 
-**The machine (Section 4, lines 300–379).**  `OTMConfig` (control, head,
-tape `Nat → Bool`); `OTM` (line 312) with a FINITE control set (`states`),
-transition `delta : Nat → Bool → Nat × Nat × Bool`, per-tick work `work`, and
-`ctrlOk` keeping the control inside `[0, states)` — a genuine Turing machine
-up to encoding.  `tick` (323), `runK` (333).  Two canonical starts, both
-`ctrl := 0`, `head := 0`, reading ONLY the input: `startConfig T` (342) loads
-`T` into cells `0 .. T.size - 1`; `instConfig n s T` (359) loads `T`, a
-`true` marker, `n` in unary, a `false` marker, and `s` in unary (length
-`instSize n s T = T.size + n + s + 2`, line 350).  `HaltsIn`/`RunsIn`
-(371/377) are the execution relations: `RunsIn m c k b` asserts an actual run
-of length `j ≤ k` that halts and reads answer `b`, so `k` is a real run
-length, not a free field.
+**The machine (Section 4, lines 308–419).**  `OTMConfig` (control, head,
+tape `Nat → Bool`); `OTM` (line 324) with a FINITE control set (`states`),
+transition `delta : Nat → Bool → Nat × Nat × Bool`, per-tick work `work`,
+`ctrlOk` keeping the control inside `[0, states)`, and — added by the round-3
+hole fix — `statesPos : 0 < states` (332) and `haltAbsorb : ∀ c bit, 1 ≤ c →
+c < states → (delta c bit).1 = c` (339): once a run reaches a nonzero control
+it STAYS there, so no run can toggle between two halting controls to encode an
+answer.  `tick` (342), `runK` (352).  Two canonical starts, both `ctrl := 0`,
+`head := 0`, reading ONLY the input: `startConfig T` (361) loads `T` into
+cells `0 .. T.size - 1`; `instConfig n s T` (378) loads `T`, a `true` marker,
+`n` in unary, a `false` marker, and `s` in unary (length `instSize n s T =
+T.size + n + s + 2`, line 369).  `HaltsIn`/`RunsIn` (390/402) are the
+execution relations: `RunsIn m c k b` asserts an actual run of length `j ≤ k`
+that halts and reads answer `b`, with the round-3 prefix condition
+`∀ j' < j, (runK m c j').ctrl = 0` pinning `j` to the FIRST halt — so `k` is a
+real run length and `j` the first halting step, not free fields.
 
-**P = NP (Section 5, lines 385–419).**  `PolyTimeVerifier` (385): language,
+**P = NP (Section 5, lines 494–634).**  `PolyTimeVerifier` (494): language,
 acceptance on a witness gate list, poly `certBits`/`stepBits` bounds, and the
-verifier's own `correct`/`stepOk`.  `PEqualsNP` (409): every such verifier
+verifier's own `correct`/`stepOk`.  `PEqualsNP` (519): every such verifier
 language has a decider `D` whose runtime is the halting time of a one-tape
 machine started in `instConfig n s T`, tied by `RunsIn` at
-`time (instSize n s T)`.  `mcspVerifier` (421) discharges the verifier side
-with `certBits`/`stepBits` polynomial in `2^n + s + 1` (lines 483/502), so
-`mcsp_poly_decidable` (524) is a theorem of `PEqualsNP` alone.
+`time (instSize n s T)`.  `mcspVerifier` (531) discharges the verifier side
+with `certBits`/`stepBits` polynomial in `2^n + s + 1` (lines 593/612), so
+`mcsp_poly_decidable` (634) is a theorem of `PEqualsNP` alone.
 
-**Streaming (Section 6, lines 588–615).**  `StreamingAlgorithm s` with state
+**Streaming (Section 6, lines 698–725).**  `StreamingAlgorithm s` with state
 `Nat` (so its size is its bit-length), per-bit `step`/`finish`, and the ties:
 `workOk` (`work n ≤ updateTime n`), `workPos` (`1 ≤ work n` — the machine
 really reads the table), `stateBits`/`stateBitsOk`/`stateOk` (after reading
@@ -182,21 +187,21 @@ any prefix `k ≤ T.size` the state is `< 2 ^ stateBits n ≤ 2 ^ updateTime n` 
 the prefix bound that rules out buffering the whole table under a
 sub-exponential update time).
 
-**One-tape (Section 6, lines 617–643).**  `OneTapeAlgorithm s` carries the
+**One-tape (Section 6, lines 727–751).**  `OneTapeAlgorithm s` carries the
 machine `m`; `steps (2^n) T` is the halting time of `m` started in
 `startConfig T`; `halts` ties the budget to an actual run (`∃ j ≤ steps`,
 control ≠ 0); `correct` reads the MCSP answer at the budget.  `C = 0` and
 `steps := 0` are now impossible (the start control is `0`).
 
-**Tied structures (Sections 10/10.5, lines 1055–1219).**  `TiedOneTape`
-(1055) upgrades `OneTapeAlgorithm` so `steps` is the halting time of a
+**Tied structures (Sections 10/10.5, lines 1167–1330).**  `TiedOneTape`
+(1167) upgrades `OneTapeAlgorithm` so `steps` is the halting time of a
 concrete machine and `ties` packages the tie via `RunsIn`;
-`InOneTape101Tied` (1064); the tied axiom `streaming_to_one_tape_tied`
-(1075); the tied headline `oneTape_magnification_tied` (1089) reuses the
+`InOneTape101Tied` (1176); the tied axiom `streaming_to_one_tape_tied`
+(1187); the tied headline `oneTape_magnification_tied` (1201) reuses the
 *same* arithmetic (`core_bound`, `sRat_pow_regime1/2`) unchanged.
-`TiedDecider` (1175) does the same at the decider level, fixing
+`TiedDecider` (1287) does the same at the decider level, fixing
 `PolynomialDecider`'s `run`/`cost` independence; `tiedDecider_runCost`
-(1201) exhibits the underlying `run`/`cost` pair from a `TiedDecider`, with
+(1313) exhibits the underlying `run`/`cost` pair from a `TiedDecider`, with
 **no external axiom**, and now exports the `RunsIn` tie itself (witness
 `j := time T.size`).
 
@@ -232,12 +237,16 @@ probes are honest about their scope for the same reason.
 | A2 / A2-tied: streaming-to-one-tape | **obligated** (ToCS 2022) |
 | size machinery at `n = 3, 4` | **probes** (published counts reproduced) |
 
-## 6. Vacuity re-test (the reviewer's satisfiers, new interfaces)
+## 6. Vacuity re-test (the satisfiers, old + new interfaces)
 
-The review's C1–C3 satisfiers were re-run against the refactored interfaces
-(the 373-line attack file is preserved as [`vacuity_test.lean`](vacuity_test.lean)
-— append it to a copy of `magnification.lean` and compile; each attack must
-FAIL to compile, each at its intended field).  All 13 fail:
+The review's C1–C3 satisfiers, plus the DeepSeek re-check's three strongest
+round-3 attacks (free-`steps` / free-`j` satisfiers found AFTER the C1–C3
+refactor), were re-run against the refactored interfaces.  The 554-line attack
+file is preserved as [`vacuity_test.lean`](vacuity_test.lean) — append it to a
+copy of `magnification.lean` and compile; each attack must FAIL to compile,
+each at its intended field.  All **16** fail — 27 error sites, one per intended
+door (assembled lines 1509–1915; convention `assembled − 1361 = this-file
+line`, the map in `vacuity_test.lean`'s header):
 
 | attack | form | fails at |
 |---|---|---|
@@ -254,6 +263,22 @@ FAIL to compile, each at its intended field).  All 13 fail:
 | `mcsp_streaming_under_PNP_provable` | last-bit streamer, `updateTime := 1` | correct only |
 | `..._provable2` | `updateTime := 0`, `work := 0` | `workPos` + correct |
 | `..._provable3` | buffering streamer, `updateTime := 1` | `stateOk` + correct |
+| **`everything_untied_trivial_freeSteps`** (V8) | `steps := if MCSP then 1 else 2` | `correct` tie: MCSP-false branch forces `MCSP` from `1 = 1` |
+| **`everything_tied_trivial_freeSteps`** (V8b) | `steps := 2`, witness `j` by the answer | `RunsIn` prefix pins `j` to the first halt: `⊢ 1 = 0` |
+| **`pEqualsNP_true_freeJ`** (V9) | `time := 2`, `RunsIn` witness `j` by `V.lang` | prefix `⊢ 1 = 0` + tie `⊢ V.lang n s T` |
+
+**The round-3 hole fix.**  The re-check's original toggling machine (states 3,
+`delta 1 = 2`, `delta _ = 1`) is now rejected at the OTM structure's own
+`haltAbsorb` field (line 339), so each of V8/V8b/V9 uses the ABSORBING
+`atkOTM` (states 2, every transition lands on the absorbing control `1`) and
+chooses the run-length witness `j` by the answer.  Two fields close the door:
+`haltAbsorb` (the halt control absorbs, so a run cannot toggle 1 ↔ 2 to encode
+an answer) and the prefix-pinned `RunsIn` (line 402), which requires
+`∀ j' < j, ctrl = 0` — pinning `j` to the FIRST halt.  The answer-steering
+`j = 2` choice therefore dies at the prefix component (`j' = 1` already has
+control `1 ≠ 0`, goal `1 = 0`); V8's constant-`steps` variant dies one layer
+up, at the `correct` tie (the absorbing control is `1` whatever the answer, so
+the MCSP-false branch must prove `MCSP` from nothing).
 
 The `2 ^ n` atom in some omega counterexample reports is just the
 `T.size = 2 ^ n` hypothesis in scope; the "No usable constraints" messages

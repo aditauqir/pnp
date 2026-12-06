@@ -1,61 +1,140 @@
-# P = NP [Attempt Failed]
+<!-- Copyright (C) 2026 Adi (Noor Tauqir) - SPDX-License-Identifier: AGPL-3.0-only -->
 
-P = NP cuz why not. Built with deepseek, luna, feel free to continue. I am bored as hellll.
+# P vs NP research notes
+
+This repository is an attempt to settle **P versus NP** "by any means necessary", per the brief in [`P=NP.txt`](P=NP.txt). The chosen route is **hardness magnification** for **MCSP** (Minimum Circuit Size Problem): a *weak* lower bound on one resource magnifies into a *strong* separation of complexity classes. Concretely, the Lean artifact proves the implication **if P = NP, then MCSP at circuit size `2^(n/b)` has a one-tape `N^1.01`-time algorithm** (formalized contrapositively: if MCSP resists every such algorithm for all `b ≥ 4`, then P ≠ NP). This is the LOWER lane of the brief (NUDGE 7(b)), not a direct proof of P = NP.
 
 It is still [unsolved](https://www.claymath.org/millennium/p-vs-np/).
 
-**Status: Attempt failed.** No deterministic polynomial-time SAT decider, no worst-case polynomial bit-cost proof, and no end-to-end Lean-checked `P = NP` proof was found. The repo contains restricted solvers, probes, counterexamples, and scoped reports; none establish `P = NP`.
+## Status
 
-## In short
+**Attempt status: open / not solved.** No deterministic polynomial-time SAT decider, no worst-case polynomial bit-cost proof, and no end-to-end Lean-checked `P = NP` proof exists here. There is **no `solved_*` folder** and **no bare P = NP claim**. What this repository actually contains, honestly labeled:
 
-P=NP asks if every problem thats quick to check is also quick to solve. I tried this on 3-SAT. A proposed assignment is quick to check. My program finds one by trying every assignment, which can take exponential time. This is a correct baseline, but it does not prove P=NP. SAT is NP-complete, so one fast SAT decider with a worst-case polynomial proof would make every NP problem fast too. The runtime bound must hold in the worst case.
+- **Lean-checked:** the magnification *implication* and its arithmetic in `final_solution/magnification/magnification.lean` (Lean 4.36.0, Core + Std only, no Mathlib, no `sorry`). The headline `oneTape_magnification` is proven **from two named, cited external axioms** (streaming under P = NP; the streaming-to-one-tape simulation) plus Lean's standard `propext`/`Quot.sound`/`Classical.choice`. `mcsp_poly_decidable` and the decider-level tie `tiedDecider_runCost` need no external axiom.
+- **Vacuity record:** `vacuity_test.lean` re-runs **16 attacks** (V1..V9) on the interfaces; assembling it with the main file must make `lean` exit 1, with every attack failing at its intended field. This is the reproducibility record that the interfaces are not vacuously satisfiable.
+- **Circuit lane:** a fixed-`n` structural circuit pipeline (SystemVerilog netlists, `iverilog`/`yosys` verification, and Lean `MCSP` witnesses) that establishes exact 4-input bounds only. It is **not** an asymptotic lower bound and **not** a P ≠ NP claim.
 
-## Work so far
+The honest reading: magnification is a genuine theorem-producing pipeline, but the asymptotic side is carried by the *cited* magnification theorems, not re-derived here. Fixed-`n` probes and circuit witnesses are base checks of the machinery.
 
-- [Rust SAT solver](final_solution/solution.rs) and sample formulas
-- [3-SAT (open): Rust DPLL solver](final_solution/open_3sat/README.md) with affine and [symmetry prepasses](final_solution/open_3sat/symmetry_partition_attack.md), [signed-flip proofs](final_solution/open_3sat/signed_flip_orbits.lean), a [prepass work bound](final_solution/open_3sat/count_quotient_complexity.md), and a [padding coverage check](final_solution/open_3sat/symmetry_padding_attack.md)
-- [Lean finite-search proof](final_solution/proof.lean)
-- [Lean DPLL rule checks](final_solution/open_3sat/dpll.lean)
-- [Lean affine-factor elimination checks](final_solution/open_3sat/affine_factor_elimination.lean)
-- [Lean conditional SAT-to-NP cost transfer](final_solution/complexity_transfer.lean)
-- [CLIQUE (open): 3-SAT reduction, exact search, and Lean proof](final_solution/open_clique/README.md), plus [state-merge](final_solution/open_clique/common_neighborhood_route.md), [LP-kernel](final_solution/open_clique/lp_vertex_cover_route.md), and [degeneracy-search](final_solution/open_clique/degeneracy_order_route.md) limits
-- [Lean counterexample to a claimed polynomial CLIQUE method](final_solution/open_clique/omegaMAX_counterexample.lean)
-- [Hamiltonian Path (open): exact subset search](final_solution/open_hamiltonian_path/README.md), plus [degree-cost](final_solution/open_hamiltonian_path/degree_cost_spanning_tree_route.md), [Kronecker](final_solution/open_hamiltonian_path/kronecker_coefficient_route.md), and [A* MST](final_solution/open_hamiltonian_path/astar_mst_relaxation.md) routes
-- [Knapsack (open): exact capacity table](final_solution/open_knapsack/README.md), plus [interval-list](final_solution/open_knapsack/generating_function_pack.md) and [CRT](final_solution/open_knapsack/modular_crt_route.md) route checks
-- [TSP (open): exact search and cycle-cover filter](final_solution/open_tsp/README.md), plus [Petersen](final_solution/open_tsp/assignment_branch_petersen.md), [log-determinant](final_solution/open_tsp/logdet_full_support_route.md), [Kronecker collision](final_solution/open_tsp/logdet_kronecker_collision.md), [matrix](final_solution/open_tsp/matrix_multiplication_route.md), and [circuit-bound](final_solution/open_tsp/algebraic_lower_bound_vs_pnp.md) audits
-- [SVM phase-guess results](final_solution/open_3sat/svm_phase_results.md)
-- [Merge-sort base case](final_solution/BASE_CASE_merge_sort/README.md)
-- [Short paper](final_solution/IEEE_paper.pdf)
-- [Short statement](final_solution/statement.md)
-- [MCSP hardness magnification (LOWER lane)](final_solution/magnification/README.md): Lean formalization that a weak one-tape N^1.01 lower bound for MCSP would imply strong class separations, with [formula/DAG probes](final_solution/magnification/probe_results.md), a 6-gate-DAG / 7-gate-formula sharing witness at n=4, an [independent proof review](final_solution/magnification/proof_review.md), a [13-attack vacuity re-test](final_solution/magnification/vacuity_test.lean), and an [IEEE paper](final_solution/magnification/IEEE_magnification.pdf)
-- [Fourier/Walsh companion](final_solution/fourier/README.md): Walsh-Hadamard transform and Parseval in Lean, plus a probe
+## Repository map
 
-![SAT solver flow](final_solution/diagrams/sat-search.svg)
+| path | what it is |
+|---|---|
+| `P=NP.txt` | the project brief, rules, nudges, and the honest-status audit that chose the LOWER lane |
+| `final_solution/magnification/` | **main lane**: `magnification.lean`, `vacuity_test.lean`, `obligations.md`, `probe_results.md`, `statement.md`, `IEEE_magnification.tex/.pdf`, Rust probes |
+| `final_solution/agent_reports/` | durable per-round agent reports (see `hardness_magnification.md` for this lane) |
+| `probes/` | small P=NP probe programs and scratch data (`pnp_*_probe`, `modular_count_ie.rs`) |
+| `rtl/` | SystemVerilog witness netlists for the circuit lane (`witness_0x377a.sv`, `witness_0x6996.sv`, `witness_0x29d6.sv`) |
+| `custom_cells/` | the allowed cell library (`cells.sv`) and its basis description (`basis.json`) |
+| `tb/` | the exhaustive 16-row testbench (`tb_exhaustive.sv`) |
+| `scripts/` | `check_netlist.py` structural linter (rejects `always`/`case`/ternary; checks fan-out for DAG vs tree) |
+| `search/` | exhaustive MCSP size search (`mcsp_search.rs`), its `results.md`, and gate lists |
+| `witnesses/` | Lean-certified fixed-`n` witnesses (`witness_*.lean`), their netlists, `lane_report.md`, and logs |
+| `Makefile`, `verify.ps1` | the four-stage circuit-lane verify driver (POSIX make delegates to the PowerShell script) |
+| `lean-toolchain` | pins Lean to `leanprover/lean4:v4.36.0` |
+| `LICENSE` | GNU AGPL v3.0 |
 
-## Run
+## The Lean artifact
 
-```sh
-cargo run --manifest-path final_solution/Cargo.toml -- final_solution/open_3sat/example_3sat.cnf
-cargo run --manifest-path final_solution/Cargo.toml --bin sat-dpll -- final_solution/open_3sat/example_3sat.cnf
-cargo run --manifest-path final_solution/Cargo.toml --bin clique-search -- final_solution/open_3sat/example_3sat.cnf
-lean final_solution/proof.lean
-lean final_solution/complexity_transfer.lean
-lean final_solution/open_3sat/dpll.lean
-lean final_solution/open_3sat/affine_factor_elimination.lean
-lean final_solution/open_3sat/symmetry_orbits.lean
-lean final_solution/BASE_CASE_merge_sort/proof.lean
-lean final_solution/open_clique/proof.lean
-lean final_solution/open_clique/omegaMAX_counterexample.lean
-lean final_solution/open_hamiltonian_path/proof.lean
-lean final_solution/open_knapsack/proof.lean
-lean final_solution/open_tsp/proof.lean
-lean final_solution/open_tsp/assignment_attack.lean
-lean final_solution/magnification/magnification.lean
-lean final_solution/fourier/fourier.lean
+`final_solution/magnification/magnification.lean` (1361 lines) is the main artifact. It builds, from scratch:
+
+- a gate-list circuit model: `Gate = const | var | and2 | or2 | not1`, `wfCircuit`, `evalCircuit` (size = number of list entries);
+- the row-form `MCSP` predicate and its verifier, with explicit certificate-size and step bounds (the "MCSP is in NP" engine);
+- `PEqualsNP` in verifier form, and `mcsp_poly_decidable` as a theorem of `PEqualsNP` alone;
+- the `sRat` size arithmetic (`s(n) = 2^(n/b)` kept in `Nat` by a ceiling encoding) and the 200th-power encoding of `N^1.01` (`time ≤ C·N^1.01` iff `time^200 ≤ C^200·N^202`, so every exponent stays a natural number);
+- a concrete one-tape machine model `OTM` (finite control, `statesPos`, `haltAbsorb`, `delta`, `work`) with canonical starts `startConfig`/`instConfig` and execution relations `HaltsIn`/`RunsIn`;
+- the headline:
+
+```lean
+theorem oneTape_magnification (hPnp : PEqualsNP) :
+    ∃ b : Nat, 4 ≤ b ∧ InOneTape101 (fun n => sRat 1 b n)
 ```
 
-For `example_3sat.cnf`, `SAT` with `v -1 -2 3 0` means x1=false, x2=false, x3=true. This makes clause 1 and 3 true with x3, and clause 2 true with not-x1. The DPLL solver checks its model before printing it. `UNSAT` means its full search found no satisfying assignment.
+and its execution-tied twin `oneTape_magnification_tied`. The decider-level tie `tiedDecider_runCost` exports the underlying `run`/`cost` pair with **no external axiom**.
 
-## License
+**Axiom profile** (from `#print axioms`): the headline depends on exactly the two cited external axioms `mcsp_streaming_under_PNP` (A1, MMW19 + OS18) and `streaming_to_one_tape[_tied]` (A2, Cheraghchi et al., ToCS 2024), plus `propext`/`Quot.sound`/`Classical.choice`. Everything else -- the `sRat` arithmetic, `core_bound`, the power manipulation -- is proven.
 
-GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE) or the [official text](https://www.gnu.org/licenses/agpl-3.0.txt).
+**Check it** (from the repo root; [elan](https://github.com/leanprover/elan) on `PATH`):
+
+```powershell
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+lean final_solution/magnification/magnification.lean   # exit 0, ~2 s, no sorry, no warning
+```
+
+The file header carries `Copyright (C) 2026 Adi (Noor Tauqir)` and the AGPL-3.0 license notice. See [`obligations.md`](final_solution/magnification/obligations.md) for the exact theorem statement, the axioms, the machine model, and the proven-vs-obligated table.
+
+## The vacuity re-test
+
+`final_solution/magnification/vacuity_test.lean` is not a standalone module: it is appended verbatim to a copy of `magnification.lean`. It re-runs the reviewer's satisfiers (free `run`/`cost`, `steps := 0`, `time := 0`, last-bit and buffering streamers) plus the round-3 re-check's strongest attacks against the refactored interfaces. **Each attack must FAIL to compile, each at its intended field** -- if one compiles, that interface door is still open.
+
+There are now **16 attacks** (V1..V9; V8/V8b/V9 are the round-3 re-check's attacks 14/14b/15). The round-3 **hole fix** added `statesPos` and `haltAbsorb` to the `OTM` and a prefix-pinned `RunsIn`: the prefix condition pins the run witness to the first halt, and `haltAbsorb` freezes the halt control, so a machine can no longer toggle `1 ↔ 2` (or steer the witness `j`) to encode a proof-chosen answer.
+
+Run it (PowerShell, from the magnification directory, elan on `PATH`):
+
+```powershell
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$main  = [System.IO.File]::ReadAllText("magnification.lean")
+$block = [System.IO.File]::ReadAllText("vacuity_test.lean")
+$enc   = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText("magnification_vacuity.lean", $main + $block, $enc)
+lean magnification_vacuity.lean     # EXPECTED: exit 1
+```
+
+Expected: `lean` exits 1 with exactly the 16 recorded failures. Error-map convention: assembled line − 1361 = this file's line. The `sorry`/`hPnp` warnings are cosmetic (they mark the attacked theorems propagating the helper-def failure -- exactly the point).
+
+## The circuit lane (Structural Circuit & Formal Witness)
+
+A separate lane that pairs exhaustive Rust/Python search with SystemVerilog netlists, hardware-toolchain checks, and Lean witnesses, all at **4 inputs (16-bit truth tables)**.
+
+**Targets** (frozen basis: ten non-degenerate binary Boolean ops + free NOT + fan-out):
+
+| target | meaning | min tree | min DAG |
+|---|---|---|---|
+| `0x377a` | sharing witness (DAG < tree) | 7 | 6 |
+| `0x6996` | parity4 (depth 2, 3 gates) | 3 | 3 |
+| `0x29D6` | concatenation-hard, rank R = 19 | 5 | 5 |
+
+**`make verify`** (or `./verify.ps1`) runs four stages per witness:
+
+1. **Lint** -- `scripts/check_netlist.py` (structural AST check; rejects `always`/`case`/ternary, verifies fan-out class).
+2. **Equivalence** -- `iverilog` + `vvp` exhaustive 16-row truth-table check against `+target=<hex>`.
+3. **Synthesis** -- `yosys stat` and `yosys synth_ice40; stat` (reports the `SB_LUT4` count; a LUT mapping fact, not a complexity measure).
+4. **Lean** -- if `witnesses/witness_<hex>.lean` exists, it is concatenated onto `magnification.lean` and checked (no `sorry`/`axiom`/`admit` allowed).
+
+**Lean witnesses** (concatenated onto the base file; axiom profile `[propext]` only):
+
+| theorem | statement | witness |
+|---|---|---|
+| `Witness0x377a.mcsp_0x377a` | `MCSP 4 18 T` | `witnesses/witness_0x377a.lean` |
+| `Witness0x6996.mcsp_0x6996` | `MCSP 4 19 T` | `witnesses/witness_0x6996.lean` |
+| `Witness0x29d6.mcsp_0x29d6` | `MCSP 4 21 T` | `witnesses/witness_0x29d6.lean` |
+
+All three are exact: upper bounds by exhibiting a netlist, lower bounds by exhaustive search (`0x29D6`: `min_tree = min_dag = 5`, and its 5-gate list reuses no gate output, so it is also a 5-gate formula). The full per-witness record is in [`witnesses/lane_report.md`](witnesses/lane_report.md), [`witnesses/README.md`](witnesses/README.md), and [`search/results.md`](search/results.md).
+
+## Epistemic guardrail
+
+State this plainly before reading any count in this repository:
+
+- **Fixed-`n` results prove only exact fixed-`n` bounds.** A netlist witness (or a Lean `MCSP n s T` proof) is an exact fixed-`n` *upper* bound: it exhibits a circuit of size `s`. An exhaustive search or SAT-UNSAT result is an exact fixed-`n` *lower* bound.
+- **They never give an asymptotic MCSP lower bound** and **never a P ≠ NP claim.** The 4-input counts, custom gate bases, and LUT mappings live at `n = 4`; they say nothing about the growth of circuit complexity with `n`.
+- The asymptotic content of this lane enters **only** through the cited magnification obligations A1/A2 in `obligations.md` -- which are the published magnification theorems, not new lower bounds. The Chen-Hirahara-Oliveira-Pich-Rajgopal-Santhanam locality barrier (ITCS 2020 / JACM 2022) is why a direct lift is not attempted.
+
+## Reproducibility
+
+- **Lean:** 4.36.0, Core + Std only (no Mathlib), pinned by `lean-toolchain`. Install via [elan](https://github.com/leanprover/elan).
+- **Hardware toolchain:** [oss-cad-suite](https://github.com/YosysHQ/oss-cad-suite-build) for `yosys` and `iverilog`/`vvp` (the `verify.ps1` script expects it and works around the space-in-path issue with a junction).
+- **Rust:** the probes and search binaries are single-file, `std`-only, `#![forbid(unsafe_code)]`, deterministic (built with a GNU target on Windows; see the magnification README).
+- **LaTeX:** MiKTeX for the IEEE paper.
+- **Licensing:** everything is **AGPL-3.0-only** and watermarked **Adi (Noor Tauqir)** (Lean `/-! ... -/` headers, Rust block comments, SystemVerilog comments). See [`LICENSE`](LICENSE).
+
+## Pointers
+
+- IEEE paper: [`final_solution/magnification/IEEE_magnification.pdf`](final_solution/magnification/IEEE_magnification.pdf) (title: *Hardness Magnification for MCSP: A Lean 4 Formalization with Machine-Carrying Execution Ties*)
+- Plain statement (~50 words): [`final_solution/magnification/statement.md`](final_solution/magnification/statement.md)
+- Obligations / axioms / machine model: [`final_solution/magnification/obligations.md`](final_solution/magnification/obligations.md)
+- Probe results: [`final_solution/magnification/probe_results.md`](final_solution/magnification/probe_results.md)
+- Durable agent report: [`final_solution/agent_reports/hardness_magnification.md`](final_solution/agent_reports/hardness_magnification.md)
+
+## Other lanes in this repository
+
+Earlier and parallel explorations (each its own folder under `final_solution/`): 3-SAT DPLL and symmetry prepasses (`open_3sat/`), CLIQUE (`open_clique/`), Hamiltonian path (`open_hamiltonian_path/`), Knapsack (`open_knapsack/`), TSP (`open_tsp/`), a merge-sort tutorial (`BASE_CASE_merge_sort/`), and a Fourier/Walsh companion (`fourier/`). The top-level Rust SAT solver is `final_solution/solution.rs`; a short paper is `final_solution/IEEE_paper.pdf`.

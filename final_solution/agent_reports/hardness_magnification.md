@@ -19,7 +19,7 @@ reduces the external surface to two cited axioms.
 `tick`/`runK`, `HaltsIn`/`RunsIn`, `TiedOneTape`, `TiedDecider`), and the
 scoping of the fixed-`n` experiment.
 
-**Round 2 (this round).**  The DeepSeek re-check (`proof_review.md`) found
+**Round 2 (committed).**  The DeepSeek re-check (`proof_review.md`) found
 three structural flaws and a set of notes:
 
 - **C1.**  `PEqualsNP`'s decider `D` could be *any* Boolean-valued language:
@@ -91,6 +91,74 @@ along the way: `omega` does not beta-reduce substituted `fun _ => 1`
 (bound proofs use `Nat.le_refl`), and `simp` does not delta-reduce the
 private streamer defs (bounds use `simp [atkStream]`).
 
+**Round 3 (this round).**  A second DeepSeek re-check against the frozen
+reviewer spec found three satisfiers that SURVIVED the C1–C3 refactor — the
+free-`steps` / free-`j` attacks (attacks 14/14b/15) — and the structural
+circuit & formal-witness lane was built out in parallel by subagents.
+
+### The round-3 hole fix (in `magnification.lean`, now 1361 lines)
+
+The re-check's attacks used a TOGGLING machine (states 3, `delta 1 = 2`,
+`delta _ = 1`) whose control alternates 1↔2, steering the halt bit by the
+answer, with a free run-length witness `j`.  Two new OTM fields and a tightened
+`RunsIn` close this:
+
+- **`statesPos : 0 < states`** (line 332) and **`haltAbsorb : ∀ c bit, 1 ≤ c →
+  c < states → (delta c bit).1 = c`** (line 339): once a run reaches a nonzero
+  control it STAYS there.  The toggling machine is rejected at the OTM
+  structure's own `haltAbsorb` field (a halting control cannot bounce back).
+- **Prefix-pinned `RunsIn`** (line 402): `RunsIn m c k b` now requires
+  `∃ j ≤ k, (∀ j' < j, (runK m c j').ctrl = 0) ∧ (runK m c j).ctrl ≠ 0 ∧ …` —
+  the witness `j` is pinned to the FIRST halt.  The answer-steering `j = 2`
+  choice dies at the prefix component (`j' = 1` already has control `1 ≠ 0`).
+
+Supporting lemmas (hand-written, since `Nat.find`/`Nat.find_spec`/`Nat.find_min'`
+do NOT exist in Lean 4.36 core+Std): `OTM.runK_ctrl_lt`, `OTM.tick_ctrl_absorb`,
+`OTM.runK_add`, `OTM.runK_ctrl_halt_eq`, and `OTM.exists_first_halt` (via
+`Nat.strongRecOn`).  `tiedDecider_runCost`'s third bullet was rewritten with the
+first-halt witness.  The file grew 1229 → 1361 lines; `lean magnification.lean`
+still exits 0 with the same axiom profile.
+
+### The vacuity re-test, now 16 attacks
+
+The three round-3 attacks were adapted to the ABSORBING `atkOTM` (the toggling
+machine dies at `haltAbsorb`) and appended to `vacuity_test.lean` (now 554
+lines).  Re-run against the hole-fixed interfaces, **all 16 fail** (27 error
+sites, one per intended door; assembled lines 1509–1915):
+
+| attack | form | fails at |
+|---|---|---|
+| **`everything_untied_trivial_freeSteps`** (V8) | `steps := if MCSP then 1 else 2` | `correct` tie: MCSP-false branch forces `MCSP` from `1 = 1` |
+| **`everything_tied_trivial_freeSteps`** (V8b) | `steps := 2`, witness `j` by the answer | `RunsIn` prefix pins `j`: `⊢ 1 = 0` |
+| **`pEqualsNP_true_freeJ`** (V9) | `time := 2`, `RunsIn` witness `j` by `V.lang` | prefix `⊢ 1 = 0` + tie `⊢ V.lang n s T` |
+
+V8 is the load-bearing round-3 check: with the absorbing machine the halt
+control is `1` at BOTH steps 1 and 2, so `correct` in the MCSP-false branch
+must prove `MCSP` from nothing — the exact door the free-`steps` attack used.
+V8b/V9 die at the prefix (the `j = 2` witness is rejected because `j' = 1`
+already halts).  The 13 C1–C3 satisfiers still fail at their original fields.
+
+### The structural circuit & formal-witness lane (parallel)
+
+Built by subagents (Rust/Python search + SystemVerilog + iverilog/yosys +
+Lean): `rtl/`, `custom_cells/`, `search/`, `witnesses/`, `tb/`, `scripts/`,
+`Makefile`, `verify.ps1`.  `make verify` = 4 stages (netlist lint → iverilog
+exhaustive equivalence → yosys `stat`/`synth_ice40` SB_LUT4 → Lean
+`wfCircuit`/`evalCircuit` row check).  Targets at `n = 4` (16-bit tables, ten
+non-degenerate binary ops + free NOT/const, canonicalized `min(t, t ^ 0xFFFF)`):
+
+| target | min_tree | min_dag | ice40 LUT4 | Lean witness |
+|---|---|---|---|---|
+| `0x377a` | 7 | 6 | 1 | `MCSP 4 18 T` |
+| `0x6996` (parity4) | 3 | 3 | 1 | `MCSP 4 19 T` |
+| `0x29D6` (concat-hard, R = 19) | 5 | 5 | 1 | `MCSP 4 21 T` |
+
+All three: lint PASS, iverilog 16/16 rows, `synth_ice40` → 1 SB_LUT4, Lean
+`#print axioms` = `[propext]` only.  0x29D6 is the surprise: concatenation rank
+19 (the maximum) yet a 5-gate circuit — rank and gate count are different
+measures.  See `witnesses/lane_report.md`, `witnesses/d0x29d6_report.md`, and
+`search/results.md`.
+
 ## Files changed
 
 All under `final_solution/magnification/`:
@@ -112,6 +180,30 @@ All under `final_solution/magnification/`:
   size units in gates vs leaves), N3 (contrapositive `∀ b`), new line
   numbers, machine-model section, axiom audit, vacuity re-test table.
 - `agent_reports/README.md` — index line.
+
+**Round 3 (this round)** adds:
+
+- `magnification.lean` 1229 → 1361 lines: `statesPos`/`haltAbsorb` on `OTM`,
+  prefix-pinned `RunsIn`, first-halt machinery (`runK_ctrl_lt`,
+  `tick_ctrl_absorb`, `runK_add`, `runK_ctrl_halt_eq`, `exists_first_halt` via
+  `Nat.strongRecOn`), rewritten `tiedDecider_runCost` third bullet.
+- `vacuity_test.lean` 373 → 554 lines: attacks 14/14b/15 (V8/V8b/V9) on the
+  absorbing `atkOTM`; 68-line header with the 16-attack error map.
+- Root `README.md` rewritten (status, repository map, lanes, guardrail,
+  reproducibility).
+- `IEEE_magnification.tex`: 13 → 16 attacks, machine-model fields, circuit-lane
+  paragraph; citations verified against the web (OS18 pp. 65--76 /
+  doi 10.1109/FOCS.2018.00016; MMW19 pp. 1215--1225; CHMY22 =
+  Cheraghchi--Hirahara--Myrisiotis--Yoshida, ToCS 68(4) 868--899, 2024;
+  CHOPRS = L. Chen et al., ``Beyond natural proofs: hardness magnification and
+  locality'', JACM 69(4) art. 25; the unverifiable `das` bibitem replaced by
+  Oliveira--Pich--Santhanam, Theory of Computing 17(11) 2021; `pich` → J.
+  Pich).
+- Circuit lane (new): `Makefile`, `verify.ps1`, `tb/`, `scripts/`,
+  `custom_cells/`, `rtl/` (3 netlists), `witnesses/` (3 Lean witnesses +
+  netlist copies + reports + logs), `search/` (`mcsp_search.rs`, `results.md`,
+  `witness_gates.txt`, `d0x29d6/dag0x29d6.rs`).
+- `obligations.md`, `statement.md`, this report: 13 → 16, line refs refreshed.
 
 ## Evidence
 
@@ -161,6 +253,19 @@ probe and the published Knuth–Saarinen–Seidler tables count LEAVES, with
 formula and DAG agree through five gates and first diverge at six, by
 `25008 − 24640 = 368` functions.  No bug in either probe.
 
+**Round-3 evidence.**  `lean magnification.lean` → exit 0, 1361 lines, same
+axiom profile.  Assembled vacuity file (1915 lines) → exit 1, 189 error lines
+at 27 sites landing on exactly the 16 intended declarations (assembled lines
+1509--1915; map in the attack file's header).  `make verify-all` → 3 targets ×
+4 stages PASS (`witnesses/logs/summary.log`):
+
+```text
+target_hex | n | basis    | min_tree | min_dag | ice40_lut4 | lean_checked
+0x377a     | 4 | RTL-10op | 7        | 6       | 1          | YES
+0x6996     | 4 | RTL-10op | 3        | 3       | 1          | YES
+0x29d6     | 4 | RTL-10op | 5        | 5       | 1          | YES
+```
+
 ## Limits
 
 - The 4-input experiment is a **fixed-`n` base check** of the size machinery,
@@ -182,6 +287,9 @@ formula and DAG agree through five gates and first diverge at six, by
 
 ## Next step
 
-Push to `origin` (three commits staged locally; the machine's network was
-down at commit time); fresh DeepSeek re-check against the frozen spec;
-delete this round's temp files in the approved scratch dir.
+Round-3 push to `origin` (vacuity round, docs, circuit lane, search +
+`0x29d6`); optional third DeepSeek re-check against the frozen spec (the
+16-attack file is the standing record); delete the 585 MB `oss-cad.tgz` and
+this round's temp files in the approved scratch dir.  Future work unchanged:
+an AND/OR/NOT probe for the Lean gate basis; realizing A1/A2 by concrete
+machines.
