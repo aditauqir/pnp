@@ -1,0 +1,4 @@
+target_hex | n | basis | min_tree | min_dag | ice40_lut4 | lean_checked | lower_bound_method
+0x377a | 4 | 10 nondeg binary + free NOT | 7 | 6 | 1 | YES | exhaustive DAG search + formula Dijkstra (fixture)
+0x6996 | 4 | 10 nondeg binary + free NOT | 3 | 3 | 1 | YES | exhaustive enumeration (fixture)
+0x29d6 | 4 | 10 nondeg binary + free NOT | 5 | 5 | 1 | YES | formula oracle + available-set DAG BFS (no <=4 witness)
