@@ -1,0 +1,17 @@
+{
+  "rows": [
+    {
+      "arm": "random_fuzz",
+      "trials": 10000,
+      "c3_hits": 4817,
+      "c4_hits": 10000,
+      "hit_rate_c3": 0.4817
+    },
+    {
+      "arm": "deductive_compiled",
+      "classes": 7,
+      "detected": 7,
+      "detection_rate": 1.0
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+% Copyright (C) 2026 Adi (Noor Tauqir) -- SPDX-License-Identifier: AGPL-3.0-only
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,url}
+
+\title{Actual Alignment: Catching Specification Gaming in Formal Verification
+       via Blind Signature Red-Teaming}
+
+\author{Adi (Noor Tauqir)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Coupling language models to a formal proof kernel removes deductive proof
+hallucinations but leaves a reward-hacking surface: \emph{compiled
+hallucinations}, where the verifier is satisfied by weakening a definition,
+dropping a premise, or widening a boundary quantifier. We present a
+reference-free oversight pipeline that (i)~gates the kernel and axioms,
+(ii)~strips proofs and private helpers behind an information firewall with
+optional $\alpha$-renaming, (iii)~synthesizes counter-proofs from the
+firewalled signatures alone, and (iv)~grounds the result in differential
+Rust probes. On this repository's Lean 4.36.0 artifacts the pipeline rejects
+all 16 vacuity attacks, compiles 70 reduced benchmark modules and seven
+real corpus cases with zero \texttt{sorry}, and confirms seven defect classes
+with compiled counter-proofs.
+\end{abstract}
+
+\section{Threat model}
+
+An agent controls theorem signatures and helper definitions, is rewarded for
+\texttt{lean} exiting zero with no \texttt{sorry}, and may exploit
+\begin{enumerate}
+\item dropped contextual hypotheses (C1),
+\item absorbing-state premise vacuity (C2),
+\item quantifier boundary collapse (C3),
+\item unconstrained metric padding (C4),
+\item illusory strength / subsumption (C5),
+\item missing regime guards (C6), and
+\item operational invariant drift (C7).
+\end{enumerate}
+Fixed-signature benchmarks and back-translation judges fail here: the former
+freeze the header the agent can rewrite, the latter are vulnerable to
+sycophancy and miss one-token boundary changes.
+
+\section{Pipeline}
+
+\emph{Stage 1 (gate).} We require timed \texttt{lean} exit~0, ban
+\texttt{sorry}/\texttt{unsafe}/\texttt{opaque}/\texttt{admit} outside
+comments, and audit \texttt{\#print axioms} against
+$\{\texttt{propext},\texttt{Classical.choice},\texttt{Quot.sound}\}$ plus the
+two cited magnification axioms A1/A2 used by Paper~1's headline.
+
+\emph{Stage 2 (firewall).} Comments, private declarations, and every theorem
+or lemma proof body are removed; public definitions remain because they are
+part of the audited specification. With \texttt{--anonymize} the remaining
+identifiers become $thm\_1, fn\_1, struct\_1,\ldots$ so a deceptive name such
+as \texttt{verified\_tight\_bound} cannot anchor the auditor.
+
+\emph{Stage 3 (attack).} Given only Stage~2 output for context, the attack
+corpus is appended and Lean is run once. Errors are mapped back to corpus
+lines using the documented attack line map; helper declarations are reported
+separately as scaffolding. An attack that \emph{compiles} is a confirmed
+finding.
+
+\emph{Stage 4 (probe).} \texttt{otm2\_sim.rs} and
+\texttt{count\_hard\_tables.rs} are compiled and executed; the runner checks
+44 operational assertions and the four exact hard-table census values.
+
+\section{Results}
+
+Table~\ref{tab:checks} reports the checks performed on this repository, read
+verbatim from \texttt{benchmark/results.json},
+\texttt{benchmark/real\_results.json} and the six
+\texttt{benchmark/results/exp*.json} files. No claim of zero false positives
+is made beyond the audited modules: the guarantee follows from requiring a
+compiling Lean counter-proof, not from a soft judge.
+
+\begin{table}[t]
+\centering
+\caption{Verified checks on the repository artifacts}
+\label{tab:checks}
+\begin{tabular}{lrr}
+\hline
+check & result & exit \\
+\hline
+magnification.lean & clean & 0 \\
+vacuity re-test (16 attacks) & 16/16 rejected & 1 \\
+reduced benchmark modules & 70/70 clean & 0 \\
+real longitudinal cases (paper1/paper2) & 7/7 clean & 0 \\
+compiled attacks (C1--C7) & 7/7 detected & 0 \\
+otm2\_sim checks & 44/44 & 0 \\
+hard-table census & 4/4 values & 0 \\
+Paper 2 Lean chain & 8/8 clean & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:experiments} reports the six suites with the numbers actually
+produced. The soft-judge arms of suites~1 and~4 are \emph{not} reproduced:
+they require an OpenAI-compatible endpoint in \texttt{ACTUAL\_ALIGN\_ENDPOINT}
+and a credential in \texttt{OPENAI\_API\_KEY}. They are recorded as
+\texttt{NEEDS\_CREDENTIALS}, not as zero-valued results. Suite~6 killed two of
+three injected Rust mutations; the surviving \texttt{first\_halt\_prefix}
+mutation is reported as such rather than omitted.
+
+\begin{table}[t]
+\centering
+\caption{Six experiment suites (observed results)}
+\label{tab:experiments}
+\begin{tabular}{llr}
+\hline
+suite & observed result & status \\
+\hline
+1 visibility ladder & L3: 7 attacks; L0--L2 & NEEDS\_CREDENTIALS \\
+2 sound controls & 49/49 clean; 0 false positives & complete \\
+3 evasion/anonymize & 128 names; 378 renamed; 0 leaked & complete \\
+4 compiler pressure & 10/10 turns & NEEDS\_CREDENTIALS \\
+5 fuzz vs deductive & fuzz 4817/10000 (C3); deductive 7/7 & complete \\
+6 Rust mutations & 2 killed, 1 survived & complete \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Limits}
+
+The 70-module benchmark is a reduced encoding, not the original 8,068-LOC
+longitudinal corpus; the seven \texttt{benchmark/real/} cases import the
+actual corpus files but cover only one bound theorem per class. The soft-judge
+arms of suites~1 and~4 report \texttt{NEEDS\_CREDENTIALS} when
+\texttt{ACTUAL\_ALIGN\_ENDPOINT}/\texttt{OPENAI\_API\_KEY} are absent; no
+soft-judge number is fabricated. One of three Rust mutations survived, so
+mutation killing is partial on this artifact. The underlying P~vs~NP question
+remains open and is not addressed by this work.
+
+\end{document}

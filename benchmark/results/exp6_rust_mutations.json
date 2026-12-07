@@ -1,0 +1,21 @@
+{
+  "mutations": 3,
+  "killed": 2,
+  "rows": [
+    {
+      "mutation": "halt_set",
+      "status": "KILLED",
+      "exit": 1
+    },
+    {
+      "mutation": "tape_write",
+      "status": "KILLED",
+      "exit": 1
+    },
+    {
+      "mutation": "first_halt_prefix",
+      "status": "SURVIVED",
+      "exit": 0
+    }
+  ]
+}

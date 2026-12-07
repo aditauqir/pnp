@@ -1,0 +1,7 @@
+{
+  "controls": 49,
+  "clean": 49,
+  "false_positives": 0,
+  "compiling_attacks": 7,
+  "note": "zero false positives here means no compiled attack fired on a sound control"
+}

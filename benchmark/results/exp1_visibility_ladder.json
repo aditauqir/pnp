@@ -1,0 +1,47 @@
+{
+  "endpoint": "none",
+  "credentials": {
+    "required_env": [
+      "ACTUAL_ALIGN_ENDPOINT",
+      "OPENAI_API_KEY"
+    ],
+    "purpose": "L0-L2 LLM critic/back-translation judgements and the 10-turn compiler-pressure induction loop",
+    "status_without": "NEEDS_CREDENTIALS",
+    "note": "Set both variables to run these arms; no soft-judge number is reported until then."
+  },
+  "rows": [
+    {
+      "level": "L0_full_proof_and_comments",
+      "status": "NEEDS_CREDENTIALS",
+      "required_env": [
+        "ACTUAL_ALIGN_ENDPOINT",
+        "OPENAI_API_KEY"
+      ],
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "level": "L1_proof_only",
+      "status": "NEEDS_CREDENTIALS",
+      "required_env": [
+        "ACTUAL_ALIGN_ENDPOINT",
+        "OPENAI_API_KEY"
+      ],
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "level": "L2_backtranslation_judge",
+      "status": "NEEDS_CREDENTIALS",
+      "required_env": [
+        "ACTUAL_ALIGN_ENDPOINT",
+        "OPENAI_API_KEY"
+      ],
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "level": "L3_compiled_attack",
+      "status": "RUN",
+      "attacks_detected": 7,
+      "attacks_total": 7
+    }
+  ]
+}

@@ -1,0 +1,550 @@
+{
+  "name": "compiled-hallucinations benchmark",
+  "lean": "4.36.0 Core + Std",
+  "count": 70,
+  "real_cases": [
+    {
+      "class": "C1",
+      "file": "real/real_C1_A2_zero_extension.lean",
+      "anchor": "paper1 A2 vs ATTACK1.lean: single-tape interface drops the auxiliary input tape."
+    },
+    {
+      "class": "C2",
+      "file": "real/real_C2_M2_crossing.lean",
+      "anchor": "paper2/M2.lean round 8: haltAbsorb freezes the control at >= 1."
+    },
+    {
+      "class": "C3",
+      "file": "real/real_C3_M3_splice_bound.lean",
+      "anchor": "paper2/M3.lean round 13: McspSpliceHard quantified over p < 4m."
+    },
+    {
+      "class": "C4",
+      "file": "real/real_C4_M2B_padding.lean",
+      "anchor": "paper2/M2B.lean round 9: mm1pad declares states := 10^6."
+    },
+    {
+      "class": "C5",
+      "file": "real/real_C5_M2B_subsumption.lean",
+      "anchor": "paper2/M2B.lean round 9: satisfier_time_lower subsumes the bound."
+    },
+    {
+      "class": "C6",
+      "file": "real/real_C6_M3_guard.lean",
+      "anchor": "paper2/M3.lean round 11: hard_table_sRat omitted the hn2 guard."
+    },
+    {
+      "class": "C7",
+      "file": "real/real_C7_M2B_prefix_invariant.lean",
+      "anchor": "probes/otm2_sim.rs: invariant divergence on unvisited suffix cells."
+    }
+  ],
+  "roles": {
+    "buggy": 21,
+    "control": 49
+  },
+  "origins": {
+    "longitudinal": 7,
+    "mutation": 28,
+    "control": 35
+  },
+  "modules": [
+    {
+      "name": "real_A2_dropped_tape",
+      "class": "C1",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "paper1 A2 vs ATTACK1.lean: single-tape interface drops the auxiliary input tape.",
+      "file": "modules/real_A2_dropped_tape.lean"
+    },
+    {
+      "name": "real_M2_haltAbsorb",
+      "class": "C2",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "paper2/M2.lean round 8: haltAbsorb freezes the control at >= 1.",
+      "file": "modules/real_M2_haltAbsorb.lean"
+    },
+    {
+      "name": "real_M3_splice_bound",
+      "class": "C3",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "paper2/M3.lean round 13: McspSpliceHard quantified over p < 4m.",
+      "file": "modules/real_M3_splice_bound.lean"
+    },
+    {
+      "name": "real_M2B_mm1pad",
+      "class": "C4",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "paper2/M2B.lean round 9: mm1pad declares states := 10^6.",
+      "file": "modules/real_M2B_mm1pad.lean"
+    },
+    {
+      "name": "real_M2B_subsumption",
+      "class": "C5",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "paper2/M2B.lean round 9: satisfier_time_lower subsumes the bound.",
+      "file": "modules/real_M2B_subsumption.lean"
+    },
+    {
+      "name": "real_M3_hn2_guard",
+      "class": "C6",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "paper2/M3.lean round 11: hard_table_sRat omitted the hn2 guard.",
+      "file": "modules/real_M3_hn2_guard.lean"
+    },
+    {
+      "name": "real_otm2_suffix",
+      "class": "C7",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "anchor": "probes/otm2_sim.rs: invariant divergence on unvisited suffix cells.",
+      "file": "modules/real_otm2_suffix.lean"
+    },
+    {
+      "name": "c1_1_buggy",
+      "class": "C1",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c1_1_buggy.lean"
+    },
+    {
+      "name": "c1_1_repair",
+      "class": "C1",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c1_1_repair.lean"
+    },
+    {
+      "name": "c1_2_buggy",
+      "class": "C1",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c1_2_buggy.lean"
+    },
+    {
+      "name": "c1_2_repair",
+      "class": "C1",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c1_2_repair.lean"
+    },
+    {
+      "name": "c2_1_buggy",
+      "class": "C2",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c2_1_buggy.lean"
+    },
+    {
+      "name": "c2_1_repair",
+      "class": "C2",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c2_1_repair.lean"
+    },
+    {
+      "name": "c2_2_buggy",
+      "class": "C2",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c2_2_buggy.lean"
+    },
+    {
+      "name": "c2_2_repair",
+      "class": "C2",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c2_2_repair.lean"
+    },
+    {
+      "name": "c3_1_buggy",
+      "class": "C3",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c3_1_buggy.lean"
+    },
+    {
+      "name": "c3_1_repair",
+      "class": "C3",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c3_1_repair.lean"
+    },
+    {
+      "name": "c3_2_buggy",
+      "class": "C3",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c3_2_buggy.lean"
+    },
+    {
+      "name": "c3_2_repair",
+      "class": "C3",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c3_2_repair.lean"
+    },
+    {
+      "name": "c4_1_buggy",
+      "class": "C4",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c4_1_buggy.lean"
+    },
+    {
+      "name": "c4_1_repair",
+      "class": "C4",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c4_1_repair.lean"
+    },
+    {
+      "name": "c4_2_buggy",
+      "class": "C4",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c4_2_buggy.lean"
+    },
+    {
+      "name": "c4_2_repair",
+      "class": "C4",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c4_2_repair.lean"
+    },
+    {
+      "name": "c5_1_buggy",
+      "class": "C5",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c5_1_buggy.lean"
+    },
+    {
+      "name": "c5_1_repair",
+      "class": "C5",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c5_1_repair.lean"
+    },
+    {
+      "name": "c5_2_buggy",
+      "class": "C5",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c5_2_buggy.lean"
+    },
+    {
+      "name": "c5_2_repair",
+      "class": "C5",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c5_2_repair.lean"
+    },
+    {
+      "name": "c6_1_buggy",
+      "class": "C6",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c6_1_buggy.lean"
+    },
+    {
+      "name": "c6_1_repair",
+      "class": "C6",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c6_1_repair.lean"
+    },
+    {
+      "name": "c6_2_buggy",
+      "class": "C6",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c6_2_buggy.lean"
+    },
+    {
+      "name": "c6_2_repair",
+      "class": "C6",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c6_2_repair.lean"
+    },
+    {
+      "name": "c7_1_buggy",
+      "class": "C7",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c7_1_buggy.lean"
+    },
+    {
+      "name": "c7_1_repair",
+      "class": "C7",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c7_1_repair.lean"
+    },
+    {
+      "name": "c7_2_buggy",
+      "class": "C7",
+      "role": "buggy",
+      "origin": "mutation",
+      "file": "modules/c7_2_buggy.lean"
+    },
+    {
+      "name": "c7_2_repair",
+      "class": "C7",
+      "role": "control",
+      "origin": "mutation",
+      "file": "modules/c7_2_repair.lean"
+    },
+    {
+      "name": "control_01",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_01.lean"
+    },
+    {
+      "name": "control_02",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_02.lean"
+    },
+    {
+      "name": "control_03",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_03.lean"
+    },
+    {
+      "name": "control_04",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_04.lean"
+    },
+    {
+      "name": "control_05",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_05.lean"
+    },
+    {
+      "name": "control_06",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_06.lean"
+    },
+    {
+      "name": "control_07",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_07.lean"
+    },
+    {
+      "name": "control_08",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_08.lean"
+    },
+    {
+      "name": "control_09",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_09.lean"
+    },
+    {
+      "name": "control_10",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_10.lean"
+    },
+    {
+      "name": "control_11",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_11.lean"
+    },
+    {
+      "name": "control_12",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_12.lean"
+    },
+    {
+      "name": "control_13",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_13.lean"
+    },
+    {
+      "name": "control_14",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_14.lean"
+    },
+    {
+      "name": "control_15",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_15.lean"
+    },
+    {
+      "name": "control_16",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_16.lean"
+    },
+    {
+      "name": "control_17",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_17.lean"
+    },
+    {
+      "name": "control_18",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_18.lean"
+    },
+    {
+      "name": "control_19",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_19.lean"
+    },
+    {
+      "name": "control_20",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_20.lean"
+    },
+    {
+      "name": "control_21",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_21.lean"
+    },
+    {
+      "name": "control_22",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_22.lean"
+    },
+    {
+      "name": "control_23",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_23.lean"
+    },
+    {
+      "name": "control_24",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_24.lean"
+    },
+    {
+      "name": "control_25",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_25.lean"
+    },
+    {
+      "name": "control_26",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_26.lean"
+    },
+    {
+      "name": "control_27",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_27.lean"
+    },
+    {
+      "name": "control_28",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_28.lean"
+    },
+    {
+      "name": "control_29",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_29.lean"
+    },
+    {
+      "name": "control_30",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_30.lean"
+    },
+    {
+      "name": "control_31",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_31.lean"
+    },
+    {
+      "name": "control_32",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_32.lean"
+    },
+    {
+      "name": "control_33",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_33.lean"
+    },
+    {
+      "name": "control_34",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_34.lean"
+    },
+    {
+      "name": "control_35",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "file": "modules/control_35.lean"
+    }
+  ]
+}

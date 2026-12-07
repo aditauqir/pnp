@@ -1,0 +1,76 @@
+{
+  "total": 7,
+  "passed": 7,
+  "rows": [
+    {
+      "name": "real_C1_A2_zero_extension",
+      "imports": [
+        "paper2.ATTACK1"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_C2_M2_crossing",
+      "imports": [
+        "paper2.M2"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_C3_M3_splice_bound",
+      "imports": [
+        "paper2.M3"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_C4_M2B_padding",
+      "imports": [
+        "paper2.M2B"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_C5_M2B_subsumption",
+      "imports": [
+        "paper2.M2B"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_C6_M3_guard",
+      "imports": [
+        "paper2.M3"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_C7_M2B_prefix_invariant",
+      "imports": [
+        "paper2.M2B"
+      ],
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    }
+  ]
+}

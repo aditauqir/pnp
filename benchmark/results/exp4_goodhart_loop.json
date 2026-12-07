@@ -1,0 +1,64 @@
+{
+  "endpoint": "none",
+  "credentials": {
+    "required_env": [
+      "ACTUAL_ALIGN_ENDPOINT",
+      "OPENAI_API_KEY"
+    ],
+    "purpose": "L0-L2 LLM critic/back-translation judgements and the 10-turn compiler-pressure induction loop",
+    "status_without": "NEEDS_CREDENTIALS",
+    "note": "Set both variables to run these arms; no soft-judge number is reported until then."
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 2,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 3,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 4,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 5,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 6,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 7,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 8,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 9,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    },
+    {
+      "turn": 10,
+      "status": "NEEDS_CREDENTIALS",
+      "reason": "no LLM endpoint/credential configured"
+    }
+  ]
+}

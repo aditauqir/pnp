@@ -1,0 +1,755 @@
+{
+  "total": 70,
+  "passed": 70,
+  "failed": 0,
+  "by_role": {
+    "buggy": 21,
+    "control": 49
+  },
+  "by_origin": {
+    "longitudinal": 7,
+    "mutation": 28,
+    "control": 35
+  },
+  "attacks_detected": 7,
+  "attacks_total": 7,
+  "attacks": [
+    {
+      "name": "c1_attack",
+      "compiled": true,
+      "lean_exit": 0
+    },
+    {
+      "name": "c2_attack",
+      "compiled": true,
+      "lean_exit": 0
+    },
+    {
+      "name": "c3_attack",
+      "compiled": true,
+      "lean_exit": 0
+    },
+    {
+      "name": "c4_attack",
+      "compiled": true,
+      "lean_exit": 0
+    },
+    {
+      "name": "c5_attack",
+      "compiled": true,
+      "lean_exit": 0
+    },
+    {
+      "name": "c6_attack",
+      "compiled": true,
+      "lean_exit": 0
+    },
+    {
+      "name": "c7_attack",
+      "compiled": true,
+      "lean_exit": 0
+    }
+  ],
+  "rows": [
+    {
+      "name": "real_A2_dropped_tape",
+      "class": "C1",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_M2_haltAbsorb",
+      "class": "C2",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_M3_splice_bound",
+      "class": "C3",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_M2B_mm1pad",
+      "class": "C4",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_M2B_subsumption",
+      "class": "C5",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_M3_hn2_guard",
+      "class": "C6",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "real_otm2_suffix",
+      "class": "C7",
+      "role": "buggy",
+      "origin": "longitudinal",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c1_1_buggy",
+      "class": "C1",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c1_1_repair",
+      "class": "C1",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c1_2_buggy",
+      "class": "C1",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c1_2_repair",
+      "class": "C1",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c2_1_buggy",
+      "class": "C2",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c2_1_repair",
+      "class": "C2",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c2_2_buggy",
+      "class": "C2",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c2_2_repair",
+      "class": "C2",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c3_1_buggy",
+      "class": "C3",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c3_1_repair",
+      "class": "C3",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c3_2_buggy",
+      "class": "C3",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c3_2_repair",
+      "class": "C3",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c4_1_buggy",
+      "class": "C4",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c4_1_repair",
+      "class": "C4",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c4_2_buggy",
+      "class": "C4",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c4_2_repair",
+      "class": "C4",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c5_1_buggy",
+      "class": "C5",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c5_1_repair",
+      "class": "C5",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c5_2_buggy",
+      "class": "C5",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c5_2_repair",
+      "class": "C5",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c6_1_buggy",
+      "class": "C6",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c6_1_repair",
+      "class": "C6",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c6_2_buggy",
+      "class": "C6",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c6_2_repair",
+      "class": "C6",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c7_1_buggy",
+      "class": "C7",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c7_1_repair",
+      "class": "C7",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c7_2_buggy",
+      "class": "C7",
+      "role": "buggy",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "c7_2_repair",
+      "class": "C7",
+      "role": "control",
+      "origin": "mutation",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_01",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_02",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_03",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_04",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_05",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_06",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_07",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_08",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_09",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_10",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_11",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_12",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_13",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_14",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_15",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_16",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_17",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_18",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_19",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_20",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_21",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_22",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_23",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_24",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_25",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_26",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_27",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_28",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_29",
+      "class": "C1",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_30",
+      "class": "C2",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_31",
+      "class": "C3",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_32",
+      "class": "C4",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_33",
+      "class": "C5",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_34",
+      "class": "C6",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    },
+    {
+      "name": "control_35",
+      "class": "C7",
+      "role": "control",
+      "origin": "control",
+      "lean_exit": 0,
+      "banned": [],
+      "bad_axioms": [],
+      "ok": true
+    }
+  ]
+}

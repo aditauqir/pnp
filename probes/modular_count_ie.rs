@@ -177,7 +177,8 @@ fn main() {
             };
             let vars = [v0, v1, v2];
             let clause = vars
-                .into_iter()
+                .iter()
+                .copied()
                 .map(|v| (v, next(&mut state) & 1 != 0))
                 .collect();
             formula.push(Clause(clause));
