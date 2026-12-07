@@ -26,7 +26,14 @@ below).  UTF-8 without BOM.  No git mutation.
 | `ceil_mul_ge` | `n ≤ b*((n+b−1)/b)` (`b ≥ 1`) | `[propext, Quot.sound]` |
 | `sRat_exponent_bounds` | `n ≤ b*e ∧ e*b ≤ n+b−1`, `e = (n+b−1)/b` | `[propext, Quot.sound]` |
 
-The threshold is explicit: **`n₀(b) = b·(2b+4)`** (for `b ≥ 1`).
+The threshold `n₀(b) = b·(2b+4)` and `n ≥ 40` are **sufficient, not tight**.
+Exact last active `n` (where `2^{ceil(n/b)} < n`): `b = 2`: none (inactive for
+all `n ≥ 1`); `b = 4`: `12`; `b = 8`: `40`; `b = 10`: `50`.  The counting
+crossover is `n = 10` (`b = 2`) / `n = 7` (`b ≥ 3`), not `40`.  The two
+thresholds serve different purposes: `n₀(b)` is for max-inactivity, `40` is
+for the coarse counting arithmetic.  Kernel checks: `sRat 1 8 40 = 40`
+(max active), `sRat 1 4 12 = 12` / `13 → 16`, `sRat 1 10 50 = 50` / `51 → 64`,
+`sRat 1 2 12 = 64`.
 The proof is a two-line domination: writing `q = n/b`, `n ≥ b(2b+4)` gives
 `q ≥ 2b+4`; a discrete induction proves `b(q+1) ≤ 2^q`, hence
 `n ≤ b(q+1) ≤ 2^q = 2^{n/b} ≤ 2^{ceil(n/b)}`.  No `Nat.find`/choice is used
@@ -42,7 +49,7 @@ With `N = 2^n` and `s = 2^e` (`e = ceil(n/b)`), the two sides
 `n ≤ b·e` and `e·b ≤ n+b−1` say
 
 ```
-e/n ∈ [1/b, 1/b + 1/n − 1/n²] ,      i.e.  s = N^{mu},  mu = 1/b + O(1/n).
+e/n ∈ [1/b, 1/b + (b−1)/(b·n)] ,      i.e.  s = N^{mu},  mu = 1/b + O(1/n).
 ```
 
 | name | statement | axioms |
@@ -83,7 +90,8 @@ canonical witness per table would inject `tables n` into the circuit codes
 |---|---|---|
 | `num_tables_le_of_all_mcsp` | all tables have size-`s` circuits ⇒ `(tables n).length ≤ 2(n+s+6)^{3s+1}` | std3 |
 | `exists_hard_table` | `2(n+s+6)^{3s+1} < 2^{2^n}` ⇒ `∃ T, T.size = 2^n ∧ ¬MCSP n s T` | std3 |
-| `hard_table_sRat` | `b ≥ 2`, `n ≥ 40` ⇒ `∃ T, T.size = 2^n ∧ ¬MCSP n (sRat 1 b n) T` | std3 |
+| `hard_table_sRat` | `b ≥ 2`, `n ≥ 40`, `b(2b+4) ≤ n` ⇒ `∃ T, T.size = 2^n ∧ ¬MCSP n (sRat 1 b n) T` | std3 |
+| `hard_table_sRat_mu` | the same plus `sRat 1 b n = 2^e` and `n ≤ b·e`, `e·b ≤ n+b−1` (`e = ceil(n/b)`) — the `µ = 1/b` package | std3 |
 | `hard_table_muSlice` | at `s = muSlice a b n = 2^{(a·n)/b}`, conditional on the counting inequality | std3 |
 
 The counting instantiation for `sRat` is a genuine arithmetic theorem
@@ -108,15 +116,16 @@ CHMY obstruction is elsewhere — see §4.
 
 The relevant CHMY paper is **Cheraghchi–Hirahara–Myrisiotis–Yoshida**,
 *One-tape Turing machine and branching program lower bounds for MCSP*,
-STACS 2021, LIPIcs 187, 23:1–23:19 (ECCC TR20-103; ToC 38 (2024) 868–899).
-The key steps (checked against the ECCC full version, §2.6, Prop. 7,
-Lemmas 13–14, Theorems 2–3/15):
+STACS 2021, LIPIcs 187, 23:1–23:19 (ECCC TR20-103; Theory of Computing
+Systems 68(4):868–899 (2024)).  The key steps (LIPIcs numbering; the ECCC
+full version numbers the counting as Prop. 7):
 
-1. **Counting (Proposition 7).**  For `s(n) = o(2^n/n)`,
+1. **Counting (Proposition 8; ref. [36] = Shannon 1949).**  For
+   `s(n) = o(2^n/n)`,
    `Pr_{x∈{0,1}^{2^n}}[CC(x) ≥ s(n)] = o(1)`: a random truth table is a **NO**
    instance of `MCSP[s(n)]`.
-2. **Reduction/lower bound (Lemmas 13–14).**  If there is a *local*
-   hitting-set generator (or local PRG) `G : {0,1}^{s(n)} → {0,1}^{2^n}`
+2. **Reduction/lower bound (Definition 13 + Lemmas 14–15).**  If there is a
+   *local* hitting-set generator (or local PRG) `G : {0,1}^{s(n)} → {0,1}^{2^n}`
    — local means every output of `G` has circuit complexity `≤ s(n)`, i.e.
    lies in `MCSP[s(n)]` — that fools the class `C`, then `MCSP[s(n)] ∉ coC`
    (and `∉ BPTIME1[t]` for the PRG version).  Proof: the range of `G` is in
@@ -124,9 +133,10 @@ Lemmas 13–14, Theorems 2–3/15):
    so a decider would accept the range and reject random strings, contradicting
    the generator's security.
 3. **The `mu`-near-1 regime.**  `MCSP[2^{mu n}]` with `1/2 < mu < 1` is handled
-   by *local PRGs for read-once oblivious branching programs* (Theorems 20/23
-   of the full version), not by the counting alone.  Their Theorem 2 gives
-   some `0 < mu < 1` with `MCSP[2^{mu n}] ∉ BPTIME1[N^{1.99}]`; Theorem 3/15
+   by *local PRGs for read-once oblivious branching programs* (Theorem 21 +
+   Corollary 23 of the full version), not by the counting alone.  Their
+   Theorem 2 gives some `0 < mu < 1` with `MCSP[2^{mu n}] ∉ BPTIME1[N^{1.99}]`,
+   and the text says the constant is chosen **close to 1**; Theorem 3/16
    gives, for every `1/2 < mu < 1`, a nearly quadratic lower bound
    `N^{2mu−o(1)}` against one-tape oracle randomized machines with short
    queries.  This is the “almost-linear / `mu` near 1” regime.
@@ -165,7 +175,8 @@ legitimate sources, but they are distinct.
 
 * **What this file gives item 1 (1-pass / state-bounded OTM2).**  The
   exponent dictionary `s = N^{mu}` with `mu = 1/b`, and the counting side
-  `∃ T, ¬MCSP n (sRat 1 b n) T` for `b ≥ 2`, `n ≥ 40`.  Together with M2B's
+  `∃ T, ¬MCSP n (sRat 1 b n) T` for `b ≥ 2`, `n ≥ 40` and
+  `b(2b+4) ≤ n`.  Together with M2B's
   crossing-sequence machinery the `sRat` slice is the natural
   `s = N^{1/b}` target.  What is still missing for a machine lower bound is
   the `McspSpliceHard` premise: that the *specific* spliced tables produced
@@ -249,12 +260,194 @@ Verbatim `#print axioms`:
   fixed `mu < 1` at large `n`, which is what the CHMY counting needs.
 * **Is `exists_hard_table` vacuous?**  No: it is the standard
   random-function/`CC` counting, and the instantiation `hard_table_sRat`
-  proves the inequality for `n ≥ 40`, `b ≥ 2`; `hard_table_muSlice` is
+  proves the inequality for `n ≥ 40`, `b ≥ 2`, `b(2b+4) ≤ n`; `hard_table_muSlice` is
   conditional because the kernel cannot decide the huge powers, not because
   the statement is false.
 * **Does the file use `haltAbsorb`/OTM2?**  No.  It imports only
   `paper1.magnification`; `Gate`, `evalCircuit`, `MCSP`, `sRat` are the
   Paper-1 definitions.
+
+---
+
+# Round 2 (round-11 fixes + items 1/3)
+
+`paper2/M3.lean` extended in place (1362 lines; round 1 was 985).  It now
+imports `paper2.M2B` (round-2 gated) for item 1/3; no other file touched.
+
+## R2. Round-11 fixes (phase A)
+
+**A2 — `hard_table_sRat` hypothesis strengthening (IN PLACE).**  The old
+signature `(hb : 2 ≤ b) (hn : 40 ≤ n)` is replaced by
+
+```lean
+theorem hard_table_sRat (b n : Nat) (hb : 2 ≤ b) (hn : 40 ≤ n)
+    (hn2 : b*(2*b+4) ≤ n) :
+    ∃ T : Array Bool, T.size = 2^n ∧ ¬ MCSP n (sRat 1 b n) T
+```
+
+The extra `hn2` is exactly max-inactivity.  Without it the conclusion can be
+a polynomial statement: `sRat 1 8 40 = 40` (max active), so `b = 8, n = 40`
+is *not* the `N^{1/b}` slice.  Added the `µ`-slice package:
+
+```lean
+theorem hard_table_sRat_mu (b n) (hb : 2 ≤ b) (hn : 40 ≤ n) (hn2 : b*(2*b+4) ≤ n) :
+    sRat 1 b n = 2^((n+b-1)/b) ∧ n ≤ b*((n+b-1)/b) ∧
+      ((n+b-1)/b)*b ≤ n+b-1 ∧ ∃ T, T.size = 2^n ∧ ¬MCSP n (sRat 1 b n) T
+```
+
+**A4 — exact error term.**  The `µ` interval is
+`[1/b, 1/b + (b−1)/(b·n)]`, not `1/b + 1/n − 1/n²` (the latter is false for
+`b > n`: `n=2, b=100`).  The report §2 now quotes the exact term.
+
+**A5 — CHMY citations (pdftotext-verified).**  LIPIcs STACS 2021 numbering:
+**Proposition 8** ([36] = **Shannon 1949**; ECCC full version numbers it
+Prop. 7), **Definition 13 + Lemmas 14–15**, **Theorem 3 / Theorem 16**,
+**Theorem 21 + Corollary 23**; journal **Theory of Computing Systems
+68(4):868–899 (2024)** (not “ToC 38”).  The `µ` constant in Theorem 2 is
+chosen **close to 1**.  Report §4/§5 updated; CHMY ≠ CHOPRS remains.
+
+**A6 — thresholds labelled sufficient, not tight.**  `n₀(b) = b(2b+4)` and
+`n ≥ 40` are sufficient.  Exact last active `n`: `b=2` none, `b=4` 12,
+`b=8` 40, `b=10` 50; counting crossover `n=10` (`b=2`) / `n=7` (`b≥3`).
+New kernel checks: `sRat 1 8 40 = 40`, `1 4 12 = 12`, `1 4 13 = 16`,
+`1 10 50 = 50`, `1 10 51 = 64`, `1 2 12 = 64`.
+
+New `#print axioms` (phase A):
+
+```
+'M3.sRat_check_8_40' does not depend on any axioms
+'M3.sRat_check_4_12' does not depend on any axioms
+'M3.sRat_check_4_13' does not depend on any axioms
+'M3.sRat_check_10_50' does not depend on any axioms
+'M3.sRat_check_10_51' does not depend on any axioms
+'M3.sRat_check_2_12' does not depend on any axioms
+'M3.hard_table_sRat_mu' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+## R3. Item 1 (1-pass OTM2) and item 3 (MCSP stall)
+
+### R3.1 Item 1: the 1-pass regime
+
+`OnePass2 m : Prop` says every transition emits direction code `1` (right) or
+`2` (stay).  `mm1` and `mm2` are verified 1-pass (`mm1_onePass`,
+`mm2_onePass`; `mm2Step_dir` first).
+
+* `onePass2_crossData_length_le_one` — every crossing sequence has length
+  `≤ 1` (no left crossings; at most one right crossing).
+* `nodup_short_one_le` — at most `1 + 2Q` pairwise-distinct length-`≤1`
+  sequences (empty or one `(ctrl < Q, dir < 2)`).
+* **`onePass2_palindrome_bound`** — `2^m ≤ 1 + 2Q`, constant in `m` and `T`.
+* `onePass2_palindrome_log` — `m ≤ log₂(1 + 2Q)`.
+* `onePass2_palindrome_bound_T` — `2^m ≤ 1 + (T+1)·2Q` (the weaker form the
+  BRIEF anticipates; no linear-in-`m` content: the sharp form is constant).
+* Instance table (`#print` verified):
+
+| machine | `Q` | `m` | `T` | 1-pass | `2^m ≤ 1+2Q` | crossing bound | `T ≥ 3m` |
+|---|---|---|---|---|---|---|---|
+| `mm1` | 11 | 1 | 5 | yes | `2 ≤ 23` | `2 ≤ 2·24^6` | `3 ≤ 5` |
+| `mm2` | 35 | 2 | 8 | yes | `4 ≤ 71` | `4 ≤ 2·72^9` | `6 ≤ 8` |
+
+The 1-pass result is thus *sharper* than the BRIEF's `2^m ≤ 1+(T+1)2Q`
+suggestion: no `T` factor is needed.  The honest note is the opposite of
+“linear in `m`”: for fixed `Q`, 1-pass machines cannot decide the family
+beyond `m ≈ log₂(2Q)`.
+
+### R3.2 Item 3: `McspSpliceHard` and the stall
+
+Formalized scaffolding (all std3):
+
+```lean
+def tableOf (f : Nat → Bool) (n : Nat) : List Bool := (List.range (2^n)).map f
+def tableArray (f : Nat → Bool) (n : Nat) : Array Bool := (tableOf f n).toArray
+theorem tableArray_size : (tableArray f n).size = 2^n
+theorem mcsp_tableArray_iff : MCSP n s (tableArray f n) ↔ ∃ gs, ... = (tableOf f n).getD r false
+def McspSpliceHard (n s m : Nat) : Prop :=
+  ∀ x y < 2^m, x ≠ y → ∀ p < 4m,
+    ¬ MCSP n s (tableArray (M2B.splice (M2B.palTape m x) (M2B.palTape m y) p) n)
+```
+
+`McspSpliceHard` is a **`def ... : Prop`, never an axiom**.  The `mcsp_tableArray_iff`
+bridge is the List/`Nat → Bool`/`Array` conversion.
+
+**Stall verdicts (S1–S3): all three are stated in this report; none is
+formalized.**  The formalized part of item 3 is only the predicate + bridge.
+
+* **S1 (splices of the `palTape` family are EASY).**  A splice
+  `[x bits][1^{2m}][y-derived rev]` has a circuit of size
+  `≤ c·n·m` (hardwire `x,y`: `2m` constants, `~2n` region comparisons,
+  `~2n` mux/minterm glue per region cell).  For `n=40`, `b=2`, `m≤10` this is
+  `~400c`, while `sRat 1 2 40 = 2^20 = 1,048,576`.  Hence for every `sRat`
+  regime with `b≥2` and `n` large, `McspSpliceHard` **FAILS** on this family
+  (the splices are easy, not hard).  The crossing push against MCSP stalls:
+  an MCSP decider rejects only hard splices, and these splices are easy; a
+  machine rejecting them must check structure.  `satisfier_time_lower`
+  (`T ≥ 3m`) is exactly the statement that it must reach cell `3m`.
+  *Formalization would be a circuit construction (hardwired minterms/mux);
+  not attempted here.*
+* **S2 (window analysis).**  If members have size `≤ c·m+g` and splices
+  `≤ 2c·m+g`, then splice-hardness at size `s` requires the thin window
+  `c·m + g ≤ s < 2c·m + g`.  At the `sRat` slice `s=N^{1/b}` this window is
+  empty for large `n` because `s` is exponentially larger than `c·m`.
+  Stated, not formalized.
+* **S3 (state-growth eat).**  The per-`m` witness has
+  `Q_m = O(2^m·m)`; with `d = log₂(2Q_m+2) ≈ m + log m`, M2B's quadratic
+  bound `m² ≤ 2dT` gives `T ≥ m²/(2(m+log m)) ≈ m/2` — **linear**, not
+  quadratic.  The quadratic bound bites only at fixed/poly(`m`) `Q` with `m`
+  growing (the Hennie regime), which needs a fixed-state family decider
+  (cross-off palindrome algorithm with a tape-resident binary counter,
+  `O(m²)` time, `Q=O(1)` in principle).  Stated, not formalized.
+
+**Stall pinpoint (explicit).**  The exact missing premise for items 1/3 is
+`McspSpliceHard n (sRat 1 b n) m`: for every cross-splice the table must be
+outside `MCSP n (sRat 1 b n)`.  S1 shows this is **false** for the
+`palTape` family in the `sRat` regime.  The literature answer is CHMY's local
+PRG/HSG route (Definition 13 + Lemmas 14–15 in LIPIcs; Prop. 8/ECC): make the
+generated instances hard by pseudorandomness rather than by construction.
+That is the remaining open step; this file does not and cannot prove it by
+counting.
+
+### R3.3 Current compile evidence
+
+```powershell
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+lean paper2\M3.lean
+$code = $LASTEXITCODE; $sw.Stop(); "EXIT=$code ELAPSED_MS=$($sw.ElapsedMilliseconds)"
+```
+
+**EXIT=0, ELAPSED_MS=2052** (warm), 1362 lines, 0 errors, 0 `sorryAx`,
+**64 `#print axioms` lines, all ⊆ `{propext, Classical.choice, Quot.sound}`**.
+UTF-8 no BOM; no `axiom`/`sorry`/`opaque`/`unsafe`/`maxHeartbeats`.
+
+New phase-B/`McspSpliceHard` prints:
+
+```
+'M3.onePass2_tick_head_mono' depends on axioms: [propext, Quot.sound]
+'M3.onePass2_head_le_succ' depends on axioms: [propext, Quot.sound]
+'M3.onePass2_head_mono' depends on axioms: [propext, Quot.sound]
+'M3.onePass2_no_cross_left' depends on axioms: [propext, Quot.sound]
+'M3.onePass2_no_cross_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.onePass2_crossData_length_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.nodup_short_one_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.onePass2_palindrome_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.onePass2_palindrome_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.onePass2_palindrome_bound_T' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm1_onePass' depends on axioms: [propext]
+'M3.mm2Step_dir' depends on axioms: [propext]
+'M3.mm2_onePass' depends on axioms: [propext, Quot.sound]
+'M3.mm1_onePass_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm1_onePass_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm1_bound_of_premises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm1_satisfier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm2_onePass_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm2_onePass_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm2_bound_of_premises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.mm2_satisfier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M3.tableArray_size' depends on axioms: [propext]
+'M3.mcsp_tableArray_iff' depends on axioms: [propext]
+```
 
 ---
 

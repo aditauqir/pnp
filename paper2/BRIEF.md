@@ -362,10 +362,21 @@ cross-check; BREAKS: `hard_table_sRat` max-inactivity (kernel: sRat 1 8 40 =
 40), CHMY citations (Prop. 8 / Def. 13 / Lem. 14–15 / Thm 3/16/21 / Cor. 23
 — main-agent pdftotext verified), µ error term false for b > n; n₀
 sufficient-not-tight).
-**IN FLIGHT: M3 round 2 (deepseek, BRIEF §10: phase A fixes + item 1
-OnePass2 + item 3 McspSpliceHard + stall S1–S3).**
-**Next: gate M3 round 2 → audit round 12; M4 probes (crossing-sequence
-simulator) + main.tex.**
+M3 round 2 ✅ gate (1362 lines, exit 0 / 1727 ms, std3, non-std3 = 0;
+phase A: `hard_table_sRat` + hn2 + `hard_table_sRat_mu` µ-package; phase B:
+`OnePass2` + `onePass2_palindrome_bound : 2^m ≤ 1+2Q` (constant in m/T —
+honest correction to §10(b)'s linear-in-m suggestion) + `mm1_onePass` /
+`mm2_onePass` non-vacuity; phase C: `tableArray` bridge — Paper 1's MCSP
+takes **Array Bool** (magnification.lean L161; §10(c)'s "List" was wrong) +
+`McspSpliceHard : Prop`; S1–S3 stall analysis in report §R3). M1C ✅ gate
+(165 lines, exit 0 / 833 ms, std3, zero forbidden tokens; additive sim
+bound under hK alone; hU site pinned + tight via `mul_at_zero_iff`;
+`OpenPremise_M1_add` + holds + implies_target). Probe `otm2_sim.rs` 44/44
+PASS (A3 invariant = ctrl + head + cells 0..3m−1; probe-self-bug fixed).
+CHMY ref [36] = Shannon 1949 (bibliography-verified). Audit round 12.
+**IN FLIGHT: M3 round-2 + M1C red-team (hy4 → `REDTEAM_M3B.md`, round 13).**
+**Next: round-13 gate → M4: `paper2/main.tex` (chmy21 bibitem) +
+`final_solution/` deliverables (Lean proof, IEEE PDF, ~50-word statement).**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with

@@ -1,4 +1,4 @@
-import paper1.magnification
+import paper2.M2B
 
 /-!
 Copyright (C) 2026 Adi (Noor Tauqir)
@@ -30,6 +30,8 @@ Everything below is unconditional in the axiom sense: no `axiom`, `sorry`,
 set_option maxRecDepth 4000
 
 namespace M3
+
+open Sim2
 
 
 theorem base_pow (b : Nat) (hb : 1 ≤ b) :
@@ -907,6 +909,20 @@ theorem sRat_check_one : sRat 1 4 1 = 2 := by decide
 
 theorem sRat_check_one_one : sRat 1 1 8 = 2 ^ 8 := by decide
 
+/-! ### 2.6b Crossover and threshold checks (A2/A6) -/
+
+theorem sRat_check_8_40 : sRat 1 8 40 = 40 := by decide
+
+theorem sRat_check_4_12 : sRat 1 4 12 = 12 := by decide
+
+theorem sRat_check_4_13 : sRat 1 4 13 = 16 := by decide
+
+theorem sRat_check_10_50 : sRat 1 10 50 = 50 := by decide
+
+theorem sRat_check_10_51 : sRat 1 10 51 = 64 := by decide
+
+theorem sRat_check_2_12 : sRat 1 2 12 = 64 := by decide
+
 /-! ### 2.7 The `mu`-slice -/
 
 /-- `s = 2^{floor(mu*n)}` for `mu = a/b`. -/
@@ -917,18 +933,33 @@ theorem muSlice_half_check : muSlice 1 2 8 = 16 := by decide
 theorem muSlice_near_one_check : muSlice 3 4 8 = 64 := by decide
 
 /-- The counting pigeonhole at the `mu`-slice (conditional on the explicit
-counting inequality, which holds for `mu <= 1/2 + o(1)` but **fails** near
-`mu = 1` — see the report). -/
+counting inequality; for every fixed `mu < 1` it holds at sufficiently large
+`n`, but the small instance `n = 8`, `mu = 3/4` is already out of range). -/
 theorem hard_table_muSlice (a b n : Nat)
     (hcount : 2 * (n + muSlice a b n + 6) ^ (3*muSlice a b n + 1) < 2^(2^n)) :
     ∃ T : Array Bool, T.size = 2^n ∧ ¬ MCSP n (muSlice a b n) T :=
   exists_hard_table n (muSlice a b n) hcount
 
-/-- **The unconditional `sRat` slice**: for `b >= 2` and `n >= 40`, some truth
-table has no circuit of size `sRat 1 b n` (i.e. `s = N^{1/b}` up to ceilings). -/
-theorem hard_table_sRat (b n : Nat) (hb : 2 ≤ b) (hn : 40 ≤ n) :
+/-- **The unconditional `sRat` slice**: for `b >= 2`, `n >= 40` and the
+max-inactivity threshold `b*(2b+4) <= n`, some truth table has no circuit of
+size `sRat 1 b n` (i.e. `s = N^{1/b}` up to ceilings). -/
+theorem hard_table_sRat (b n : Nat) (hb : 2 ≤ b) (hn : 40 ≤ n)
+    (hn2 : b*(2*b+4) ≤ n) :
     ∃ T : Array Bool, T.size = 2^n ∧ ¬ MCSP n (sRat 1 b n) T :=
   exists_hard_table n (sRat 1 b n) (counting_ineq_sRat b n hb hn)
+
+/-- **The `mu`-slice package**: under the strengthened hypotheses the max is
+inactive, so `sRat 1 b n = 2^e` with `e = ceil(n/b)` and the exponent
+dictionary holds; together with the hard table. -/
+theorem hard_table_sRat_mu (b n : Nat) (hb : 2 ≤ b) (hn : 40 ≤ n)
+    (hn2 : b*(2*b+4) ≤ n) :
+    sRat 1 b n = 2 ^ ((n + b - 1)/b) ∧
+      n ≤ b * ((n + b - 1)/b) ∧ ((n + b - 1)/b) * b ≤ n + b - 1 ∧
+      ∃ T : Array Bool, T.size = 2^n ∧ ¬ MCSP n (sRat 1 b n) T := by
+  have h1 : 1 ≤ b := by omega
+  have hinact := sRat_max_inactive_S b n h1 hn2
+  have hbounds := sRat_exponent_bounds b n h1
+  exact ⟨hinact, hbounds.1, hbounds.2, hard_table_sRat b n hb hn hn2⟩
 
 /-- Kernel check: the counting inequality holds at `n = 8`, `mu = 1/2`
 (`s = 16`, `B = 30`, `30^49 < 2^256`). -/
@@ -936,12 +967,284 @@ theorem counting_check_mu_half :
     2 * (8 + muSlice 1 2 8 + 6) ^ (3*muSlice 1 2 8 + 1) < 2 ^ (2 ^ 8) := by
   decide
 
-/-- Kernel check: at `n = 8`, `mu = 3/4` (`s = 64`) the counting inequality
-**fails** (`78^193 > 2^256`), which is exactly the CHMY obstruction at
-`mu` near 1. -/
+/-- Kernel check: at the small instance `n = 8`, `mu = 3/4` (`s = 64`) the
+coarse count *exceeds* `2^256` (`78^193 > 2^256`); this is a small-`n`
+artifact, not a failure for fixed `mu < 1` at large `n`. -/
 theorem counting_check_mu_near_one :
     ¬ (2 * (8 + muSlice 3 4 8 + 6) ^ (3*muSlice 3 4 8 + 1) < 2 ^ (2 ^ 8)) := by
   decide
+
+/-! ## 3. Item 1: the one-pass `OTM2` regime -/
+
+/-- A machine is **1-pass** if every transition emits direction code `1`
+(right) or `2` (stay); the head never moves left. -/
+def OnePass2 (m : OTM2) : Prop :=
+  ∀ c b, (m.delta c b).2.1 = 1 ∨ (m.delta c b).2.1 = 2
+
+theorem onePass2_tick_head_mono (m : OTM2) (h : OnePass2 m) (c : OTMConfig) :
+    c.head ≤ (OTM2.tick m c).head := by
+  rw [OTM2.tick]
+  have hc := h c.ctrl (c.tape c.head)
+  rcases hc with hd | hd
+  · rw [hd]; simp
+  · rw [hd]; simp
+
+theorem onePass2_head_le_succ (m : OTM2) (h : OnePass2 m) (c : OTMConfig) (k : Nat) :
+    (OTM2.runK m c k).head ≤ (OTM2.runK m c (k+1)).head := by
+  rw [M2B.runK_succ m c k]
+  exact onePass2_tick_head_mono m h (OTM2.runK m c k)
+
+theorem onePass2_head_mono (m : OTM2) (h : OnePass2 m) (c : OTMConfig) :
+    ∀ {i j : Nat}, i ≤ j → (OTM2.runK m c i).head ≤ (OTM2.runK m c j).head
+  | i, 0, hij => by
+      have : i = 0 := by omega
+      subst i
+      exact Nat.le_refl _
+  | i, j+1, hij => by
+      by_cases hle : i ≤ j
+      · exact Nat.le_trans (onePass2_head_mono m h c hle) (onePass2_head_le_succ m h c j)
+      · have : i = j+1 := by omega
+        subst i
+        exact Nat.le_refl _
+
+theorem onePass2_no_cross_left (m : OTM2) (h : OnePass2 m) (c : OTMConfig) (k bnd : Nat) :
+    ¬ M2B.crossesLeft m c k bnd := by
+  rintro ⟨h1, h2⟩
+  have hmono := onePass2_head_le_succ m h c k
+  omega
+
+theorem onePass2_no_cross_after (m : OTM2) (h : OnePass2 m) (c : OTMConfig)
+    {k bnd : Nat} (hc : M2B.crossesRight m c k bnd) :
+    ∀ j, k < j → ¬ M2B.crosses m c j bnd := by
+  intro j hj hcross
+  have hshape := M2B.crossesRight_shape hc
+  have hmono : (OTM2.runK m c (k+1)).head ≤ (OTM2.runK m c j).head :=
+    onePass2_head_mono m h c (by omega)
+  rcases hcross with hr | hl
+  · have hh := (M2B.crossesRight_shape hr).1
+    omega
+  · exact onePass2_no_cross_left m h c j bnd hl
+
+/-- **The sharpened crossing length for 1-pass machines**: every crossing
+sequence has length at most `1`. -/
+theorem onePass2_crossData_length_le_one (m : OTM2) (h : OnePass2 m) (c : OTMConfig) :
+    ∀ K bnd, (M2B.crossData m c K bnd).length ≤ 1
+  | 0, bnd => by simp [M2B.crossData]
+  | K+1, bnd => by
+      rw [M2B.crossData_succ]
+      by_cases hstep : M2B.crossStep m c K bnd = []
+      · rw [hstep, List.append_nil]
+        exact onePass2_crossData_length_le_one m h c K bnd
+      · have hcross : M2B.crosses m c K bnd := by
+          by_cases hc : M2B.crosses m c K bnd
+          · exact hc
+          · exact absurd (M2B.crossStep_eq_nil_iff.mpr hc) hstep
+        have hpre : M2B.crossData m c K bnd = [] := by
+          apply M2B.crossData_eq_nil_iff.mpr
+          intro j hj hjc
+          rcases hjc with hr | hl
+          · exact onePass2_no_cross_after m h c hr K (by omega) hcross
+          · exact onePass2_no_cross_left m h c j bnd hl
+        rw [hpre, List.nil_append]
+        exact M2B.crossStep_length_le m c K bnd
+
+/-- Nat code for a crossing sequence of length `<= 1`. -/
+def shortCode (l : List (Nat × Nat)) : Nat :=
+  match l with
+  | [] => 0
+  | p :: [] => 1 + 2*p.1 + p.2
+  | _ => 0
+
+/-- **Sharp counting for length-`<=1` sequences**: at most `1 + 2Q` pairwise
+distinct sequences (empty, or one pair `(ctrl < Q, dir < 2)`). -/
+theorem nodup_short_one_le {Q : Nat} {S : List (List (Nat × Nat))}
+    (hnd : S.Nodup)
+    (hlen : ∀ l ∈ S, l.length ≤ 1)
+    (hentry : ∀ l ∈ S, ∀ p ∈ l, p.1 < Q ∧ p.2 < 2) :
+    S.length ≤ 1 + 2*Q := by
+  have hcode_lt : ∀ l ∈ S, shortCode l < 1 + 2*Q := by
+    intro l hl
+    cases l with
+    | nil => simp [shortCode]; omega
+    | cons p t =>
+        cases t with
+        | nil =>
+            have hp := hentry (p::[]) hl p (by simp)
+            simp [shortCode]
+            omega
+        | cons q t' =>
+            have h := hlen (p::q::t') hl
+            simp at h
+  have hinj : ∀ l ∈ S, ∀ l' ∈ S, shortCode l = shortCode l' → l = l' := by
+    intro l hl l' hl' hc
+    cases l with
+    | nil =>
+        cases l' with
+        | nil => rfl
+        | cons p t =>
+            cases t with
+            | nil =>
+                have hp := hentry (p::[]) hl' p (by simp)
+                simp [shortCode] at hc
+                omega
+            | cons q t' =>
+                have h := hlen (p::q::t') hl'
+                simp at h
+    | cons p t =>
+        cases t with
+        | nil =>
+            cases l' with
+            | nil =>
+                have hp := hentry (p::[]) hl p (by simp)
+                simp [shortCode] at hc
+            | cons q t' =>
+                cases t' with
+                | nil =>
+                    have hp := hentry (p::[]) hl p (by simp)
+                    have hq := hentry (q::[]) hl' q (by simp)
+                    simp [shortCode] at hc
+                    have hp1 : p.1 = q.1 := by omega
+                    have hp2 : p.2 = q.2 := by omega
+                    rw [Prod.ext hp1 hp2]
+                | cons r t'' =>
+                    have h := hlen (q::r::t'') hl'
+                    simp at h
+        | cons q t' =>
+            have h := hlen (p::q::t') hl
+            simp at h
+  have hmap := M2B.nodup_map shortCode S hnd hinj
+  have hcode_map : ∀ x ∈ S.map shortCode, x < 1 + 2*Q := by
+    intro x hx
+    obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hx
+    exact hcode_lt l hl
+  have := M2B.nodup_nat_le hmap hcode_map
+  rwa [List.length_map] at this
+
+/-- **The 1-pass palindrome bound**: under the decision premises,
+`2^m <= 1 + 2Q` — constant in `m` and `T`; equivalently `m <= log2 (1+2Q)`. -/
+theorem onePass2_palindrome_bound (mm : OTM2) (m T : Nat) (h1 : OnePass2 mm)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧
+      M2B.AcceptsAt2 mm (M2B.initConfig (M2B.palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (M2B.initConfig
+        (M2B.splice (M2B.palTape m x) (M2B.palTape m y) (2 * m))) t).ctrl = 1) :
+    2 ^ m ≤ 1 + 2 * mm.states := by
+  classical
+  let tfOf : Nat → Nat := fun x => if h : x < 2 ^ m then (hacc x h).choose else 0
+  have haccAt : ∀ x (hx : x < 2 ^ m),
+      M2B.AcceptsAt2 mm (M2B.initConfig (M2B.palTape m x)) (tfOf x) := by
+    intro x hx
+    have e : tfOf x = (hacc x hx).choose := by unfold tfOf; rw [dif_pos hx]
+    rw [e]
+    exact (hacc x hx).choose_spec.2
+  let seqOf : Nat → List (Nat × Nat) :=
+    fun x => M2B.crossData mm (M2B.initConfig (M2B.palTape m x)) (tfOf x) (2 * m)
+  let S : List (List (Nat × Nat)) := (List.range (2 ^ m)).map seqOf
+  have hSlen : S.length = 2 ^ m := by simp [S]
+  have hSnd : S.Nodup := by
+    refine M2B.nodup_map seqOf (List.range (2 ^ m)) List.nodup_range ?_
+    intro x hx y hy heq
+    rw [List.mem_range] at hx hy
+    by_cases hxy : x = y
+    · exact hxy
+    · exfalso
+      exact hrej x y hx hy hxy
+        (M2B.spliceProperty_holds2 mm (2 * m) (M2B.palTape m x) (M2B.palTape m y)
+          (tfOf x) (tfOf y) (haccAt x hx) (haccAt y hy) heq)
+  have hlen : ∀ l ∈ S, l.length ≤ 1 := by
+    intro l hl
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hl
+    exact onePass2_crossData_length_le_one mm h1 _ (tfOf x) (2 * m)
+  have hentry : ∀ l ∈ S, ∀ p ∈ l, p.1 < mm.states ∧ p.2 < 2 := by
+    intro l hl p hp
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hl
+    exact ⟨M2B.crossData_ctrl_lt (m := mm) (c := M2B.initConfig (M2B.palTape m x))
+              (by show (0 : Nat) < mm.states; exact mm.statesPos) (tfOf x) (2 * m) p hp,
+           M2B.crossData_dir_lt (m := mm) (c := M2B.initConfig (M2B.palTape m x))
+              (tfOf x) (2 * m) p hp⟩
+  have := nodup_short_one_le hSnd hlen hentry
+  rwa [hSlen] at this
+
+theorem onePass2_palindrome_log (mm : OTM2) (m T : Nat) (h1 : OnePass2 mm)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧
+      M2B.AcceptsAt2 mm (M2B.initConfig (M2B.palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (M2B.initConfig
+        (M2B.splice (M2B.palTape m x) (M2B.palTape m y) (2 * m))) t).ctrl = 1) :
+    m ≤ Nat.log2 (1 + 2 * mm.states) := by
+  have h := onePass2_palindrome_bound mm m T h1 hacc hrej
+  exact (Nat.le_log2 (by omega : 1 + 2 * mm.states ≠ 0)).mpr h
+
+theorem onePass2_palindrome_bound_T (mm : OTM2) (m T : Nat) (h1 : OnePass2 mm)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧
+      M2B.AcceptsAt2 mm (M2B.initConfig (M2B.palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (M2B.initConfig
+        (M2B.splice (M2B.palTape m x) (M2B.palTape m y) (2 * m))) t).ctrl = 1) :
+    2 ^ m ≤ 1 + (T + 1) * (2 * mm.states) := by
+  have h := onePass2_palindrome_bound mm m T h1 hacc hrej
+  have hmono : 2 * mm.states ≤ (T + 1) * (2 * mm.states) := by
+    have := Nat.mul_le_mul_right (2 * mm.states) (by omega : 1 ≤ T + 1)
+    simpa using this
+  omega
+
+/-- `mm1` is 1-pass. -/
+theorem mm1_onePass : OnePass2 M2B.mm1 := by
+  intro c b
+  unfold M2B.mm1
+  show (M2B.mm1Delta c b).2.1 = 1 ∨ (M2B.mm1Delta c b).2.1 = 2
+  unfold M2B.mm1Delta
+  split <;> (try split) <;> simp
+
+theorem mm2Step_dir (p ph : Nat) (b : Bool) :
+    (M2B.mm2Step p ph b).2.1 = 1 ∨ (M2B.mm2Step p ph b).2.1 = 2 := by
+  unfold M2B.mm2Step
+  split <;> (try split) <;> simp
+
+/-- `mm2` is 1-pass. -/
+theorem mm2_onePass : OnePass2 M2B.mm2 := by
+  intro c b
+  unfold M2B.mm2
+  show (M2B.mm2Delta c b).2.1 = 1 ∨ (M2B.mm2Delta c b).2.1 = 2
+  unfold M2B.mm2Delta
+  by_cases h0 : c = 0
+  · rw [if_pos h0]; split <;> simp
+  · rw [if_neg h0]
+    by_cases h12 : c = 1 ∨ c = 2
+    · rw [if_pos h12]
+      rcases h12 with rfl | rfl <;> simp
+    · rw [if_neg h12]
+      by_cases h35 : c < 35
+      · rw [if_pos h35]
+        exact mm2Step_dir ((c - 3) / 8) ((c - 3) % 8) b
+      · rw [if_neg h35]
+        simp
+
+/-! ### 3b. The `mm1`/`mm2` instance table -/
+
+theorem mm1_onePass_bound : 2 ^ 1 ≤ 1 + 2 * M2B.mm1.states :=
+  onePass2_palindrome_bound M2B.mm1 1 5 mm1_onePass M2B.mm1_hacc M2B.mm1_hrej
+
+theorem mm1_onePass_log : 1 ≤ Nat.log2 (1 + 2 * M2B.mm1.states) :=
+  onePass2_palindrome_log M2B.mm1 1 5 mm1_onePass M2B.mm1_hacc M2B.mm1_hrej
+
+theorem mm1_bound_of_premises :
+    2 ^ 1 ≤ 2 * (2 * M2B.mm1.states + 2) ^ (5 + 1) :=
+  M2B.bound_of_premises M2B.mm1 1 5 (by decide) M2B.mm1_hacc M2B.mm1_hrej
+
+theorem mm1_satisfier : 3 * 1 ≤ 5 := M2B.mm1_time_consistent
+
+theorem mm2_onePass_bound : 2 ^ 2 ≤ 1 + 2 * M2B.mm2.states :=
+  onePass2_palindrome_bound M2B.mm2 2 8 mm2_onePass M2B.mm2_hacc M2B.mm2_hrej
+
+theorem mm2_onePass_log : 2 ≤ Nat.log2 (1 + 2 * M2B.mm2.states) :=
+  onePass2_palindrome_log M2B.mm2 2 8 mm2_onePass M2B.mm2_hacc M2B.mm2_hrej
+
+theorem mm2_bound_of_premises :
+    2 ^ 2 ≤ 2 * (2 * M2B.mm2.states + 2) ^ (8 + 1) :=
+  M2B.bound_of_premises M2B.mm2 2 8 (by decide) M2B.mm2_hacc M2B.mm2_hrej
+
+theorem mm2_satisfier : 3 * 2 ≤ 8 := M2B.mm2_time_consistent
 
 #print axioms sRat_max_inactive
 #print axioms sRat_one_one
@@ -981,5 +1284,79 @@ theorem counting_check_mu_near_one :
 #print axioms n_le_two_pow_quarter
 #print axioms sRat_bound
 #print axioms counting_ineq_sRat
+
+#print axioms sRat_check_8_40
+#print axioms sRat_check_4_12
+#print axioms sRat_check_4_13
+#print axioms sRat_check_10_50
+#print axioms sRat_check_10_51
+#print axioms sRat_check_2_12
+#print axioms hard_table_sRat_mu
+
+-- Phase B: one-pass OTM2
+#print axioms onePass2_tick_head_mono
+#print axioms onePass2_head_le_succ
+#print axioms onePass2_head_mono
+#print axioms onePass2_no_cross_left
+#print axioms onePass2_no_cross_after
+#print axioms onePass2_crossData_length_le_one
+#print axioms nodup_short_one_le
+#print axioms onePass2_palindrome_bound
+#print axioms onePass2_palindrome_log
+#print axioms onePass2_palindrome_bound_T
+#print axioms mm1_onePass
+#print axioms mm2Step_dir
+#print axioms mm2_onePass
+#print axioms mm1_onePass_bound
+#print axioms mm1_onePass_log
+#print axioms mm1_bound_of_premises
+#print axioms mm1_satisfier
+#print axioms mm2_onePass_bound
+#print axioms mm2_onePass_log
+#print axioms mm2_bound_of_premises
+#print axioms mm2_satisfier
+
+/-! ## 4. Item 3 scaffolding: the MCSP splice-hardness predicate -/
+
+/-- A `Nat -> Bool` tape read as a truth-table list of length `2^n`. -/
+def tableOf (f : Nat → Bool) (n : Nat) : List Bool :=
+  (List.range (2^n)).map f
+
+/-- The same tape as the `Array Bool` that Paper 1's `MCSP` consumes. -/
+def tableArray (f : Nat → Bool) (n : Nat) : Array Bool := (tableOf f n).toArray
+
+theorem tableArray_size (f : Nat → Bool) (n : Nat) : (tableArray f n).size = 2^n := by
+  simp [tableArray, tableOf]
+
+/-- Paper 1's `MCSP` on a `Nat -> Bool` tape, with the `List`/`Array` bridge
+made explicit. -/
+theorem mcsp_tableArray_iff (n s : Nat) (f : Nat → Bool) :
+    MCSP n s (tableArray f n) ↔
+      ∃ gs : List Gate, gs.length ≤ s ∧ gs.wfCircuit = true ∧
+        ∀ r < 2^n, evalCircuit n gs (decodeRow n r) = (tableOf f n).getD r false := by
+  unfold MCSP
+  rw [tableArray_size]
+  have key : ∀ gs : List Gate,
+      (∀ r < 2^n, evalCircuit n gs (decodeRow n r) = (tableArray f n)[r]!) ↔
+      (∀ r < 2^n, evalCircuit n gs (decodeRow n r) = (tableOf f n).getD r false) := by
+    intro gs
+    constructor <;> intro h r hr
+    · simpa [tableArray, toArray_getElem!] using h r hr
+    · simpa [tableArray, toArray_getElem!] using h r hr
+  constructor
+  · rintro ⟨_, gs, h1, h2, h3⟩
+    exact ⟨gs, h1, h2, (key gs).mp h3⟩
+  · rintro ⟨gs, h1, h2, h3⟩
+    exact ⟨rfl, gs, h1, h2, (key gs).mpr h3⟩
+
+/-- **`McspSpliceHard`** (a `def ... : Prop`, NEVER an axiom): every
+cross-splice of two distinct members at every boundary `p < 4m` is outside
+`MCSP n s`. -/
+def McspSpliceHard (n s m : Nat) : Prop :=
+  ∀ x y, x < 2^m → y < 2^m → x ≠ y → ∀ p, p < 4*m →
+    ¬ MCSP n s (tableArray (M2B.splice (M2B.palTape m x) (M2B.palTape m y) p) n)
+
+#print axioms tableArray_size
+#print axioms mcsp_tableArray_iff
 
 end M3

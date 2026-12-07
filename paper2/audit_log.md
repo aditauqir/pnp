@@ -716,4 +716,71 @@ unconditional — Build 2's first concrete unconditional OTM lower bound.
   prose (A4/A5/A6). **Fixes + items 1/3 dispatched to deepseek (BRIEF §10,
   phases A/B/C).**
 
+## Round 12 — M3 round-2 gate + M1C gate + probe fix (main agent, 2026-12-07)
+
+- **M3 round 2 gate (main agent) — PASS**: `lean -o paper2\M3.olean` →
+  EXIT 0 / 1727 ms; 0 errors; 47 axiom outputs + 17 axiom-free; unique =
+  {propext, Classical.choice, Quot.sound}; NON-STD3 LINES = 0; forbidden
+  tokens comment-only (L25–26 header, L1352 docstring); all seven round-1
+  theorems preserved. 1362 lines, report 455 lines (§R2 fixes + §R3 items).
+  - **Phase A proof verification**: `hard_table_sRat` (M3 L946) now takes
+    `(hb : 2≤b) (hn : 40≤n) (hn2 : b*(2*b+4)≤n)` — answers round-11 A2
+    (`sRat 1 8 40 = 40` kernel check, L914); `hard_table_sRat_mu` (L954)
+    packages `sRat 1 b n = 2^((n+b−1)/b)` ∧ `n ≤ b·e` ∧ `e·b ≤ n+b−1` ∧
+    hard table via `sRat_max_inactive_S` + `sRat_exponent_bounds` +
+    `hard_table_sRat` — the conclusion is now really the µ = 1/b slice.
+    Honest kernel pair: `counting_check_mu_half` (30^49 < 2^256, decide) /
+    `counting_check_mu_near_one` (78^193 > 2^256, decide — small-n artifact).
+  - **Phase B proof verification**: `OnePass2 m := ∀ c b, dirCode ∈ {1, 2}`
+    (L981) ⇒ head monotone (`onePass2_head_mono`) ⇒ crossing count ≤ 1
+    (`onePass2_crossData_length_le_one`); injectivity of `seqOf` via
+    `M2B.spliceProperty_holds2` + `hrej` (L1144–1153); `nodup_short_one_le`
+    ⇒ **`onePass2_palindrome_bound : 2^m ≤ 1 + 2·states`** (L1125) —
+    constant in m and T (deepseek's honest correction to BRIEF §10(b)'s
+    linear-in-m suggestion). Real constraint: a 1-pass OTM2 deciding the
+    palindrome premises at parameter m needs `states ≥ (2^m − 1)/2`.
+    Non-vacuous: `mm1_onePass : OnePass2 M2B.mm1` (L1192),
+    `mm2_onePass : OnePass2 M2B.mm2` (L1205, via `mm2Step_dir`); instance
+    table mm1 (2 ≤ 23), mm2 (4 ≤ 71) + log forms + `bound_of_premises`
+    combos + `mm*_satisfier : 3m ≤ T` reuse.
+  - **Phase C proof verification**: `tableOf`/`tableArray` (L1322/1326),
+    `tableArray_size` + `mcsp_tableArray_iff` (L1328/1333, both [propext]),
+    `McspSpliceHard : Prop` (L1355, def — never an axiom) over
+    `tableArray (M2B.splice (palTape m x) (palTape m y) p) n`. **Interface
+    fact (main-agent verified, magnification.lean L161)**: Paper 1's `MCSP`
+    takes `T : Array Bool` — BRIEF §10(c)'s "List Bool" was WRONG; the
+    bridge lands on Paper 1's exact type; Hard Interface Rule intact.
+    S1/S2/S3 stall analysis stated in report §R3 with explicit inequalities
+    (not formalized): S1 splices of the palTape family are EASY (c·n·m ≪
+    sRat) ⇒ `McspSpliceHard` fails for this family; the open step is CHMY's
+    local PRG/HSG route (Def. 13, Lemmas 14–15).
+- **CHMY ref [36] resolved**: `stacs2021_23.pdf` bibliography (pdftotext)
+  ends with **C. E. Shannon, "The synthesis of two-terminal switching
+  circuits", Bell Syst. Tech. Journal 28:59–98, 1949** — the counting
+  source behind LIPIcs Proposition 8 (ECCC version: Prop. 7). deepseek's
+  attribution verified.
+- **M1C gate (main agent) — PASS** (savant, `paper2/M1C.lean` 165 lines +
+  `M1C_report.md` 122 lines): EXIT 0 / 833 ms; 0 errors; 10 axiom outputs,
+  unique std3; ZERO forbidden tokens (not even comments).
+  `streamingToTiedOneTapeSim_add : steps ≤ 2^n·updateTime n + (2^n + 2)`
+  under `hK` ALONE — M1B's exact construction, final arithmetic replaced by
+  `two_mul_add_two_le` fed by `1 ≤ updateTime`. **`hU` site pinned +
+  tightness**: M1B's last calc `2N+2 ≤ 4N ≤ N·u`; `mul_at_zero_iff` shows
+  the multiplicative form needs `4 ≤ u` exactly (n=0: 4 ≤ u). Bridges:
+  `streamingToTiedOneTapeSim_double` (factor-2 A2 under `3 ≤ updateTime`),
+  `toy_sim_realized_add/_double` (toy needs no hU), `OpenPremise_M1_add`
+  (def) + `openPremise_M1_add_holds` PROVED + `_implies_target`. Remains:
+  OTM-version `OpenPremise_M1` (B4 — no OTM2→OTM simulation); multiplicative
+  A2 shape needs the floor; `hK` genuine.
+- **Probe `probes/otm2_sim.rs`** (main agent, M4): OTM2 simulator over
+  M2B's exact tick/palTape/splice/crossData semantics + mm1Delta/mm2Step.
+  44 checks, ALL PASS. Probe-self-bug found and fixed during gating: the
+  A3 mirror check compared FULL tapes across configs, but cells 3m..4m−1
+  differ from config 0 (never visited before tick 3m) — the A3 invariant
+  is ctrl + head + cells 0..3m−1; first full divergence is exactly config
+  7 (tick 6 reads cell 3m: member bit 1, splice bit 0). Verified: mm1
+  accepts at 5 / splices ctrl 2 at 4; mm2 4 members accept at 8, 12/12
+  splices reject ≤ 8; cs injective (4 ≥ 2^m) + 1-pass; palTape palindromes
+  m=1..3; 16 distinct tapes.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
