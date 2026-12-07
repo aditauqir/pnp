@@ -87,7 +87,7 @@ advance until the auditor fails to break it and the audit is logged here.
   admissible, so `hU` is a real hypothesis).
 - Gap (stated precisely): general bounded-state sim ⇒ the {1,2}-halt Paper 2 machine.
 
-### 1.C ATTACK1 gate (deepseek-v4.1#flash → `paper2/ATTACK1.lean`, 1211 lines)
+### 1.C ATTACK1 gate (deepseek-v4.1#flash → `paper2/ATTACK1.lean`, 1204 lines)
 
 - Main-agent compile: **EXIT 0, 1375 ms**. Forbidden-token grep: 1 hit, comment prose.
   12 `#print axioms` lines ⊆ standard three, EXCEPT `A1A2_refute_pnp_of_upper` →

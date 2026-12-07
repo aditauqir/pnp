@@ -265,7 +265,7 @@ what the headline consumes. Say this precisely in the report.
   live in the control; the general bounded-state simulation needs a Paper 2 machine with
   halt set {1,2}. `M1.lean` (528 lines) lands `simConfig` (delimited init), `TiedOneTapeSim`,
   the B1 barrier theorem, a bounded-state toy, and `OpenPremise_M1` (a `def`, not an axiom).
-- `ATTACK1.lean` (1211 lines) lands the B3 refutation machinery + the UNCONDITIONAL
+- `ATTACK1.lean` (1204 lines) lands the B3 refutation machinery + the UNCONDITIONAL
   `not_mcsp_T16 : ¬ MCSP 16 16 T16`; the refutation `A1A2_refute_pnp_of_upper` is staged
   on the explicit hypothesis `hUp : MCSP 17 32 T17` (witness + chain invariants proved;
   the symbolic row identity stalls in whnf). Closing hUp = deepseek second pass.
@@ -327,7 +327,7 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07):** ATTACK1 ✅ (1211 lines, gate-passed; gap: `mcsp_T17`).
+**STATUS (2026-12-07):** ATTACK1 ✅ (1204 lines, gate-passed; gap: `mcsp_T17`).
 M1 ✅ (528 lines, gate-passed; gap: the {1,2}-halt machine). Literature/source audits ✅
 (vault patch v1.0.1). **Next: deepseek second pass — close `mcsp_T17 : MCSP 17 32 T17`**
 (make the A1+A2 refutation unconditional), then `M2.lean` crossing sequences.
