@@ -1,0 +1,13 @@
+reproduce: re-evaluate the 6 gates on 16 assignments; re-run Part A to confirm formula sizes.
+target w = 0x377a
+g1: op0 AND(~x3, ~x2) -> 0x000f
+g2: op2 AND(~g1, ~x1) -> 0x3330
+g3: op8 XOR(g1, ~x0) -> 0x555a
+g4: op4 OR(~x3, ~x2) -> 0x0fff
+g5: op0 AND(g4, g3) -> 0x055a
+g6: op4 OR(g5, g2) -> 0x377a
+evaluated output = 0x377a
+assert min_dag_size == 6
+assert min_formula_size == 7
+assert parity4: gate_count == 3, depth == 2, formula size == 3
+note: DAG<=5 == formula<=5 (size 37808); depth is measured separately from gate count.

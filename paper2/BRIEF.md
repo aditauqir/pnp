@@ -1,0 +1,321 @@
+# Paper 2 Builder Brief (shared context for all subagents)
+
+Copyright (C) 2026 Adi (Noor Tauqir). AGPLv3.
+
+You are a subagent on the **Paper 2** lane of a two-paper Lean 4 research program.
+Mission file: `E:\Coding Sam\Research\pnp\P=NP Build 2.txt` (read it first, ~175 lines).
+Repo root: `E:\Coding Sam\Research\pnp` (Windows, PowerShell).
+
+## 0. Ground rules (ALL agents)
+
+- **Ownership**: each agent writes ONLY its assigned file(s) under `paper2/` (plus its
+  report). Read anything. Never mutate git (no add/commit/push/checkout). Never touch
+  `paper1/`, `final_solution/`, `rtl/`, `tb/`, `search/`, `witnesses/`, or root files.
+- **Anti-cheat** (Build 2, non-negotiable): ZERO new `axiom`, `sorry`, `opaque`, `unsafe`
+  in `paper2/`. Every theorem must pass `#print axioms` using ONLY `propext`,
+  `Classical.choice`, `Quot.sound` — plus Paper 1's `mcsp_streaming_under_PNP` (A1) and
+  `streaming_to_one_tape` / `streaming_to_one_tape_tied` (A2, A2-tied) ONLY when chaining
+  the final conditional corollary. An open mathematical conjecture must be packaged as
+  `def OpenPremise : Prop := ...` (never as an `axiom`), with `OpenPremise -> ¬ PEqualsNP`
+  proved cleanly and falsification probes attempted at small n.
+- **Watermark** every file you write:
+  - Lean: header block `/-! ... -/` containing `Copyright (C) 2026 Adi (Noor Tauqir)`,
+    `Licensed under the GNU Affero General Public License, version 3.`,
+    `SPDX-License-Identifier: AGPL-3.0-only`, and a line `Paper 2 — <milestone>`.
+  - Markdown: same name + AGPLv3 line as an HTML comment at top or a footer.
+- **Honest labeling**: a theorem is labelled by what it proves. Never dress a conditional
+  result as unconditional; never claim P=NP or P!=NP from a partial milestone. State
+  exactly which axioms each theorem uses (run `#print axioms` and paste the output).
+- **Timer discipline**: time every `lean` invocation with a Stopwatch
+  (`$sw = [System.Diagnostics.Stopwatch]::StartNew()`). Paper 1 compiles in ~14 s cold /
+  ~1.5 s warm. A check over 60 s means you broke something — bisect, don't stare.
+- **Encoding**: write files UTF-8 **no BOM**:
+  `[System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))`
+  (or the write tool). Use absolute paths. PowerShell renders stderr as red
+  NativeCommandError even on success — judge by `$LASTEXITCODE`.
+## 1. Environment + the import channel (VERIFIED working)
+
+- Lean 4.36.0, Core + `Std` ONLY (no Mathlib, no sorry, no lake). Per shell:
+  `$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path`
+- **Paper 1 vault**: `paper1\magnification.lean` is byte-identical to
+  `final_solution\magnification\magnification.lean` (SHA256
+  `820A9E641333141D1EE4023F3AD6DFFE79DB91D0C3C5E53B93732F59107FBC13`).
+  Its olean is already built at `paper1\magnification.olean`. Rebuild only if needed:
+  `lean -o paper1\magnification.olean paper1\magnification.lean` (bare `lean` writes NO
+  olean; you need `-o`).
+- **Paper 2 files start with** `import paper1.magnification` and compile with:
+  ```powershell
+  cd "E:\Coding Sam\Research\pnp"
+  $env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+  $env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+  lean paper2\M1.lean        # + Stopwatch timing
+  ```
+  Verified end-to-end by `paper2\Smoke.lean` (exit 0): it imports the vault, restates the
+  headline, and `#print axioms oneTape_magnification_tied` prints exactly
+  `[mcsp_streaming_under_PNP, propext, streaming_to_one_tape_tied, Classical.choice, Quot.sound]`.
+- **Toolchain quirks (verified by earlier rounds)**: `Nat.find`, `by_contra`,
+  `Nat.strongInductionOn` are MISSING; `Nat.strongRecOn`, `rcases`, `obtain`, `by_cases`,
+  `split`, `omega`, `decide`, `Nat.exists_eq_add_of_le`, `Array.take/foldl`,
+  `List.foldl_cons` EXIST. `simp` does NOT delta-reduce private defs. `omega` does not
+  beta-reduce substituted `fun _ => 1`. Known-good lemmas: `Nat.log2_two_pow`,
+  `Nat.pow_two/succ`, `Nat.mul_left_comm`, `Nat.one_le_pow`, `Nat.le_log2`,
+  `Nat.div_add_mod`, `Nat.mod_lt`, `Nat.le_div_iff_mul_le`, `Nat.pow_mul`,
+  `Nat.pow_le_pow_left/right`, `Nat.two_pow_pos`, `Nat.one_le_two_pow`, `Nat.pow_pos`,
+  `Nat.le_mul_of_pos_right`, `decide_eq_true_eq`, `ite_eq_left/right`.
+- Other lanes (only if your task needs them): Rust `rustup run stable-x86_64-pc-windows-gnu
+  rustc -O` (gcc at `C:\mingw64\bin`); python 3.13 on PATH; MiKTeX pdflatex at
+  `C:\Users\Adi Tauqir\AppData\Local\Programs\MiKTeX\miktex\bin\x64`; iverilog/yosys via
+  junction `C:\oss-cad-suite` (paths with spaces break them).
+## 2. Paper 1 interface — the exact signatures you build on
+
+All live in `paper1\magnification.lean` (1361 lines; read the file itself for full doc
+comments — line refs below). Circuit model (Section 1–2, lines 79–165):
+
+```lean
+inductive Gate where
+  | const (b : Bool) | var (i : Nat) | and2 (a b : Nat) | or2 (a b : Nat) | not1 (a : Nat)
+def Gate.wfAt (g : Gate) (i : Nat) : Bool        -- refs must be < i
+def List.wfCircuit (gs : List Gate) : Bool
+def Gate.value (g : Gate) (n : Nat) (x : Fin n → Bool) (vals : Array Bool) : Bool
+def List.values (n : Nat) (x : Fin n → Bool) (gs : List Gate) : Array Bool
+def evalCircuit (n : Nat) (gs : List Gate) (x : Fin n → Bool) : Bool  -- value of LAST gate; [] = false
+def decodeRow (n r : Nat) : Fin n → Bool          -- fun i => Nat.testBit r i.val
+def MCSP (n s : Nat) (T : Array Bool) : Prop :=
+  T.size = 2 ^ n ∧ ∃ gs : List Gate,
+    gs.length ≤ s ∧ gs.wfCircuit = true ∧
+      ∀ r < 2 ^ n, evalCircuit n gs (decodeRow n r) = T[r]!
+```
+
+Machine model (Section 4, lines 304–405):
+
+```lean
+structure OTMConfig where  ctrl : Nat;  head : Nat;  tape : Nat → Bool
+structure OTM where
+  states : Nat
+  delta : Nat → Bool → Nat × Nat × Bool   -- (ctrl,bit) ↦ (nextCtrl, move, writeBit); 0=left,1=right,2=stay
+  work : Nat
+  statesPos : 0 < states
+  ctrlOk : ∀ c bit, c < states → (delta c bit).1 < states
+  haltAbsorb : ∀ c bit, 1 ≤ c → c < states → (delta c bit).1 = c
+def OTM.tick (m : OTM) (c : OTMConfig) : OTMConfig   -- delta sees ONLY (c.ctrl, c.tape c.head)
+def OTM.runK (m : OTM) (c : OTMConfig) : Nat → OTMConfig
+def OTM.startConfig (T : Array Bool) : OTMConfig     -- ctrl 0, head 0, tape := fun i => T[i]!
+def OTM.instSize (n s : Nat) (T : Array Bool) : Nat  -- T.size + n + s + 2
+def OTM.instConfig (n s : Nat) (T : Array Bool) : OTMConfig
+  -- T at [0,size-1], true marker at size, unary n, false marker, unary s; ctrl 0, head 0
+def OTM.HaltsIn (m : OTM) (c : OTMConfig) (k : Nat) : Prop   -- ∃ j ≤ k, ctrl_j ≠ 0
+def OTM.RunsIn (m : OTM) (c : OTMConfig) (k : Nat) (b : Bool) : Prop :=
+  ∃ j ≤ k, (∀ j' < j, (runK m c j').ctrl = 0) ∧ (runK m c j).ctrl ≠ 0 ∧
+    ((b = true) ↔ (runK m c j).ctrl = 1)
+```
+
+Key OTM lemmas: `runK_add`, `runK_ctrl_halt_eq` (freeze past a halt), `exists_first_halt`,
+`runK_ctrl_lt`, `tick_ctrl_absorb` (lines 407–488).
+
+Verifier / P=NP (Section 5, lines 494–647): `PolyTimeVerifier`, `def PEqualsNP` (verifier
+form, with the `RunsIn` tie at `instConfig`), `mcspVerifier`, `mcsp_poly_decidable`.
+
+Structures (Section 6, lines 661–753):
+
+```lean
+inductive TimeConstructible : (Nat → Nat) → Prop   -- idF, constF, addF, mulF, divF, pow2F, maxF
+def sRat (a b n : Nat) : Nat := max n (2 ^ ((a * n + (b - 1)) / b))
+structure StreamingAlgorithm (s : Nat → Nat) where
+  init : Nat
+  step : Nat → Bool → Nat
+  finish : Nat → Bool
+  updateTime : Nat → Nat
+  work : Nat → Nat
+  workOk : ∀ n, work n ≤ updateTime n
+  workPos : ∀ n, 1 ≤ work n
+  stateBits : Nat → Nat
+  stateBitsOk : ∀ n, stateBits n ≤ updateTime n
+  stateOk : ∀ (n : Nat) (T : Array Bool), T.size = 2 ^ n → ∀ k ≤ T.size,
+    (T.take k).foldl step init < 2 ^ stateBits n
+  correct : ∀ (n : Nat) (T : Array Bool), T.size = 2 ^ n →
+    (finish (T.foldl step init) = true ↔ MCSP n (s n) T)
+structure OneTapeAlgorithm (s : Nat → Nat) where
+  m : OTM
+  steps : (N : Nat) → Array Bool → Nat
+  halts : ∀ n T, T.size = 2 ^ n → ∃ j ≤ steps (2 ^ n) T, (runK m (startConfig T) j).ctrl ≠ 0
+  correct : ∀ n T, T.size = 2 ^ n →
+    ((runK m (startConfig T) (steps (2 ^ n) T)).ctrl = 1 ↔ MCSP n (s n) T)
+def InOneTape101 (s : Nat → Nat) : Prop :=   -- ∃ M, C, n0, ∀ n N T, (steps)^200 ≤ C^200 * N^202
+def OneTapeHard101 (s : Nat → Nat) : Prop := ¬ InOneTape101 s
+structure TiedOneTape (s : Nat → Nat) where  -- Section 10, lines 1167–1172
+  m : OTM
+  steps : (N : Nat) → Array Bool → Nat
+  ties : ∀ (n : Nat) (T : Array Bool), T.size = 2 ^ n →
+    ∃ b : Bool, (b = true ↔ MCSP n (s n) T) ∧ OTM.RunsIn m (OTM.startConfig T) (steps (2 ^ n) T) b
+def InOneTape101Tied (s : Nat → Nat) : Prop  -- lines 1176–1179
+structure TiedDecider (lang : Nat → Array Bool → Prop)  -- lines 1287–1294 (instConfig tie)
+```
+
+The three axioms + headline (Section 9–10, lines 1042–1257):
+
+```lean
+axiom mcsp_streaming_under_PNP (hPnp : PEqualsNP) :        -- A1
+    ∃ c d : Nat, ∀ s : Nat → Nat, TimeConstructible s → (∀ n, n ≤ s n) →
+      ∃ M : StreamingAlgorithm s, ∀ n, M.updateTime n ≤ c * (s n + 1) ^ d
+axiom streaming_to_one_tape :                              -- A2 (untied)
+    ∀ (s : Nat → Nat) (M : StreamingAlgorithm s),
+      ∃ A : OneTapeAlgorithm s, ∀ n T, T.size = 2 ^ n → A.steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n
+axiom streaming_to_one_tape_tied :                         -- A2-tied
+    ∀ (s : Nat → Nat) (M : StreamingAlgorithm s),
+      ∃ T : TiedOneTape s, ∀ n Tarr, Tarr.size = 2 ^ n → T.steps (2 ^ n) Tarr ≤ 2 ^ n * M.updateTime n
+theorem oneTape_magnification (hPnp : PEqualsNP) :
+    ∃ b : Nat, 4 ≤ b ∧ InOneTape101 (fun n => sRat 1 b n)
+theorem oneTape_magnification_tied (hPnp : PEqualsNP) :
+    ∃ b : Nat, 4 ≤ b ∧ InOneTape101Tied (fun n => sRat 1 b n)
+```
+
+Arithmetic support (Sections 7–8): `mul_sRat_div_ge`, `sRat_div_mul_le`, `b_le_div`,
+`sRat_one_eq`, `two_pow_ge_sq` (k*k ≤ 2^k for 4 ≤ k), `sq_le_two_pow_add_one`,
+`sRat_pow_regime1 (b d n) (hb : 4 ≤ b) (hdb : 200*d ≤ b) (hn : b*b ≤ n) :
+(sRat 1 b n + 1)^(200*d) ≤ 2^(200*d + n + b - 1)`, `sRat_pow_regime2`, `finish_le`,
+`finish_le2`, `core_bound (c d b) (hb) (Y) (hY) (n N) (hN) : (N*c*Y n)^200 ≤
+(c * 2^(200*d*(b+1)+b) + 1)^200 * N^202`.
+## 3. Milestone 1 analysis — three barriers (main agent, derived 2026-12-06)
+
+Goal signature (the constructive replacement for A2-tied):
+
+```lean
+theorem streamingToTiedOneTape (s : Nat → Nat) (M : StreamingAlgorithm s) :
+    ∃ T : TiedOneTape s, ∀ n Tarr, Tarr.size = 2 ^ n →
+      T.steps (2 ^ n) Tarr ≤ 2 ^ n * M.updateTime n
+```
+
+**B1 — state visibility.** `OTM.tick` feeds `delta` ONLY `(ctrl, tape[head])`. `ctrlOk`
+pins every control `< states` (one fixed Nat). The streaming state after k bits is
+`< 2^(stateBits n)` and `stateBits n ≤ updateTime n ≤ c*(sRat+1)^d` is unbounded in n.
+`M.step` is MONOLITHIC (`Nat → Bool → Nat`), so advancing the fold requires calling
+`M.step state bit` with the FULL state visible to `delta` — i.e. the state must live in
+the control, so `states` must exceed every reachable state value. A single fixed OTM
+cannot do that for all n. Escape: hypothesis `hK : ∃ K, ∀ n, M.stateBits n ≤ K`
+(bounded state) makes the control carry `(state, phase)` packed, `states := 2^K * P`.
+
+**B2 — stopping / N-knowledge.** The machine must reach its first halt exactly when the
+fold over `T.take (2^n)` is done. But `startConfig T` does NOT encode `N = T.size`:
+cells ≥ N are blank `false`, and trailing data `false`s are indistinguishable from
+blanks. Any fixed lookahead R fails (adversarial T ending in ≥ R false bits); the control
+cannot count to N (finite); a tape counter needs a position and the head-shuttle cost is
+O(N²) > budget N·updateTime n whenever updateTime n < N (which is the case in the
+magnification application: updateTime ~ 2^{n/200} << N). Escape: N-delimited
+initialization — Paper 1 already has the pattern: `OTM.instConfig` (used by the DECIDER
+tie) encodes `n`, `s` after T with markers; the streaming tie (`startConfig`) lost that
+information. Paper 2's fix: a `simConfig`-style init (T + marker + unary n), which is a
+STRENGTHENING (new def on top of Paper 1's exact OTM), not a weakening — allowed by the
+Hard Interface Rule.
+
+**B3 — false-extension invariance (the killer; A2-tied is REFUTABLE).** For
+`T̂ = T ++ false^k` with `T̂.size = 2^m`: `startConfig T = startConfig T̂` pointwise
+(`T[i]! = T̂[i]!` for ALL i, since out-of-bounds `get!` = false = the appended bits), so
+EVERY run is identical, so ANY `OneTapeAlgorithm`/`TiedOneTape` at threshold `s` forces:
+
+```
+MCSP n (s n) T  ↔  MCSP m (s m) T̂      for all valid extension pairs
+```
+
+But MCSP at `sRat 1 b` is NOT invariant. Concrete violation, b = 4, n = 16, m = 17:
+`sRat 1 4 16 = 16`, `sRat 1 4 17 = 32`. Let `f = OR(x₀..x₁₄)` viewed as a 16-variable
+function (x₁₅ unused); `T` = its 2^16-row table; `T̂ = T ++ false^65536` (2^17 rows).
+
+- `minsize(f) = 29` EXACTLY. Upper: 15 var gates + 14-gate or2 chain. Lower (the only
+  real lemma needed): for a gate list `gs` computing T's rows, let `B` = number of
+  `and2`/`or2` entries. Prove `deps(gate i) ≤ B + 1` variables, where `deps` is the set
+  of variable indices reachable through references (induction on position; `and2 a b`:
+  deps(a) ∪ deps(b), binary count adds 1). The output must depend on all 15 vars
+  (rows r=0 vs r=2^i differ), so `15 ≤ B + 1`, `B ≥ 14`; plus ≥ 15 distinct `.var`
+  entries ⇒ `gs.length ≥ 29 > 16` ⇒ `¬ MCSP 16 (16) T`.
+- `MCSP 17 (32) T̂` HOLDS: explicit 32-gate witness for `g₁₇ = OR(x₀..x₁₄) ∧ ¬x₁₆`:
+  positions 0–14 `.var i`; 15–28 or2 chain (`or2(acc, var)`); 29 `.var 16`;
+  30 `.not1 29`; 31 `.and2 28 30`. For r < 2^16: bit16(r)=0 ⇒ output = OR(bits 0..14)
+  = T[r] = T̂[r]; for r ≥ 2^16: bit16(r)=1 ⇒ output = false = T̂[r].
+- Invariance violated ⇒ NO `TiedOneTape (sRat 1 4)` and NO `OneTapeAlgorithm (sRat 1 4)`
+  exists ⇒ **axiom A2-tied (and A2) is false as stated** ⇒ chaining A1 (under
+  `PEqualsNP`, at `s := sRat 1 4`, which is TimeConstructible and ≥ n) gives a streaming
+  M, then A2-tied gives a TiedOneTape, contradiction:
+
+```lean
+theorem A1A2_refute_pnp (hPnp : PEqualsNP) : False   -- i.e. A1 + A2 ⊢ ¬ PEqualsNP
+```
+
+Honest reading for the paper: the cited real-world A2 (ToCS 2022 Lemma 10) simulates a
+one-tape machine whose input is DELIMITED (it knows the input length). Paper 1's
+`startConfig` tie dropped that length information, so formalized A2 over-claims. The bug
+is the INITIALIZATION, not the cited mathematics. Paper 2's deliverables: the refutation
+(ATTACK1), the diagnosis (B1/B2/B3 analysis), and the fix packaged as a strengthening
+(`simConfig`-tied simulation, M1) — WITHOUT touching the vault.
+
+NOTE: for the headline's own threshold `s = sRat 1 (200*max d 1)` (linear regime,
+s(n) ≈ n) the invariance is NOT refuted by this pair (the ¬OR factor forces
+minsize(g) ≥ 2m-1 > m there) — the attack refutes the UNIVERSAL axiom (∀ s), which is
+what the headline consumes. Say this precisely in the report.
+
+## 4. Milestone 2 spec — crossing sequences (for the M2 builder)
+
+Hennie-style crossing sequences for Paper 1's `OTM`, benchmark: Palindromes on `2^n`
+bits (or Disjointness). Deliverables in order, each a compiled Lean theorem:
+
+1. `def crossData (m : OTM) (c : OTMConfig) (k : Nat) (bnd : Nat) : List (Nat × Nat)` —
+   the sequence of `(ctrl, moveDir)` pairs whenever the head crosses the boundary
+   `bnd ↔ bnd+1` within k steps. (Dir: 0 = crossing leftward i.e. from bnd+1 to bnd,
+   1 = rightward.) Define via recursion on steps with the config from `runK`.
+2. Lemma: every tick changes `head` by at most 1, so each tick contributes to at most
+   one boundary crossing; total crossing length ≤ k. (Needs: `head` evolution lemma from
+   `tick` — move 0: head-1, 1: head+1, 2: head.)
+3. Splice/determinacy lemma (the heart): if two runs from configs that agree on
+   `(ctrl, head = bnd, tape restricted to cells ≥ bnd+1 ... )` produce the SAME crossing
+   sequence at boundary bnd and the same entering ctrl, then their exit configurations
+   agree — prove by strong induction on steps (`Nat.strongRecOn`). State it carefully:
+   the crossing sequence + entering ctrl + the tape contents on one side determine the
+   interaction. (This is where most of the difficulty lives; a restricted version —
+   machines whose head never crosses bnd more than L times — is acceptable for v1.)
+4. Pigeonhole/counting: if all inputs of length N run in ≤ T steps, some boundary has a
+   crossing sequence of length ≤ T/(N-1); two right halves with equal sequences and equal
+   entering ctrl are indistinguishable to the machine; Palindromes distinguishes them ⇒
+   `2^(N/2) ≤ (2*states)^(L+1)` ⇒ `T ≥ N * (N/2 / log₂(2*states)) - O(N)`.
+   For v1, prove the bound for FIXED `states` (constant-state machines): `T ≥ c * N²`
+   with c explicit. Unbounded-states version = the `OpenPremise` packaging if needed.
+5. Everything unconditional: no axioms beyond the standard three. This is Paper 1's
+   proof that its OTM supports real LOWER bounds (Milestone 2's whole point).
+
+Suggested file: `paper2\M2.lean`. If the full pigeonhole is too big, land items 1–3 plus
+a restricted-regime bound and record the gap precisely (Build 2 M3 says: pinpoint exactly
+where the method stalls).
+
+## 5. Red-team auditor role (each builder must self-audit first)
+
+After your milestone compiles, audit YOUR OWN theorems before reporting:
+1. `#print axioms` on every theorem — paste output in your report.
+2. Try to prove the premise `False` / find a trivial satisfier (vacuity check): e.g. for
+   M2's lower bound, check a constant-time machine cannot satisfy it; for ATTACK1, check
+   the invariance lemma is not accidentally proving both sides (it forces an
+   EQUIVALENCE — the contradiction comes from the explicit pair, not from the lemma).
+3. Log attempts (successful or not) in your report's "Red-team" section; the main agent
+   consolidates into `paper2\audit_log.md`.
+## 6. Task map (which agent builds what)
+
+| File | Owner | Content |
+|---|---|---|
+| `paper2\ATTACK1.lean` | deepseek-v4.1 | B3 invariance refutation: `startConfig` extension equality lemma, forced-invariance for `OneTapeAlgorithm`/`TiedOneTape`, the OR₁₅ table T + T̂, `deps ≤ B+1` lower bound (`¬ MCSP 16 16 T`), explicit 32-gate witness (`MCSP 17 32 T̂`), and `A1A2_refute_pnp (hPnp : PEqualsNP) : False`. This is the HIGHEST-VALUE target — it refutes Paper 1's axiom. |
+| `paper2\M1.lean` | savant-1.4#high | B1/B2 barrier documentation + the constructive simulation UNDER explicit hypotheses: `hK : ∃ K, ∀ n, M.stateBits n ≤ K` (state in control) and an N-knowledge hypothesis (either `hN : ∀ n, 2^n ≤ M.updateTime n` making a shuttle counter affordable, or a `simConfig`-style delimited init packaged as a Paper 2 strengthening `TiedOneTapeSim`). Prove the tied simulation + step bound under the chosen hypothesis; package anything unreachable as `def OpenPremise` + the honest gap analysis. |
+| `paper2\M2.lean` | deepseek-v4.1 (after ATTACK1) or a second pass | Crossing sequences per §4. |
+| `paper2\literature_check.md` | hy4-flash | Literature proofread of the Paper 1 IEEE manuscript (see its own task prompt). |
+| `paper2\source_legitimacy.md` | kimi-k3.1-pro#high | Per-bibitem source legitimacy check via web (see its own task prompt). |
+
+Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
+allows. The savant agent: M1.
+
+## 7. Report format (every agent)
+
+Write your findings to `paper2\<yourtask>_report.md` (watermarked):
+1. **Files written** (paths + line counts).
+2. **Theorem inventory**: every `theorem`/`def` you added, one line each, with its
+   `#print axioms` output pasted verbatim.
+3. **Compile evidence**: the exact lean command + exit code + elapsed ms of the FINAL
+   successful run of each file.
+4. **Red-team section**: your own vacuity/satisfier attacks (§5) and their outcomes.
+5. **Gaps**: what is proved vs. what remains, stated precisely (no overclaiming).
+Then reply to the parent with a ≤ 20-line summary. Do NOT run mutating git commands.
+<!-- END -->

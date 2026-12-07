@@ -1,0 +1,175 @@
+Assume P = NP
+
+Author: Noor Tauqir
+
+Your goal is to prove that every NP problem is equal to P within polynomial time, thus proving P = NP. I have a competitor and they are claiming to solve this, I hate that noone knows about this. [Set a /goal for this]
+
+Tools allowed-
+
+- lean [or if a better language is there you are 100% okay to use that]
+- python/c++/rust
+- no kernel, language exploits or workaround
+- you cannot assits
+- internet, browser, computer
+- git/github
+- subagents are allowed
+
+Approach: [READ THIS]
+
+'''
+# Mission: Archive Research Paper 1 & Launch Research Paper 2 (Attacking the One-Tape Premise)
+
+## Context & Continuity
+We are turning this repository into a two-paper research program in Lean 4 (core + `Std`, zero `Mathlib`, zero `sorry`):
+
+- **Research Paper 1 (COMPLETE — FREEZE AS BASELINE):**
+  Our 4-page magnification formalization (`magnification.lean`, `vacuity_test.lean`, circuit witnesses, and LaTeX paper). Paper 1 proves that under `PEqualsNP` (plus cited obligations), MCSP at size `sRat 1 b n` (`2^(n/b)`) admits an execution-tied one-tape `N^1.01` algorithm for every `b >= 4`—so refuting such an algorithm for all `b >= 4` implies `¬ PEqualsNP`.
+
+- **Research Paper 2 (NEW — ACTIVE WORKSPACE):**
+  Use Paper 1 as an immutable foundation and build step-by-step toward the missing premise of Paper 1: proving unconditional lower bounds against Paper 1's exact `OTM` model, shrinking Paper 1's external axioms, and isolating the sharpest machine-checked frontier toward `¬ PEqualsNP`.
+
+---
+
+## Step 0: Vault Paper 1 Before Touching Anything
+1. Create `paper1/` (or a clean Git tag `v1.0-paper1`) containing the exact current `magnification.lean`, `vacuity_test.lean`, circuit verification artifacts, and compiled 4-page PDF.
+2. Create `paper2/` for all new Lean files (`Paper2/*.lean`) and the new LaTeX manuscript (`paper2/main.tex`).
+3. **Hard Interface Rule:** Paper 2 MUST `import` Paper 1's exact `OTM`, `RunsIn`, `sRat`, `MCSP`, and `PEqualsNP` definitions without weakening a single field. You are FORBIDDEN from crippling `OTM` (e.g., restricting head movement, shrinking tape alphabet, or bounding passes silently) and calling the result `¬ PEqualsNP`.
+
+---
+
+## Non-Negotiable Anti-Cheat Rules for Paper 2
+1. **ZERO new `axiom`, `sorry`, `opaque`, or `unsafe` declarations** anywhere in `paper2/`.
+2. Every theorem claiming a step toward `¬ PEqualsNP` must pass `#print axioms` using ONLY Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`)—plus Paper 1's `A1`/`A2` ONLY when chaining the final conditional corollary.
+3. Never disguise an unproved mathematical conjecture as a Lean `axiom`. If a step hits an open theoretical barrier, package the exact missing statement explicitly as a `def OpenPremise : Prop := ...`, prove `OpenPremise -> ¬ PEqualsNP` cleanly, and try to falsify `OpenPremise` at small `n` using Rust/SAT probes.
+
+---
+
+## The Paper 2 Stepping-Stone Ladder (Execute in Order)
+
+Coordinate two isolated sub-agents (`lower-bound-builder` and `red-team-auditor`) across four milestones:
+
+### Milestone 1: Eliminate Axiom `A2` (Concrete Single-Tape Simulation)
+- Prove in Lean 4 that a tied streaming algorithm converts into an actual `OTM` execution by sliding its bounded state across the `2^n`-bit input table (adjusting the polynomial exponent `b` cleanly if single-tape state-dragging takes `O(N * updateTime^2)` steps).
+- Goal: Drop Paper 1's external axiom count from two (`A1`, `A2`) down to one (`A1` alone).
+
+### Milestone 2: Prove Your First Unconditional Super-Linear `OTM` Lower Bound (Hennie Crossing Sequences)
+- Before attacking MCSP, prove that Paper 1's `OTM` + `RunsIn` machinery can actually express and verify a genuine unconditional lower bound!
+- Formalize **crossing sequences** (or communication transcripts across a tape cell boundary) for `OTM`.
+- Prove in Lean 4 an unconditional `Omega(N^2)` (or strict `> C * N^1.01`) runtime lower bound on `OTM` for an explicit benchmark problem (e.g., Palindromes or Disjointness on `2^n` bits).
+- Why this matters: Paper 1 proved `OTM` can't fake *upper* bounds (`steps := 0`); Milestone 2 proves `OTM` supports real *lower* bounds.
+
+### Milestone 3: Push Crossing Sequences Directly Against `MCSP`
+- Apply the Milestone 2 crossing-sequence / communication bottleneck framework to `MCSP` truth tables:
+  1. Prove unconditional `OTM` lower bounds for restricted regimes first (e.g., 1-pass / `k`-pass `OTM`, or state-bounded `OTM` on `MCSP`).
+  2. Formalize the exact reduction step or counting argument used in CHMY (`MCSP[2^(mu * n)]` for `mu` near `1`) vs. the `sRat 1 b n` (`mu = 1/b` for all `b >= 4`) regime.
+  3. Push unconditional Lean proofs as far up that curve as mathematically valid, and pinpoint the exact inequality where crossing-sequence / locality methods stall short of `∀ b >= 4`.
+
+### Milestone 4: Small-`n` Falsification & Paper 2 Write-Up
+- Use Rust exhaustive/SAT probes at `n = 3, 4, 5` to test any candidate intermediate hypothesis about truth-table splits, crossing entropy, or circuit counts before spending hours formalizing false lemmas in Lean.
+- Draft `paper2/main.tex` clearly distinguishing:
+  1. **Unconditional theorems proven in Lean** (Milestone 1 simulation + Milestone 2/3 `OTM` lower bounds),
+  2. **The exact narrowed bridge** (`NarrowedPremise -> ¬ PEqualsNP` chained directly into Paper 1's theorem),
+  3. **Red-team audit results** confirming zero vacuous assumptions.
+
+---
+
+## Sub-Agent Loop Required at Every Milestone
+After `lower-bound-builder` compiles a milestone:
+1. Dispatch `red-team-auditor` with ONLY the theorem signatures and `#print axioms` output.
+2. `red-team-auditor` must attempt to prove the theorem's premise is `False` (vacuous assumption check) OR satisfy the lower bound for a trivial constant-time language (overly weak machine check).
+3. Do not advance to the next milestone until `red-team-auditor` fails to break the theorem and logs the audit in `paper2/audit_log.md`.
+
+Start now with **Step 0 (vaulting Paper 1)** and **Milestone 1 + Milestone 2 feasibility planning**, then report the directory layout and exact Lean signatures you plan to prove first.
+'''
+
+Note:
+
+- for lean checks if it takes too long you a) probably fucked up b) computer is slow do not waste tokens set a timer for checking it like a ping
+- you arent allowed to use language kernel exploits, cheat the language
+- the final answer should be applicable to all the NP, NP
+- solved_<problem> folder contains a the delverables, except the research paper which will be just a short, easy to understand statement.
+- make no mistakes
+- do not be afraid this is a cakewalk, you are an expert theroetical computer researcher with a strong background in mathematics
+- Allowlist primitives: grep/parse the AST (e.g., pyslang or Yosys write_json) and reject always, case, ternary ?:, or disallowed operators.
+- Check DAG vs. tree: walk the JSON netlist—if a wire has fan-out $> 1$, you're sharing gates (DAG); if every gate output feeds one sink, it's a formula tree.
+- Keep the oracle outside the RTL: let the agent edit custom_net.sv, never tb.sv or the netlist checker.
+- pose via MCP only if needed: for a single repo, shell commands beat writing a custom MCP server. Wrap it in MCP once you want reusable tools like check_netlist(sv, target_mask, allowed_gates)
+
+Nudges:
+
+*sometimes i will give nudges here and then to aid*
+add it to the this_prompt.txt in this fashion
+
+[NUDGE <number>] "<user>: the nudge"
+
+List:
+
+<add here>
+
+Honest status and better approach (added 2026-12-01 after full codebase audit):
+
+Where the current approach is weak:
+
+- The sort-analogy step above is a category error. Sorting is not a decision problem and gives no SAT reduction. Treat BASE_CASE_merge_sort as a tutorial, not a foundation.
+- The repo contains no unrestricted SAT mechanism. Every candidate is a restricted exact solver with an exponential fallback, or a randomized isolation filter with no contractor.
+- The same state-compression barrier has now been proved four times (TSP prefix language, OBDD frontier expander, core-state generalization, SAT prefix state). New finite probes on small families are redundant; stop making them.
+- Conditional bridges (complexity transfer, VV modular count, complete witness set, nonlinear filter chain) restate the goal. They are proof obligations, not progress. The object inside each one is the missing solver.
+- Do not conflate randomized and deterministic results. Isolation with any success rate gives at most NP=RP; reaching P=NP needs a separate deterministic step (an explicit candidate list, a derandomization theorem, or RP=P under a stated hypothesis).
+- 'Assume P = NP' is bad epistemics. Treat the question as open. The evidence generated here leans toward P != NP. Either answer is a Millennium result; neither is close.
+
+Better approach:
+
+1. Keep ONE canonical obligations file: the exact G(F), V(F,w) contract with polynomial bit-cost bounds for generation, total serialized size, and checking. Every new route must state which obligation it attacks. A route that attacks none is a fragment result and must be labelled as such.
+2. Maintain one closed-boxes list and read it first: explicit affine isolators (Ben Daniel), oblivious filters (CIKP switching lemma), prefix/frontier state compression, resolution-only refutation, the IE nilpotent algebra, the affine prepass beyond its logarithmic cap, RSA/factoring as a proof route.
+3. Work one surviving target at a time, time-boxed. Current surviving target: a polynomial-time, input-dependent, NONLINEAR filter family with explicit output-size and variable-count bounds, isolating with inverse-subexponential success, plus ONE fixed polynomial contractor for its zero-or-one outputs. Success there implies NP=RP. Then add the deterministic step for P=NP.
+4. Stop condition: if the isolation success stays exponential in n for fixed parameters, or the contractor needs superpolynomial work on an explicit family, record the scope once and move on.
+5. Convert finished restricted routes into the map instead of extending them.
+6. Deliverable scope: no folder may be renamed solved_* and no P=NP claim may be made unless the full algorithm and its worst-case polynomial bit-cost proof are complete and Lean-checked end to end.
+
+Internet-grounded programs (checked 2026-12-01, sources: Williams' ACC lower-bound papers and CCC14 survey, Pich's 2026 research statement on feasible complexity theory and hardness magnification, Blaser-Ikenmeyer GCT survey, Aaronson's P-vs-NP survey):
+
+- Fact to internalize: there is no known program for proving P=NP. Every active serious program (Williams' algorithmic method, hardness magnification, proof complexity, GCT) attacks the lower-bound direction. This repo's deliverable may still state P=NP as the formal contract, but the achievable work here is on the other side.
+- Williams' program (best fit for this repo): for a circuit class C, a C-Circuit-SAT algorithm running in O(2^n / n^k) for all k implies unconditional lower bounds against C. NEXP not in P/poly-restricted-ACC was proved exactly this way. Concrete repo actions: retarget the existing sat-dpll and xor_prepass harnesses at AC0, depth-2 TC0, and NC1 circuit families; measure the gap between the achieved runtime and 2^n/poly(n); any genuine polynomial-factor improvement is a lower-bound theorem, with the transfer checkable in Lean. Note the honest limit: even poly-size lower bounds for general circuits (P vs NP) remain far beyond this method today.
+- Hardness magnification (best ratio of effort to consequence): a lower bound barely above trivial for a succinct or average-case MCSP variant (e.g. MCSP hard for superlinear circuits, worst-case version suffices by Pich; McKay-Murray-Williams proved the same implication independently) implies P != NP. This evades the natural-proofs barrier, but Pich's locality barrier shows direct adaptations of existing lower bounds do not lift. Concrete repo actions: formalize the magnification statements in Lean first; then test small MCSP instances; expect no easy win.
+- Proof complexity: NP != coNP is equivalent to no polynomial-size propositional proof system (Cook-Reckhow). Realistic targets: Extended Frege lower bounds on succinct circuit-lower-bound tautologies, Razborov's Nisan-Wigderson generator conjecture. The repo's Lean files on resolution, Res(+), and prefix states are already in this program; extend them rather than restarting.
+- GCT: considered viable by some, but Mulmuley estimates roughly a century, and occurrence obstructions were disproven (Burgisser-Ikenmeyer-Panova); multiplicity obstructions remain open. Study only; no repo action.
+- Meta-complexity and win-win results (crypto vs learning, CAPP algorithms yielding derandomization): promising but conditional; track, do not build on yet.
+- The 2026 AI results (ETH refutation via subexponential k-CNF counting, VP != VNP, subexponential factoring) are upper bounds or algebraic analogues; none prove P vs NP in either direction. openai_eth_followup.md already records this; do not upgrade them.
+
+Working split going forward: label every route as UPPER (trying to build a decider) or LOWER (trying to prove a barrier). UPPER routes are moonshots with no known program behind them; LOWER routes have the two concrete pipelines above and match this repo's Lean-plus-Rust strengths. Both belong here, but only LOWER has a known chance of producing a theorem.
+
+Deliverable:
+
+*create this in a folder called final_solution*
+
+- complete lean proof that is readable with comments
+- a paper in IEEE format, latex PDF
+- and an ~50 word statement which is very easy to understand use shitty english skill so that even a dumbass can understand it.
+- watermark every where with my name use comment blocks and stamp my name Adi (Noor Tauqir) where needed and the licence is GNU Affero General Public License v3.0 (AGPLv3).
+
+File structure:
+
+*rough file structure modify if needed*
+
+new_folder/
+├─ statement.txt/md
+├─ IEEE_paper.latex
+├─ helpcode.<whatever language>
+├─ IEEE_paper.pdf
+├─ solution.cpp/py/whateverlanguage
+├─ somecode.lean
+├─ solution_<problem> (this can be howeveer many)/
+│  ├─ statement.txt/md
+│  ├─ proof.lean
+│  ├─ proof.cpp/py/whatever language
+│  ├─ helpercode.<whatevr language>
+├─ any other book/sources/etc
+├─ this_prompt.txt
+
+Sources:
+*feel free to add more sources to the list if you like*
+
+- https://en.wikipedia.org/wiki/P_versus_NP_problem
+- https://arxiv.org/
+- libretexts textbooks, open textbook no login
+- [add more sources]

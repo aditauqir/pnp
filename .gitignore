@@ -17,3 +17,6 @@ final_solution/magnification/magnification_vacuity.lean
 # LaTeX build byproducts (magnification paper; witnesses/logs/*.log are tracked audit trails)
 final_solution/magnification/*.aux
 final_solution/magnification/*.log
+
+# Lean build artifacts (vault oleans etc.; rebuild: lean -o paper1\magnification.olean paper1\magnification.lean)
+*.olean
