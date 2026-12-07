@@ -327,20 +327,20 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07, round 5):** ATTACK1 ✅ (1393 lines; `mcsp_T17` CLOSED —
+**STATUS (2026-12-07, round 7):** ATTACK1 ✅ (1393 lines; `mcsp_T17` CLOSED —
 `A1A2_refute_pnp (hPnp : PEqualsNP) : False` unconditional, axioms exactly
-[A1, A2-tied, propext, choice, sound]). M2 ✅ machinery + **palindrome bound reduced
-to one Prop** (`M2.lean` 1279 lines: `SpliceProperty` — a `def … : Prop`, not an
-axiom; `palindrome_bound_log`: T ≥ m/(log₂(2Q+2)+1)−1; kernel-checked distinctness
-m=2,3; 56 axioms all std3, zero Paper-1). Gap: `SpliceProperty` itself (index
-bookkeeping at the re-alignment) + the quadratic sum. M1 ✅ **completed**
-(`M1B.lean` 627 lines: `OTM2` halt-set-{1,2} machine; `strictOTM2` exhibits a
-running 3→4 transition impossible in `OTM` — B4 is an impossibility result; doubled
-delimited init; `streamingToTiedOneTapeSim` under `hK` + `hU : 4 ≤ updateTime`;
-9 axioms all std3; residual: hU is extra, the OTM-version `OpenPremise_M1` unfixable
-by B4). Literature/source audits ✅ (vault patch v1.0.1).
-**Next: M2 round 3 — prove `SpliceProperty` (deepseek, running); M1B compiled
-instantiation micro-follow-up (savant); then M3 (push crossing sequences vs MCSP).**
+[A1, A2-tied, propext, choice, sound]). M2 ✅ machinery + **UNCONDITIONAL
+palindrome bound** (`M2.lean` 1584 lines: `spliceProperty_holds : ∀ m bnd,
+SpliceProperty m bnd` closes Gap A; `palindrome_time_lower`: T ≥
+m/(log₂(2Q+2)+1)−1; 65 axioms all std3, zero Paper-1; kernel checks bite at
+m=7/Q=2/T=1; Gap C resolved via `initConfig` on infinite tapes). Remaining M2:
+the quadratic sum (Hennie Ω(n²/log Q)). M1 ✅ **completed** (`M1B.lean` 654
+lines: `OTM2` + `strictOTM2` B4-impossibility + doubled delimited init +
+`streamingToTiedOneTapeSim` under hK+hU, now **compiled-applied** to the toy
+via `toy_sim_realized`; residual: hU extra, OTM-version `OpenPremise_M1`
+unfixable by B4). Literature/source audits ✅ (vault patch v1.0.1).
+**Next: M2 round 4 — quadratic sum (deepseek); M3 — push crossing sequences
+against MCSP; M4 — probes + main.tex.**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with

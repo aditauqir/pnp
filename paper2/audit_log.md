@@ -391,4 +391,121 @@ unchanged (vault untouched). The B4 repair.
   + (2^n + 2)`.
 - No P=NP / P≠NP claim.
 
+## Round 6 — M1B compiled instantiation gate (main agent, 2026-12-07)
+
+### 6.A What landed
+
+`paper2/M1B.lean` 627 → **654 lines** (savant round 3). M1B now also
+`import paper2.M1` (olean built) and **applies** `streamingToTiedOneTapeSim`
+to M1's concrete toy streamer, closing the vacuity-by-construction item from
+§5.C:
+
+- `toy_hU4 : ∀ n, 4 ≤ Sim.toyStreaming.updateTime n` (updateTime = 5).
+- `toy_nonconstant : Sim.toyStreaming.finish 0 ≠ Sim.toyStreaming.finish 1`
+  (the toy's answer depends on the state — not a constant-answer streamer).
+- `toy_sim_realized : ∃ Tz : TiedOneTapeSim2 (fun _ => 0), ∀ n Tarr,
+  Tarr.size = 2 ^ n → Tz.steps (2 ^ n) Tarr ≤ 2 ^ n * updateTime n`, produced
+  by `streamingToTiedOneTapeSim (fun _ => 0) Sim.toyStreaming Sim.toy_hK toy_hU4`.
+
+### 6.B Main-agent gate (independent)
+
+- Build `paper2/M1.olean` (exit 0), then compile: **EXIT 0, 1073 ms** warm;
+  654 lines; 0 errors; 0 sorryAx.
+- Imports: `paper1.magnification` + `paper2.M1` (verified).
+- Forbidden-token grep: 1 hit, comment (L641).
+- **12 `#print axioms` lines, all ⊆ std3**; the three new theorems each →
+  `[propext, Classical.choice, Quot.sound]` (captured independently).
+- Source-level: `toy_nonconstant` (L621), `toy_hU4` (L625), `toy_sim_realized`
+  (L632); application site verified.
+
+### 6.C Red-team: is the tie non-vacuous?
+
+Paper 1's `MCSP n s T` (L161–165) is the **full-truth-table** definition:
+`T.size = 2^n ∧ ∃ gs, gs.length ≤ s ∧ wfCircuit ∧ ∀ r < 2^n, evalCircuit n gs
+(decodeRow n r) = T[r]!`. At `s = 0` the only circuit list is `[]`, which
+evaluates to `false` everywhere, so **`MCSP n 0 T` ⟺ T is the all-false table**
+— non-constant in T. The tied `OTM2` must genuinely distinguish the all-false
+table from every other 2^n-table: the tie is non-vacuous, and the toy is a
+genuine 1-state "all-false detector" (`finish 0 = false`, `finish 1 = true`).
+
+## Round 7 — M2 round-3 gate: the palindrome bound is UNCONDITIONAL (main agent, 2026-12-07)
+
+### 7.A What landed
+
+`paper2/M2.lean` 1279 → **1584 lines** (deepseek round 5, in place). **Gap A is
+closed**: `SpliceProperty` is now a theorem, so the palindrome bound is
+unconditional — Build 2's first concrete unconditional OTM lower bound.
+
+- `splice_nil_case` (base: empty crossing sequence ⇒ shared left phase);
+  `splice_accepts` (**the iterated splice**: structural induction on the common
+  crossing sequence, each round consuming one rightward + one leftward crossing);
+  **`spliceProperty_holds : ∀ (m : OTM) (bnd : Nat), SpliceProperty m bnd`**.
+- Stall-break record (report R3.2): (1) induction on the sequence list (not
+  tf+tg); (2) phase steps through `d+1` so `tick` never appears; (3) explicitly
+  instantiated `runK_add`; (4) one-sided re-alignment chaining
+  `rightPhase_preserves_le` (spliced) → left-phase agreement →
+  `rightPhase_preserves_le` (f-run).
+- **Unconditional bound**: `palindrome_bound_uncond` (`2^m ≤ 2·(2Q+2)^(T+1)`)
+  and `palindrome_time_lower` (`T ≥ m/(log₂(2Q+2)+1) − 1`), both discharging
+  the splice premise via `spliceProperty_holds`.
+- **Gap C resolved**: `initConfig (f : Nat → Bool)` with
+  `startConfig_eq_initConfig : OTM.startConfig T = initConfig (fun i => T[i]!)
+  := rfl` — the bound lives on infinite tapes; `palTape m x` is the explicit
+  `x 1^{2m} x̄` tape (false beyond 4m).
+- Kernel red-team checks: `palindrome_bound_bites` (¬2⁷ ≤ 2·6², 128 > 72),
+  `palindrome_bound_met` (2⁷ ≤ 2·6³), `palindrome_bound_small` (2³ ≤ 2·6¹ —
+  the honest correction that m=3 does NOT bite; first biting 2-state instance
+  is m=7, T=1), `splice_pal_check(_three)`, `palTape_check`.
+
+### 7.B Main-agent gate (independent)
+
+- Compile: **EXIT 0, 1569 ms** warm; 1584 lines; 0 errors; 0 sorryAx; no
+  maxHeartbeats.
+- Forbidden-token grep: 2 hits, both doc comments (L52, L1315).
+- **65 `#print axioms` lines, every one ⊆ std3-or-weaker** (non-std3 filter
+  empty); targeted grep for `mcsp_streaming_under_PNP|streaming_to_one_tape`
+  in the capture → **zero hits** (no Paper-1 axiom leakage).
+- Headline axioms verbatim: `splice_accepts`, `spliceProperty_holds`,
+  `palindrome_bound_uncond`, `palindrome_time_lower` all →
+  `[propext, Classical.choice, Quot.sound]`; `splice_nil_case` →
+  `[propext, Quot.sound]`; `link_init` → `[propext]`; the three arithmetic
+  checks depend on no axioms.
+- Source-level: `spliceProperty_holds` (L1327), `palindrome_bound_uncond`
+  (L1430), `palindrome_time_lower` (L1440), `palindrome_bound_bites` (L1450),
+  `initConfig` (L65) + `startConfig_eq_initConfig` (L67), `palTape` (L1308),
+  `SpliceProperty` (L1320).
+
+### 7.C Red-team attacks (round 7, deepseek R3.4 + main)
+
+- **(a) premise discharged**: `palindrome_time_lower` = `palindrome_bound_log
+  mm m T (spliceProperty_holds mm (2*m)) hacc hrej` — nothing assumes the
+  splice any more.
+- **(b) does it bite**: m=7, Q=2, T=1: 128 > 72 ⇒ no 2-state machine decides
+  F_7 within one step; T=2 is consistent (432 ≥ 128). m=3 does NOT bite
+  (8 ≤ 12 even at T=0) — honest correction, kernel-checked.
+- **(c) vacuity**: T=0 makes `hacc` unsatisfiable (initConfig ctrl = 0, and
+  `haltAbsorb` pins ctrl = 0 while running) — vacuous only where nothing can
+  decide the family. `SpliceProperty` asserts *reaching* ctrl 1 on the spliced
+  tape and is proved for every machine/boundary.
+- **(d) circularity**: `splice_accepts` is an induction on the crossing
+  sequence using only the unconditional phase/crossing lemmas (all std3).
+- **(e) main addition — MCSP non-vacuity** (ties to §6.C): the toy tie is
+  non-vacuous because `MCSP n 0 T` is the all-false table (full-truth-table
+  def), so the tied machine must discriminate inputs.
+
+### 7.D Honest scope + remaining gap
+
+- **Proved**: for the family F_m = {x 1^{2m} x̄} (input length N = 4m), any
+  Q-state machine accepting every member within T and rejecting every
+  cross-splice x 1^{2m} ȳ (x ≠ y) satisfies **T ≥ m/(log₂(2Q+2)+1) − 1** —
+  a genuine unconditional (linear per-boundary) lower bound on Paper 1's exact
+  OTM, zero Paper-1 axioms.
+- **Remaining (report R3.5)**: the quadratic sum — Hennie's Ω(n²/log Q)
+  (Ω(n²) for fixed Q) needs (i) cross-boundary counting (2^m inputs × m centre
+  boundaries of pairwise-distinct sequences vs. short-sequence counting) and
+  (ii) "time = Σ boundary crossing-sequence lengths". The splice is now
+  available at EVERY boundary, so this is a counting/summation development.
+- No P=NP claim yet (M2 is the lower-bound machinery; the Paper 1 chain still
+  needs the MCSP push, M3).
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->

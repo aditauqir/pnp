@@ -287,3 +287,36 @@ Final successful run: **exit code 0, elapsed 1403 ms** (Stopwatch).
 
 No `P = NP` / `P â‰  NP` claim is made.
 
+
+---
+
+# Round 3 (compiled instantiation)
+
+<!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
+
+`paper2\M1B.lean` now also `import paper2.M1` (oleans built with
+`lean -o paper2\M1.olean paper2\M1.lean`) and applies the general theorem to
+M1's concrete toy streamer:
+
+```lean
+theorem toy_sim_realized :
+    ? Tz : TiedOneTapeSim2 (fun _ => 0),
+      ? n Tarr, Tarr.size = 2 ^ n ?
+        Tz.steps (2 ^ n) Tarr = 2 ^ n * Sim.toyStreaming.updateTime n :=
+  streamingToTiedOneTapeSim (fun _ => 0) Sim.toyStreaming Sim.toy_hK toy_hU4
+```
+
+with `toy_hU4 : ? n, 4 = Sim.toyStreaming.updateTime n` (updateTime = 5) and
+`toy_nonconstant : Sim.toyStreaming.finish 0 ? Sim.toyStreaming.finish 1`
+(the toy decides MCSP at threshold 0, so its answer is non-constant).
+
+Verbatim axioms:
+
+```
+'Sim2.toy_nonconstant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sim2.toy_hU4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sim2.toy_sim_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+Compile: `lean paper2\M1B.lean` ? **exit 0, 1388 ms** (654 lines total).
+No `axiom`/`sorry`/`opaque`/`unsafe`.

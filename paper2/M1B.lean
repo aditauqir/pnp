@@ -17,6 +17,7 @@ Imports Paper 1 unchanged; never edits the vault.
 -/
 
 import paper1.magnification
+import paper2.M1
 
 namespace Sim2
 
@@ -611,6 +612,29 @@ theorem streamingToTiedOneTapeSim (s : Nat → Nat) (M : StreamingAlgorithm s)
       _ ≤ M.updateTime n * 2 ^ n := Nat.mul_le_mul_right _ hu
       _ = 2 ^ n * M.updateTime n := Nat.mul_comm _ _
 
+-- ---------------------------------------------------------------------------
+-- 11. Compiled instantiation against a concrete streamer (non-vacuity)
+-- ---------------------------------------------------------------------------
+
+/-- M1's toy streamer decides MCSP at threshold `0` and is NOT constant: its
+    answer depends on the state (`0` accepts, `1` rejects). -/
+theorem toy_nonconstant : Sim.toyStreaming.finish 0 ≠ Sim.toyStreaming.finish 1 := by
+  decide
+
+/-- The toy's per-bit time is `5`, so the `hU` used by the theorem holds. -/
+theorem toy_hU4 : ∀ n, 4 ≤ Sim.toyStreaming.updateTime n :=
+  fun n => by have h : Sim.toyStreaming.updateTime n = 5 := rfl; omega
+
+/-- **Compiled realization.**  Applying `streamingToTiedOneTapeSim` to M1's toy
+    streamer (state bound `K = 1`, `updateTime = 5`) yields an actual
+    `TiedOneTapeSim2` within the A2 budget.  This exhibits the hypotheses as
+    satisfiable and the theorem as firing, not vacuous. -/
+theorem toy_sim_realized :
+    ∃ Tz : TiedOneTapeSim2 (fun _ => 0),
+      ∀ n Tarr, Tarr.size = 2 ^ n →
+        Tz.steps (2 ^ n) Tarr ≤ 2 ^ n * Sim.toyStreaming.updateTime n :=
+  streamingToTiedOneTapeSim (fun _ => 0) Sim.toyStreaming Sim.toy_hK toy_hU4
+
 end Sim2
 
 -- ---------------------------------------------------------------------------
@@ -625,3 +649,6 @@ end Sim2
 #print axioms Sim2.runHalt
 #print axioms Sim2.ctrl_ge_before
 #print axioms Sim2.streamingToTiedOneTapeSim
+#print axioms Sim2.toy_nonconstant
+#print axioms Sim2.toy_hU4
+#print axioms Sim2.toy_sim_realized
