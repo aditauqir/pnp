@@ -13,6 +13,11 @@ Paper 2 — M2B (OTM2 port + non-vacuity witness)
 (`m2_premises_nonvacuous`).  In Paper 1's `OTM` the same premises are jointly
 unsatisfiable for `m ≥ 1` — documented below, not hidden.
 
+**Round-2 update (hy4 round-9 red team, main-agent verified):** the premises
+force `T ≥ 3m` (`satisfier_time_lower`), which SUBSUMES the crossing bound
+(`bound_of_satisfier_time`); a second kernel witness `mm2` (35 controls,
+`m = 2`, `T = 8`) is added.  Full detail in §R5.  The file is now 1799 lines.
+
 ## 1. Files written
 
 | Path | Lines | What |
@@ -350,3 +355,131 @@ no Paper-1 axiom appears.  The witness chain
 
 **Final status:** M2 bound non-vacuous in OTM2; the Paper-1-OTM version is
 vacuous for m ≥ 1 — documented, not hidden.
+
+---
+
+# R5. Round 2 (hy4 round-9 red team): the premises force `T ≥ 3m`
+
+All six attacks were checked against primary sources by the main agent
+(`OTM2.tick` M1B L45–52, `palTape` M2B L1245–1250, `splice` M2B L325–326,
+`mm1Delta` L1380–1418).
+
+## R5.0 Round-9 verdict table
+
+| # | Attack | Verdict | Disposition |
+|---|---|---|---|
+| A1 | residual vacuity: `states ≤ 3` leaves only running control `0` | CONFIRMED | a satisfier needs `states ≥ 4`; documented (not a theorem) |
+| A2 | disjointness: witness slack `2 ≤ 2·24⁶` vs the biting instance `m=7, Q=2, T=1` | CONFIRMED — the "non-vacuous bound" headline is too strong | honest decomposition, R5.1 |
+| A3 | `T ≥ 3m` for every premise satisfier | CONFIRMED (gold) | **`satisfier_time_lower`** (kernel) |
+| A4/A5 | `mm1` traces, `delta` totality/`ctrlOk`/`haltAbsorb`, `acceptsAt2_iff` | CONFIRMED sound | unchanged |
+| A6 | padding: declared `states` can be inflated without changing behaviour | CONFIRMED | label updated in the `M2B.lean` header; quantitative content is machine-specific |
+| m=2 sketch | layout `b0 b1 1111 b1 b0`, splices differ at cells 6/7 | plausible, unformalized | **formalized** as `mm2` |
+
+## R5.1 `satisfier_time_lower`, subsumption, honest decomposition
+
+**Mirror lemma** (`mirror_agree_lt`): if `c1`, `c2` have the same control and
+head, their tapes agree on cells `< K`, and the `c2`-run stays `< K` for
+`s ≤ t`, then the runs agree at `t` on `(ctrl, head, tape < K)`.  It is
+`leftPhase` at boundary `K - 1` (the existing phase-determinacy lemma), so it
+reuses the round-1 port.  The head reach `(runK m c s).head ≤ c.head + s` is the
+existing `runK_head_le`.
+
+**Agreement below `3m`** (`splice_pal_agree_lt`): for `k < 3m`,
+`splice (palTape m x) (palTape m y) (2m) k = palTape m x k`; for `k ≤ 2m` by
+`splice_le`, for `2m < k < 3m` both sides are `true` in the `1`-block
+(`palTape_of_block`).
+
+**Main theorem**
+
+```lean
+theorem satisfier_time_lower (mm : OTM2) (m T : Nat) (hm : 1 ≤ m)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt2 mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    3 * m ≤ T
+```
+
+Proof: `x* = 2^(m-1) < 2^m` and `x* ≠ 0`; if `T < 3m`, an accepting member run
+`tf ≤ T` has `head ≤ s ≤ tf < 3m` at every `s ≤ tf` (head starts at `0`, moves
+by at most one per step).  The member `x*` and the splice with `y = 0` agree on
+cells `< 3m`, so the mirror lemma gives the splice run control `1` at `tf`,
+contradicting `hrej`.
+
+**Subsumption**
+
+```lean
+theorem bound_of_satisfier_time (mm : OTM2) (m T : Nat) (h3m : 3 * m ≤ T) :
+    2 ^ m ≤ 2 * (2 * mm.states + 2) ^ (T + 1)
+```
+
+`Q ≥ 1`, `m ≤ T + 1`, and `2 ≤ 4 ≤ 2Q+2`: `2^m ≤ 4^m ≤ 4^(T+1) ≤ (2Q+2)^(T+1)
+≤ 2·(2Q+2)^(T+1)`.  Corollary `bound_of_premises`: the premises imply the
+crossing bound directly.
+
+**Honest decomposition.**  What is actually true:
+
+- the crossing pigeonhole is *valid* (`pigeonhole_crossing_sequences`, std3);
+- the premises are *satisfiable* (`mm1` at `m=1`, `mm2` at `m=2`, kernel-decided);
+- every satisfier needs `T ≥ 3m` (`satisfier_time_lower`);
+- therefore the crossing bound is *subsumed* by `T ≥ 3m` and never bites where
+  the premises hold (`bound_of_satisfier_time`).
+
+So "non-vacuous bound" is replaced by: *the bound is non-vacuous, but its
+quantitative content under the premises is exactly `T ≥ 3m`*.  The crossing
+machinery's value is as a stepping stone (the M3 splice-hard premise + counting,
+and the quadratic-sum port), not as the final lower bound.
+
+## R5.2 The `m = 2` witness `mm2`
+
+`mm2 : OTM2`, `states = 35`, halt set `{1, 2}`; control `3 + 8·p + ph` with
+`p = 2·b0 + b1 ∈ 0..3`, `ph ∈ 0..7`: phase `1` stores `b1`, phases `2..5` verify
+cells `2..5` are `true`, phase `6` compares cell `6` with `b1`, phase `7`
+compares cell `7` with `b0`.  Every move is to the right; the tape is
+`b0 b1 1111 b1 b0` (cell 8 `false`).
+
+- `mm2_hacc`: all four members accepted at `tf = 8`;
+- `mm2_hrej`: all twelve distinct splices reject (control `2` at `t = 8`, then
+  absorbing), via `rejects_upto`;
+- `premises_nonvacuous_m2`: the `(mm2, m=2, T=8)` instance of the premise pair;
+- consistency with `T ≥ 3m`: `mm2_time_consistent : 3 * 2 ≤ 8` (and
+  `mm1_time_consistent : 3 * 1 ≤ 5`) are proved by applying
+  `satisfier_time_lower` to the witnesses.
+
+## R5.3 New theorem inventory (verbatim `#print axioms`)
+
+```
+'M2B.mirror_agree_lt' depends on axioms: [propext, Quot.sound]
+'M2B.palTape_of_block' depends on axioms: [propext, Quot.sound]
+'M2B.splice_pal_agree_lt' depends on axioms: [propext, Quot.sound]
+'M2B.satisfier_time_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2B.bound_of_satisfier_time' depends on axioms: [propext, Quot.sound]
+'M2B.bound_of_premises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2B.mm2Step' does not depend on any axioms
+'M2B.mm2Step_lt' depends on axioms: [propext, Quot.sound]
+'M2B.mm2Delta' does not depend on any axioms
+'M2B.mm2' depends on axioms: [propext, Quot.sound]
+'M2B.all_range' depends on axioms: [propext, Quot.sound]
+'M2B.acceptsAt2_of_check' depends on axioms: [propext, Quot.sound]
+'M2B.rejects_upto' depends on axioms: [propext, Quot.sound]
+'M2B.mm2_hacc' depends on axioms: [propext, Quot.sound]
+'M2B.mm2_hrej' depends on axioms: [propext, Quot.sound]
+'M2B.premises_nonvacuous_m2' depends on axioms: [propext, Quot.sound]
+'M2B.mm1_time_consistent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2B.mm2_time_consistent' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+All std3-or-weaker; no Paper-1 axiom; zero new `axiom`/`sorry`/`opaque`/
+`unsafe`/`maxHeartbeats`.
+
+## R5.4 Compile evidence (round 2)
+
+```
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+lean -o paper2\M2B.olean paper2\M2B.lean
+```
+
+**exit 0**, Stopwatch **2455 ms**, file **1799 lines**.  Every existing round-1
+theorem is kept unchanged.
+

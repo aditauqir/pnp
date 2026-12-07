@@ -657,4 +657,63 @@ unconditional — Build 2's first concrete unconditional OTM lower bound.
   (savant, §9) + M3 red-team (hy4 → `REDTEAM_M3.md`, round 11). Then M3
   items 1/3 (deepseek, post-M2B) + M4.
 
+## Round 11 — M2B round-2 gate + M3 red-team: four citation/interpretation breaks (hy4-flash audit + main-agent verification, 2026-12-07)
+
+- **M2B round 2 gate (main agent) — PASS**: `lean -o paper2\M2B.olean` →
+  EXIT 0 / 2946 ms; 41 axiom outputs + 7 axiom-free; unique = {propext,
+  Classical.choice, Quot.sound}; `satisfier_time_lower` / `bound_of_premises`
+  / `mm1_time_consistent` / `mm2_time_consistent` = std3; `mm2_hacc` /
+  `mm2_hrej` / `premises_nonvacuous_m2` / `mirror_agree_lt` = [propext,
+  Quot.sound]; `mm2Step`/`mm2Delta` axiom-free; all six round-1 theorems
+  preserved (uncond2, time_lower2, spliceProperty_holds2,
+  m2_premises_nonvacuous, acceptsAt2_iff, bound2). Proof verification:
+  `satisfier_time_lower` (M2B L1588–1615) implements the round-9 A3
+  argument verbatim — `Nat.lt_or_ge` split; x\* = 2^{m−1} (hx, hne);
+  `runK_head_le` ⇒ head < 3m for s ≤ tf; `mirror_agree_lt` +
+  `splice_pal_agree_lt` ⇒ splice ctrl at tf = member ctrl = 1 ⇒ hrej
+  contradiction. `mm2`: states = 35, m = 2, T = 8; `mm2Step` phase encoding
+  matches BRIEF §9(d); `mm*_time_consistent` apply `satisfier_time_lower`
+  to the witnesses (3·1 ≤ 5, 3·2 ≤ 8).
+- **M3 red-team (hy4, continuing session) → `REDTEAM_M3.md`**: six attacks.
+  - **A1 counting — fails to break**: hy4 re-derived the gate count from
+    Paper 1 L79–165 (var i ≥ n ≡ const false, L111; prefixes legitimately
+    counted; injection via encList∘circuitDigits∘evalCircuit_canon) and ran
+    the exact census probe: 2(n+s+6)^{3s+1} at (3,6) ≈ 2⁷⁵, (3,7) ≈ 2⁸⁹,
+    (4,5) ≈ 2⁶³·⁵, (5,4) ≈ 2⁵¹·⁸ — all ≫ exact D = 90/121/90/92 and ≥
+    paths. No violation.
+  - **A2 inequality — fails; INTERPRETATION — BREAKS**: `counting_ineq_sRat`
+    proved by arithmetic lemmas (poly128, n ≤ 2^{n/4}), not decide; holds
+    ∀ b ≥ 2, n ≥ 40 (true crossover: n=10 for b=2, n=7 for b ≥ 3 — 40
+    loose but safe). But `hard_table_sRat` (M3 L929) has hypotheses only
+    (2 ≤ b, 40 ≤ n): at n=40, b ≥ 8 the max is still ACTIVE. Main-agent
+    kernel checks: `sRat 1 8 40 = 40 = log₂N` (not N^{1/8}); `sRat 1 4 12 =
+    12`, `sRat 1 4 13 = 16`; `sRat 1 10 50 = 50`, `sRat 1 10 51 = 64`;
+    `sRat 1 2 12 = 64` (b=2 never active). **Fix**: strengthen hypotheses
+    with `b*(2*b+4) ≤ n` + package the µ-slice conclusion (sRat = 2^e via
+    sRat_max_inactive + sRat_mu_dictionary).
+  - **A3 vacuity — fails to break**: non-vacuous hard-table existence;
+    report honestly names `McspSpliceHard` (local HSG/PRG) as the missing
+    half.
+  - **A4 µ-dictionary — Lean fine; report prose wrong**: `1/b + 1/n − 1/n²`
+    is false for b > n (b=100, n=1: exact e/n = 1 > 0.01); the exact term
+    is `(b−1)/(bn)`, i.e. e/n ≤ (n+b−1)/(bn) = 1/b + (b−1)/(bn).
+  - **A5 CHMY fidelity — BREAKS the citations**: main-agent pdftotext of
+    `stacs2021_23.pdf` confirms hy4: the paper has **Proposition 8** (L486,
+    attributed to CHMY's ref [36]: s(n) = o(2^n/n) ⇒ random tables outside
+    MCSP[s] — resolve [36] for M4's bib), **Definition 13** (L687),
+    **Lemmas 14–15** (L713/L728), **Theorem 3** (L200) / **Theorem 16**
+    (L759, restatement), **Theorem 21** (L899) + **Corollary 23** (used in
+    the proof of Thm 16, L1021). "Prop. 7 / Lemmas 13–14 / Thm 15 / Thms
+    20/23" do not exist (Thm 15 appears only as a cited [24, Thm 15.1]).
+    Journal = **ToCS 68(4):868–899 (2024)**. µ₂ "close to 1" (Thm 2) / any
+    (1/2, 1) (Thm 3).
+  - **A6 n₀ — sufficient, not tight**: exact last active n: b=2 → none;
+    b=4 → 12 (vs n₀ = 48); b=10 → 50 (vs n₀ = 240). Harmless downstream
+    (ATTACK1's B3 pair b=4, n=16/17 lies past 12 ⇒ max inactive there ✓) —
+    label both thresholds "sufficient".
+- **Verdict**: M3 round 1 mathematically sound (std3; counting verified
+  against the exact census); fixes = hypothesis strengthening (A2) + report
+  prose (A4/A5/A6). **Fixes + items 1/3 dispatched to deepseek (BRIEF §10,
+  phases A/B/C).**
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->

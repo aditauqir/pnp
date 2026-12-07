@@ -17,6 +17,14 @@ Why a port is needed: in Paper 1's `OTM` every control `≥ 1` is absorbing
 halt set is `{1, 2}` only, controls `≥ 3` may move, and the acceptance decision
 can be deferred, so the bound is non-vacuous.  See `M2B_report.md`.
 
+Round-2 update (hy4 round-9 red team, main-agent verified): the premises are
+not merely satisfiable -- they FORCE `T ≥ 3m` (`satisfier_time_lower`, via the
+mirror lemma on the pair `x* = 2^(m-1)`, `y = 0`), which subsumes the crossing
+bound `2^m ≤ 2·(2Q+2)^(T+1)` (`bound_of_satisfier_time`).  The crossing
+pigeonhole is therefore a stepping stone, not the quantitative content.  Also
+(A6): `states` is a declared field and can be padded without changing the
+machine's behaviour, so the bound's quantitative content is machine-specific.
+
 Imports Paper 1 and `M1B` unchanged; never edits them.
 -/
 import paper2.M1B
@@ -1531,5 +1539,261 @@ abbrev crossesLeft2 := @crossesLeft
 abbrev crosses2 := @crosses
 /-- Alias: `crossData` for `OTM2`. -/
 abbrev crossData2 := @crossData
+
+/-! ## 12. Round 2 (hy4 round-9 red team): the premises force `T ≥ 3m` -/
+
+/-- **Mirror lemma.**  Two configurations with the same control and head, whose
+tapes agree on the cells `< K`, have runs that agree on `(ctrl, head, tape < K)`
+at every step `t` for which the reference run's head stays `< K`.  (This is
+`leftPhase` at boundary `K - 1`, stated for the open range `< K`.) -/
+theorem mirror_agree_lt (m : OTM2) (t K : Nat) (c1 c2 : OTMConfig)
+    (hc : c1.ctrl = c2.ctrl) (hh : c1.head = c2.head)
+    (ht : ∀ k, k < K → c1.tape k = c2.tape k)
+    (hstay : ∀ s ≤ t, (OTM2.runK m c2 s).head < K) :
+    (OTM2.runK m c1 t).ctrl = (OTM2.runK m c2 t).ctrl ∧
+    (OTM2.runK m c1 t).head = (OTM2.runK m c2 t).head ∧
+    ∀ k, k < K → (OTM2.runK m c1 t).tape k = (OTM2.runK m c2 t).tape k := by
+  have hK : 0 < K := by
+    rcases Nat.eq_zero_or_pos K with h | h
+    · subst h; exact absurd (hstay 0 (Nat.zero_le t)) (Nat.not_lt_zero _)
+    · exact h
+  have hbnd : ∀ s ≤ t, (OTM2.runK m c2 s).head ≤ K - 1 := by
+    intro s hs; have := hstay s hs; omega
+  have h := leftPhase m t c1 c2 (K - 1) hc hh (fun k hk => ht k (by omega)) hbnd
+  exact ⟨h.1, h.2.1, fun k hk => h.2.2 k (by omega)⟩
+
+/-- Inside the `1`-block of `palTape` the tape reads `true`. -/
+theorem palTape_of_block (m x k : Nat) (h1 : m ≤ k) (h2 : k < 3 * m) :
+    palTape m x k = true := by
+  unfold palTape
+  rw [if_neg (by omega), if_pos h2]
+
+/-- **The splice agrees with its first member below `3m`.**  For `k < 3m` the
+splice at the centre boundary `2m` equals `palTape m x k`: for `k ≤ 2m` it is
+the first member by definition, and for `2m < k < 3m` both sides sit in the
+`1`-block. -/
+theorem splice_pal_agree_lt (m x y k : Nat) (hk : k < 3 * m) :
+    splice (palTape m x) (palTape m y) (2 * m) k = palTape m x k := by
+  by_cases h : k ≤ 2 * m
+  · rw [splice_le h]
+  · rw [splice_gt (by omega)]
+    have h1 : m ≤ k := by omega
+    rw [palTape_of_block m y k h1 hk, palTape_of_block m x k h1 hk]
+
+/-- **Every satisfier of the palindrome premises needs `T ≥ 3m`.**  Take the
+member `x* = 2^(m-1)` and the splice with `y = 0`: they agree on all cells
+`< 3m`, and an accepting run of length `tf ≤ T < 3m` never leaves `[0, 3m)`
+(the head moves by at most one cell per step from cell `0`).  The mirror lemma
+then makes the splice run accept too, contradicting `hrej`. -/
+theorem satisfier_time_lower (mm : OTM2) (m T : Nat) (hm : 1 ≤ m)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt2 mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    3 * m ≤ T := by
+  rcases Nat.lt_or_ge T (3 * m) with hlt | hge
+  · exfalso
+    have hx : 2 ^ (m - 1) < 2 ^ m := Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega)
+    have hne : 2 ^ (m - 1) ≠ 0 := by
+      have := Nat.two_pow_pos (m - 1); omega
+    have hy : 0 < 2 ^ m := Nat.two_pow_pos m
+    obtain ⟨tf, htfT, haccAt⟩ := hacc (2 ^ (m - 1)) hx
+    apply hrej (2 ^ (m - 1)) 0 hx hy hne
+    refine ⟨tf, ?_⟩
+    have hstay : ∀ s ≤ tf, (OTM2.runK mm (initConfig (palTape m (2 ^ (m - 1)))) s).head < 3 * m := by
+      intro s hs
+      have h1 := runK_head_le mm (initConfig (palTape m (2 ^ (m - 1)))) s
+      show (OTM2.runK mm (initConfig (palTape m (2 ^ (m - 1)))) s).head < 3 * m
+      have hhead : (initConfig (palTape m (2 ^ (m - 1)))).head = 0 := rfl
+      rw [hhead] at h1
+      omega
+    have hmir := mirror_agree_lt mm tf (3 * m)
+      (initConfig (splice (palTape m (2 ^ (m - 1))) (palTape m 0) (2 * m)))
+      (initConfig (palTape m (2 ^ (m - 1)))) rfl rfl
+      (fun k hk => splice_pal_agree_lt m (2 ^ (m - 1)) 0 k hk) hstay
+    rw [hmir.1]
+    exact haccAt.1
+  · exact hge
+
+/-- **Subsumption**: `3m ≤ T` alone already implies the crossing bound
+`2^m ≤ 2·(2Q+2)^(T+1)` (for `Q ≥ 1`).  Hence the pigeonhole bound never bites
+where the premises are satisfiable. -/
+theorem bound_of_satisfier_time (mm : OTM2) (m T : Nat) (h3m : 3 * m ≤ T) :
+    2 ^ m ≤ 2 * (2 * mm.states + 2) ^ (T + 1) := by
+  have hQ : 1 ≤ mm.states := mm.statesPos
+  have hB : 4 ≤ 2 * mm.states + 2 := by omega
+  have hmT : m ≤ T + 1 := by omega
+  have h1 : 2 ^ m ≤ 4 ^ m := Nat.pow_le_pow_left (by decide : 2 ≤ 4) m
+  have h2 : 4 ^ m ≤ 4 ^ (T + 1) := Nat.pow_le_pow_right (by decide : 0 < 4) hmT
+  have h3 : 4 ^ (T + 1) ≤ (2 * mm.states + 2) ^ (T + 1) := Nat.pow_le_pow_left hB _
+  have h4 : (2 * mm.states + 2) ^ (T + 1) ≤ 2 * (2 * mm.states + 2) ^ (T + 1) := by omega
+  exact Nat.le_trans h1 (Nat.le_trans h2 (Nat.le_trans h3 h4))
+
+/-- **The premises imply the crossing bound** (corollary of subsumption): the
+content of `palindrome_bound_uncond2` under its own hypotheses is `T ≥ 3m`. -/
+theorem bound_of_premises (mm : OTM2) (m T : Nat) (hm : 1 ≤ m)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt2 mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    2 ^ m ≤ 2 * (2 * mm.states + 2) ^ (T + 1) :=
+  bound_of_satisfier_time mm m T (satisfier_time_lower mm m T hm hacc hrej)
+
+/-! ### 12b. The `m = 2` kernel witness `mm2` (`states = 35`) -/
+
+/-- One phase of `mm2`: `p = 2·b0 + b1` packs the prefix bits, `ph ∈ 0..7` the
+phase.  Phases: `1` stores `b1`, `2..5` verify cells `2..5` are `true`, `6`
+compares cell `6` with `b1`, `7` compares cell `7` with `b0`. -/
+def mm2Step (p ph : Nat) (b : Bool) : Nat × Nat × Bool :=
+  match ph with
+  | 0 => (3 + 8 * p + 1, 1, b)
+  | 1 => (3 + 8 * ((p / 2) * 2 + (if b then 1 else 0)) + 2, 1, b)
+  | 2 => if b then (3 + 8 * p + 3, 1, b) else (2, 2, b)
+  | 3 => if b then (3 + 8 * p + 4, 1, b) else (2, 2, b)
+  | 4 => if b then (3 + 8 * p + 5, 1, b) else (2, 2, b)
+  | 5 => if b then (3 + 8 * p + 6, 1, b) else (2, 2, b)
+  | 6 => if b = decide (p % 2 = 1) then (3 + 8 * p + 7, 1, b) else (2, 2, b)
+  | 7 => if b = decide (p / 2 = 1) then (1, 2, b) else (2, 2, b)
+  | _ => (2, 2, b)
+
+/-- Every `mm2Step` output is a valid control (`< 35`) when `p ≤ 3`, `ph ≤ 7`. -/
+theorem mm2Step_lt (p ph : Nat) (b : Bool) (hp : p ≤ 3) (hph : ph ≤ 7) :
+    (mm2Step p ph b).1 < 35 := by
+  unfold mm2Step
+  split <;> (try split) <;> simp_all <;> omega
+
+/-- The witness machine's transition table: control `0` starts, `1` accepts,
+`2` rejects, and `3 + 8·p + ph` is the packed running control. -/
+def mm2Delta (c : Nat) (b : Bool) : Nat × Nat × Bool :=
+  if c = 0 then (3 + 16 * (if b then 1 else 0) + 1, 1, b)
+  else if c = 1 ∨ c = 2 then (c, 2, b)
+  else if c < 35 then mm2Step ((c - 3) / 8) ((c - 3) % 8) b
+  else (c, 2, b)
+
+/-- The `m = 2` witness machine: 35 controls, halt set `{1, 2}`. -/
+def mm2 : OTM2 where
+  states := 35
+  delta := mm2Delta
+  work := 1
+  statesPos := by decide
+  ctrlOk := by
+    intro c bit hc
+    unfold mm2Delta
+    by_cases h0 : c = 0
+    · rw [if_pos h0]
+      split <;> omega
+    · rw [if_neg h0]
+      by_cases h12 : c = 1 ∨ c = 2
+      · rw [if_pos h12]
+        rcases h12 with rfl | rfl <;> simp
+      · rw [if_neg h12]
+        by_cases h35 : c < 35
+        · rw [if_pos h35]
+          have hdm := Nat.div_add_mod (c - 3) 8
+          have hmod := Nat.mod_lt (c - 3) (by decide : 0 < 8)
+          exact mm2Step_lt _ _ _ (by omega) (by omega)
+        · rw [if_neg h35]
+          exact absurd hc h35
+  haltAbsorb := by
+    intro c bit h hc
+    unfold mm2Delta
+    rcases h with rfl | rfl <;> simp
+
+/-- If every prefix entry of `List.range n` satisfies `p`, then `p s` holds for
+every `s < n`. -/
+theorem all_range {p : Nat → Bool} {n s : Nat}
+    (h : (List.range n).all p = true) (hs : s < n) : p s = true :=
+  List.all_eq_true.mp h s (List.mem_range.mpr hs)
+
+/-- `AcceptsAt2` from a concrete accept control plus a `decide`-checked table of
+the earlier controls. -/
+theorem acceptsAt2_of_check (m : OTM2) (c : OTMConfig) (t : Nat)
+    (h1 : (OTM2.runK m c t).ctrl = 1)
+    (hcheck : ((List.range t).all (fun s => decide (¬((OTM2.runK m c s).ctrl = 1 ∨
+      (OTM2.runK m c s).ctrl = 2)))) = true) :
+    AcceptsAt2 m c t := by
+  refine ⟨h1, ?_⟩
+  intro s hs
+  exact notHalt_of_ne (of_decide_eq_true (all_range hcheck hs))
+
+/-- Never reaching control `1`, from a concrete reject control plus a
+`decide`-checked table of the earlier controls. -/
+theorem rejects_upto (m : OTM2) (c : OTMConfig) (hc : c.ctrl < m.states) (t0 : Nat)
+    (h2 : (OTM2.runK m c t0).ctrl = 2)
+    (hcheck : ((List.range t0).all (fun s => decide ((OTM2.runK m c s).ctrl ≠ 1))) = true) :
+    ¬ ∃ t, (OTM2.runK m c t).ctrl = 1 := by
+  refine rejectsAt2 m c hc t0 h2 (fun s hs => ?_)
+  exact of_decide_eq_true (all_range hcheck hs)
+
+/-- **Acceptance at `m = 2`** for all four members, within 8 steps. -/
+theorem mm2_hacc :
+    ∀ x, x < 2 ^ 2 → ∃ tf, tf ≤ 8 ∧ AcceptsAt2 mm2 (initConfig (palTape 2 x)) tf := by
+  intro x hx
+  have hx4 : x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by omega
+  rcases hx4 with rfl | rfl | rfl | rfl
+  · exact ⟨8, by decide, acceptsAt2_of_check mm2 _ 8 (by decide) (by decide)⟩
+  · exact ⟨8, by decide, acceptsAt2_of_check mm2 _ 8 (by decide) (by decide)⟩
+  · exact ⟨8, by decide, acceptsAt2_of_check mm2 _ 8 (by decide) (by decide)⟩
+  · exact ⟨8, by decide, acceptsAt2_of_check mm2 _ 8 (by decide) (by decide)⟩
+
+/-- **Rejection of every splice at `m = 2`**: a splice `x 11 11 ȳ` differs from
+its member in cell `6` or `7`, which `mm2` compares against the remembered
+prefix. -/
+theorem mm2_hrej :
+    ∀ x y, x < 2 ^ 2 → y < 2 ^ 2 → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm2 (initConfig (splice (palTape 2 x) (palTape 2 y) (2 * 2))) t).ctrl = 1 := by
+  intro x y hx hy hxy
+  have hx4 : x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by omega
+  have hy4 : y = 0 ∨ y = 1 ∨ y = 2 ∨ y = 3 := by omega
+  rcases hx4 with rfl | rfl | rfl | rfl <;> rcases hy4 with rfl | rfl | rfl | rfl
+  · exact absurd rfl hxy
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 0) (palTape 2 1) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 0) (palTape 2 2) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 0) (palTape 2 3) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 1) (palTape 2 0) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact absurd rfl hxy
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 1) (palTape 2 2) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 1) (palTape 2 3) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 2) (palTape 2 0) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 2) (palTape 2 1) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact absurd rfl hxy
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 2) (palTape 2 3) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 3) (palTape 2 0) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 3) (palTape 2 1) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact rejects_upto mm2 (initConfig (splice (palTape 2 3) (palTape 2 2) (2 * 2))) (by decide) 8 (by decide) (by decide)
+  · exact absurd rfl hxy
+
+/-- **The premises are non-vacuous at `m = 2`** with `mm2`, `T = 8`. -/
+theorem premises_nonvacuous_m2 :
+    ∃ (mm : OTM2) (m T : Nat), 2 ≤ m ∧
+      (∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt2 mm (initConfig (palTape m x)) tf) ∧
+      (∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+        ¬ ∃ t, (OTM2.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :=
+  ⟨mm2, 2, 8, by decide, mm2_hacc, mm2_hrej⟩
+
+/-- **Consistency of the `m = 1` witness with `T ≥ 3m`**: `5 ≥ 3`. -/
+theorem mm1_time_consistent : 3 * 1 ≤ 5 :=
+  satisfier_time_lower mm1 1 5 (by decide) mm1_hacc mm1_hrej
+
+/-- **Consistency of the `m = 2` witness with `T ≥ 3m`**: `8 ≥ 6`. -/
+theorem mm2_time_consistent : 3 * 2 ≤ 8 :=
+  satisfier_time_lower mm2 2 8 (by decide) mm2_hacc mm2_hrej
+
+#print axioms mirror_agree_lt
+#print axioms palTape_of_block
+#print axioms splice_pal_agree_lt
+#print axioms satisfier_time_lower
+#print axioms bound_of_satisfier_time
+#print axioms bound_of_premises
+#print axioms mm2Step
+#print axioms mm2Step_lt
+#print axioms mm2Delta
+#print axioms mm2
+#print axioms all_range
+#print axioms acceptsAt2_of_check
+#print axioms rejects_upto
+#print axioms mm2_hacc
+#print axioms mm2_hrej
+#print axioms premises_nonvacuous_m2
+#print axioms mm1_time_consistent
+#print axioms mm2_time_consistent
 
 end M2B

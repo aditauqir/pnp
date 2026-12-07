@@ -354,10 +354,18 @@ cross-checks pass).
 M3 round 1 ✅ gate (985 lines, exit 0 / 1504 ms, std3; CHMY =
 Cheraghchi–Hirahara–Myrisiotis–Yoshida STACS 2021 LIPIcs 187:23 verified vs
 primary source; journal TCS 68(4):868–899 (2024) — builder's "ToC" off).
-**IN FLIGHT: M2B round 2 (savant, BRIEF §9: `satisfier_time_lower` + mm2);
-M3 red-team (hy4 → `REDTEAM_M3.md`, round 11).**
-**Next: gate M2B round 2; M3 items 1/3 (deepseek, post-M2B); M4 probes +
-main.tex.**
+M2B round 2 ✅ gate (1799 lines, exit 0 / 2946 ms, std3;
+`satisfier_time_lower : 3m ≤ T` + `bound_of_premises` + mm2 (Q=35, m=2,
+T=8) + `mm*_time_consistent`; round-1 preserved; proof verified vs the A3
+argument). M3 red-team ✅ round 11 (hy4: counting fails to break — census
+cross-check; BREAKS: `hard_table_sRat` max-inactivity (kernel: sRat 1 8 40 =
+40), CHMY citations (Prop. 8 / Def. 13 / Lem. 14–15 / Thm 3/16/21 / Cor. 23
+— main-agent pdftotext verified), µ error term false for b > n; n₀
+sufficient-not-tight).
+**IN FLIGHT: M3 round 2 (deepseek, BRIEF §10: phase A fixes + item 1
+OnePass2 + item 3 McspSpliceHard + stall S1–S3).**
+**Next: gate M3 round 2 → audit round 12; M4 probes (crossing-sequence
+simulator) + main.tex.**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with
@@ -515,5 +523,82 @@ existing theorem + `M2B_report.md` append §R5; rebuild M2B.olean; no git)**:
     + counting, quadratic-sum port)"; update the M2B.lean header vacuity
     label (round 8 → round 9) + padding label (A6). Axiom target: std3;
     decide-heavy checks may be axiom-free.
+
+## 10. M3 items 1/3 spec (drafted 2026-12-07, main agent; round-11 fixes folded in)
+
+Status: item 2 ✅ (M3.lean round 1, 985 lines, gate `e363000`) + round-11
+fixes (phase A). M2B round 2 ✅ gated (`satisfier_time_lower : 3m ≤ T`,
+`bound_of_satisfier_time`, `bound_of_premises`, mm2 (Q=35, m=2, T=8),
+`mm*_time_consistent`; M2B.olean fresh — import `paper2.M2B`).
+
+**Phase A — round-11 fixes (deepseek, small; `REDTEAM_M3.md` A2/A4/A5/A6)**:
+- **A2**: strengthen `hard_table_sRat` (M3 L929) hypotheses from `(2 ≤ b,
+  40 ≤ n)` to also include `(b*(2*b+4) ≤ n)` (implies 40 ≤ n for b ≥ 4;
+  keep both for b ∈ {2,3}) + a µ-slice package corollary: under the
+  strengthened hypotheses, `sRat 1 b n = 2^e` (sRat_max_inactive) ∧ `n ≤
+  b·e ∧ e·b ≤ n+b−1` (sRat_mu_dictionary) — the conclusion is now really
+  the µ = 1/b slice. Kernel fact: `sRat 1 8 40 = 40` (max active without
+  hn2 — the break).
+- **A4**: report prose: error term `1/b + 1/n − 1/n²` → exact `(b−1)/(bn)`
+  (false for b > n: b=100, n=1).
+- **A5**: report citations → **Proposition 8** (attributed to CHMY's ref
+  [36] — resolve [36]'s identity for M4's bib), **Definition 13**, **Lemmas
+  14–15**, **Theorem 3/16**, **Theorem 21 + Corollary 23**; journal **ToCS
+  68(4):868–899 (2024)**. (All main-agent pdftotext-verified.)
+- **A6**: label n₀(b) = b(2b+4) and 40 "sufficient, not tight"; data: last
+  active n: b=2 none, b=4 → 12, b=10 → 50.
+
+**Phase B — item 1 (restricted regimes, unconditional OTM2 bounds)**:
+- (a) `OnePass2 : OTM2 → Prop` — head never decreases along runs from
+  `initConfig` (mm1/mm2 instantiate: all emitted dirCodes ∈ {1, 2}; verify
+  the delta tables). Sharper bound from M2B's counting filtered to crossing
+  sequences of length ≤ 1 (each boundary crossed at most once ⇒ cs is one
+  symbol): injectivity gives 2^m ≤ 1 + (T+1)·2Q (or your form) + log-form
+  T ≥ (m − 1 − log₂(2Q)) / log₂(2Q)-ish. Honest note: still linear in m;
+  the 1-pass content = sharpened counting + the kernel witnesses are 1-pass.
+- (b) State-bounded instances: instance table at (mm1: m=1, T=5, Q=11),
+  (mm2: m=2, T=8, Q=35): `bound_of_premises` + `satisfier_time_lower`
+  combined; bound vs slack, kernel-decided bites where they exist.
+
+**Phase C — item 3 (MCSP push + stall pinpoint)**:
+Family: T_x = palTape m x as a TABLE (N = 2^n ≥ 4m cells; x < 2^m in cells
+0..m−1; 1-block m..3m−1; rev block 3m..4m−1; false beyond). Paper 1's MCSP
+takes T : List Bool (L161–165: T.size = 2^n ∧ circuits) — bridge from M2B's
+Nat → Bool tapes (List.ofFn / List.range form — your encoding).
+- `McspSpliceHard (n s m : Nat) : Prop` (NEVER an axiom): ∀ x y < 2^m, x ≠
+  y, ∀ p < 4m: splice table ∉ MCSP n s.
+- Theorem: (hacc : ∀ x < 2^m, T_x ∈ MCSP n s — circuit by construction,
+  size ≤ c·n·m) ∧ McspSpliceHard → crossing bound + T ≥ 3m (reuse M2B's
+  SpliceProperty2 + counting through the bridge).
+- **The stall (main-agent analysis — formalize what you can)**:
+  - **S1 (splices of the palTape family are EASY)**: splice(x,y) at p =
+    [x bits][1^{2m}][y-derived rev] has a circuit of size ≤ c·n·m (hardwire
+    x and y: 2m constants + region comparisons ~2n each + minterm/mux glue
+    ~2n per region cell) ≤ sRat 1 b n = 2^{⌈n/b⌉} for n ≥ n₁(b), b ≥ 2
+    (exponential beats polynomial with huge slack: n=40, b=2, m ≤ 10:
+    ~1.9·10³ ≪ 2²⁰). So McspSpliceHard FAILS for this family at every sRat
+    regime for large n ⇒ the crossing push against MCSP stalls: an MCSP
+    decider rejects only HARD splices; these are easy; a machine rejecting
+    them must check structure — and `satisfier_time_lower` (T ≥ 3m) says
+    exactly that (it must reach cell 3m). Formalize the size bound
+    (construction + inequality; small-n decide instances where feasible;
+    ATTACK1's orChain/minterm machinery is precedent).
+  - **S2 (window analysis)**: splice-hardness at size s needs member-circuit
+    ≤ s < splice-circuit; hardwired families give splice ≤ 2·member + glue
+    ⇒ window c·m + g ≤ s < 2c·m + g — thin. State as Prop + lemma (no
+    machine).
+  - **S3 (state-growth eat)**: per-m witness Q_m = O(2^m·m) (M2B report
+    sketch) ⇒ quadratic sum bound m² ≤ 2d·T with d = log₂(2Q_m+2) ≈ m +
+    log m ⇒ T ≥ m²/(2(m+log m)) ≈ m/2 — LINEAR. The quadratic bound bites
+    only at fixed/poly(m) Q with m growing — the Hennie regime — needing a
+    fixed-state machine deciding the family for all m (cross-off palindrome
+    algorithm with tape-resident binary counter: O(m²) time, Q = O(1) in
+    principle — sketch in the report; ctrl is a Nat, so counters live in
+    ctrl/tape, bounded by `states`).
+- **Deliverable**: `M3_report.md` §R3: stall pinpoint with explicit
+  inequalities (S1–S3) + what remains open: a family with HARD splices at
+  the sRat regime — the literature answer to S1 is CHMY's local PRG/HSG
+  route (Def. 13, Lemmas 14–15) making splices hard by pseudorandomness
+  rather than construction.
 
 <!-- END -->
