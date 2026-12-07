@@ -485,3 +485,139 @@ So the round-2 deliverable is: **the palindrome bound is reduced to one
 explicit, precisely-stated `Prop` (Gap A), with the rest of Hennie's argument,
 including the family and the concrete small-`m` distinctness facts, fully
 formalized and axiom-clean.**
+
+---
+
+# Round 3 (Gap A closed: the palindrome bound is unconditional)
+
+`paper2\M2.lean` extended in place (1584 lines). No new file.
+
+## R3.1 What closed
+
+**Gap A is closed.**  `SpliceProperty` is now a *theorem*, not a premise:
+
+| name | statement | axioms |
+|---|---|---|
+| `splice_nil_case` | the base case: an empty crossing sequence means the `cF`-run never crosses, so the spliced run shares its left phase and accepts when it does | `[propext, Quot.sound]` |
+| `splice_accepts` | **the iterated splice**: for every list `L`, if the `cF`-run and `cG`-run accept (at `tf`, `tg`) with common crossing sequence `L` at `bnd`, then any run linked to them at a phase start reaches control `1` | `[propext, Classical.choice, Quot.sound]` |
+| `spliceProperty_holds` | **`∀ (m : OTM) (bnd : Nat), SpliceProperty m bnd`** | `[propext, Classical.choice, Quot.sound]` |
+| `link_init` | the initial link (spliced tape vs. the two reference tapes at any boundary) | `[propext]` |
+
+**The bound is unconditional** (in the splice; `hacc`/`hrej` are the "the machine
+decides the family" hypotheses):
+
+| name | statement | axioms |
+|---|---|---|
+| `palindrome_bound_uncond` | `hacc → hrej → 2^m ≤ 2·(2·states+2)^(T+1)` | std3 |
+| `palindrome_time_lower` | `hacc → hrej → m ≤ (T+1)·(log2 (2·states+2) + 1) + 1`, i.e. `T ≥ m/(log2(2Q+2)+1) − 1` | std3 |
+| `palindrome_bound_bites` | `¬ (2^7 ≤ 2·(2·2+2)^(1+1))` — the bound bites at `m = 7`, `Q = 2`, `T = 1` | no axioms |
+| `palindrome_bound_met` | `2^7 ≤ 2·(2·2+2)^(2+1)` | no axioms |
+| `palindrome_bound_small` | `2^3 ≤ 2·(2·2+2)^(0+1)` | no axioms |
+
+Verbatim `#print axioms` of the round-3 theorems:
+
+```
+'M2.splice_nil_case' depends on axioms: [propext, Quot.sound]
+'M2.splice_accepts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.spliceProperty_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.link_init' depends on axioms: [propext]
+'M2.palindrome_bound_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palindrome_time_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palindrome_bound_bites' does not depend on any axioms
+'M2.palindrome_bound_met' does not depend on any axioms
+'M2.palindrome_bound_small' does not depend on any axioms
+```
+
+## R3.2 How the stall was broken (for the record)
+
+The round-2 stall was index bookkeeping.  Four changes fixed it:
+
+1. **Induction measure.**  Structural induction on the common crossing sequence
+   `L` (strengthened to `L.length ≤ n` so the recursive call can use the tail
+   `L2`: each round consumes exactly two entries, one rightward crossing and the
+   next leftward one), instead of strong induction on `tf + tg`.  No time
+   arithmetic is needed for the recursion.
+2. **Phase steps through `d + 1`, so `tick` never appears.**  A phase of length
+   `d` is handled by `leftPhase_lt`/`rightPhase_lt` with `t = d + 1`: the
+   crossing step *reads* a cell on the inside of the boundary (`head = bnd` for
+   a rightward crossing, `head = bnd+1` for a leftward one), so phase
+   determinacy extends over the crossing step itself.  The arrival control and
+   the return control then come out of the phase lemma rather than from a
+   separate `tick` computation.
+3. **Explicitly instantiated `runK_add`.**  Every shift is a rewrite with
+   concrete arguments (`OTM.runK_add m c A B`, `runK_add_left m c A B`), so it
+   can only fire on the intended occurrence.
+4. **One-sided re-alignment.**  `Link` carries `cG.head ≤ bnd` (added in round
+   2); the left re-alignment chains `rightPhase_preserves_le` (spliced right
+   phase), the left-phase agreement, and `rightPhase_preserves_le` (f-run right
+   phase).
+
+## R3.3 Compile evidence (Round 3 final)
+
+```powershell
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+lean paper2\M2.lean
+$code = $LASTEXITCODE; $sw.Stop(); "EXIT=$code ELAPSED_MS=$($sw.ElapsedMilliseconds)"
+```
+
+**EXIT=0, ELAPSED_MS=1867** (warm). 1584 lines, 0 errors, 0 `sorryAx`.
+**65 `#print axioms` lines, all ⊆ std3-or-weaker** (the non-std3 filter is
+empty); forbidden-token grep returns only the words "axiom"/"unsafe" inside two
+doc comments; no `maxHeartbeats` option.
+
+## R3.4 Red team on the now-unconditional bound
+
+**(a) Does `palindrome_bound_log` instantiate with the premise discharged?**
+Yes: `palindrome_time_lower` is `palindrome_bound_log mm m T
+(spliceProperty_holds mm (2*m)) hacc hrej`, so the `SpliceProperty` argument is
+now a theorem.  `SpliceProperty` remains a `def` (it is the natural name for the
+statement), but nothing assumes it any more: the only conditional forms kept are
+`palindrome_bound`/`palindrome_bound_log`, and their premise is discharged.
+
+**(b) Does the bound bite at a small case?  (The suggested `m = 3`, `Q = 2`
+does NOT bite.)**
+
+The kernel checks the arithmetic, and it shows the suggested instance is too
+small: with `B = 2Q+2 = 6`, `palindrome_bound_small : 2^3 ≤ 2·6^1 = 12`, so
+`m = 3`, `Q = 2` holds even for `T = 0` and the bound forces nothing.  The first
+biting instance for two states is `m = 7`, `T = 1`:
+`palindrome_bound_bites : ¬ (2^7 ≤ 2·6^2)` (`128 > 72`), so any 2-state machine
+deciding the family at `m = 7` needs `T ≥ 2`; `palindrome_bound_met` checks
+`T = 2` is consistent (`2^7 ≤ 2·6^3 = 432`).  In general the bound reads
+`T ≥ m/(log₂(2Q+2)+1) − 1`.
+
+**(c) Is the theorem vacuous?  Can a constant-time machine satisfy it?**
+
+`T = 0` makes `hacc` unsatisfiable (`AcceptsAt` at time `0` would need
+`ctrl = 1` at time `0`, but `initConfig` has `ctrl = 0`), so the bound is
+vacuously true only in the regime where nothing can decide the family.
+`SpliceProperty` itself is not vacuous: it asserts *reaching* control `1` on the
+spliced tape, and it is now proved for every machine and boundary.
+
+**(d) Is the splice proof circular?**
+
+No: `splice_accepts` is an induction on the crossing-sequence list, using only
+the unconditional phase lemmas and crossing-extraction lemmas (all std3), and
+never assumes the conclusion.
+
+## R3.5 Final gap status
+
+* **The linear per-boundary bound is unconditional.**  For the palindrome family
+  `{x 1^(2m) x̄}` (`n = 4m` input length), any machine with `Q` states deciding
+  the family within `T` steps satisfies
+  `T ≥ m/(log₂(2Q+2)+1) − 1 = n/(4(log₂(2Q+2)+1)) − 1`,
+  both as `palindrome_bound_uncond` (pow form) and `palindrome_time_lower` (log
+  form).  The splice property is proven for *every* boundary
+  (`spliceProperty_holds`), so the bound applies at every centre boundary, not
+  just one.
+* **Remaining: the quadratic sum (item 4).**  Hennie's `Ω(n²/log Q)` (and
+  `Ω(n²)` for fixed `Q`) needs (i) the cross-boundary counting argument (`2^m`
+  inputs × `m` centre boundaries of pairwise-distinct sequences against the
+  number of short sequences) and (ii) the identity "time = sum of the lengths of
+  all crossing sequences over all boundaries", which is a provable combinatorial
+  statement about `crossData` summed over boundaries.  The splice input is now
+  available at every boundary, so this is a counting/summation development on
+  top of the present file, not a gap in the crossing-sequence method.
