@@ -367,4 +367,63 @@ Write your findings to `paper2\<yourtask>_report.md` (watermarked):
 4. **Red-team section**: your own vacuity/satisfier attacks (§5) and their outcomes.
 5. **Gaps**: what is proved vs. what remains, stated precisely (no overclaiming).
 Then reply to the parent with a ≤ 20-line summary. Do NOT run mutating git commands.
+
+## 8. M3 spec (drafted 2026-12-07, main agent; M2B in flight)
+
+Build 2 M3 (L61–65): "Push Crossing Sequences Directly Against MCSP".
+1. Unconditional OTM lower bounds for restricted regimes (1-pass / k-pass OTM,
+   or state-bounded OTM on MCSP).
+2. Formalize the exact reduction step / counting argument used in CHMY
+   (`MCSP[2^{µn}]`, µ near 1) vs. the `sRat 1 b n` (`µ = 1/b`, b ≥ 4) regime.
+3. Push as far as mathematically valid + pinpoint the exact inequality where
+   crossing-sequence / locality methods stall short of `∀ b ≥ 4`.
+
+**Dependency**: M3 builds on **M2B** (OTM2, non-vacuous), NOT on M2 — the
+Paper-1-OTM bounds are vacuous for m ≥ 1 (round 8). Items 1/3 need M2B's
+`crossData2`/`SpliceProperty2`; item 2 (regime formalization) is
+model-independent and proceeds in parallel.
+
+**Design crux (main-agent analysis)**: for palindromes, `hrej` was free
+(cross-splices are structurally non-palindromes). Against MCSP, `hrej`
+("cross-spliced instances rejected") becomes a COMPLEXITY fact: the spliced
+table must not be a small circuit's table. So:
+- Family `{T_x : x < 2^m}` with x embedded in the table (e.g. first m cells);
+- Members accepted within T (hacc — size-s circuit exists by construction);
+- Table-splices at boundary p: `hrej` = spliced table has no size-s circuit —
+  package as `def McspSpliceHard (m s p : Nat) : Prop` (NEVER an axiom) +
+  prove `McspSpliceHard -> cs-injectivity -> T ≥ m²/(2d)` cleanly;
+- cs-injectivity via M2B's `SpliceProperty2` + boundary-independence of the
+  splice (as deepseek's `splice_pal_boundary` did for palindromes).
+
+**Item 1 candidates**: (a) 1-pass OTM2 on the family: each boundary crossed ≤
+once → cs length ≤ 1 → injectivity gives `2^m ≤ 1 + 2·states` (the M2B witness
+is itself 1-pass — non-vacuous); (b) state-bounded OTM2: the linear +
+quadratic bounds ported via deepseek's §9.
+
+**Item 2 scope** (M3 round 1, deepseek): (i) sRat arithmetic —
+`sRat 1 b n = max n (2^{⌈n/b⌉})` (magnification.lean L681), max-inactive
+threshold, kernel checks (sRat 1 4 16 = 16, sRat 1 4 17 = 32 — the B3 pair;
+sRat 1 1 n = 2^n); (ii) µ-dictionary: N = 2^n, s = 2^e with e ∈ [n/b,
+(n+b−1)/b] → s = N^µ, µ ∈ [1/b, 1/b + 1/n] (exponent-inequality form, Core+
+Std); (iii) counting argument: #size-≤s circuits over n variables (Paper 1's
+gate model) ≤ B^s; pigeonhole `∃ T, ¬MCSP n s T` when 2^{2^n} > count,
+instantiated at s = sRat 1 b n (b ≥ 2) AND at the µ-near-1 slice
+s = 2^{⌊µn⌋}, µ < 1; (iv) report: the exact CHMY counting/reduction step at
+µ near 1 (fetch source: ITCS 2020 "Beyond Natural Proofs", LIPIcs 152, or
+mcsp.work), the "CHMY" attribution flag (Build 2 shorthand — candidate
+CHOPRS; verify in M4), where the sRat 1 4 slice (µ = 1/4) sits on the curve.
+
+**Item 3 (the stall)**: target `∀ b ≥ 4`; expected stall = the splice-hard
+premise must hold at every boundary for machines with Q states, and the
+counting gives injectivity at 2m+1 boundaries; deliverable: `M3_report.md`
+pinpoints the exact inequality (a stall lemma with explicit threshold, e.g.
+`SpliceHardPremise m s -> bound holds for m ≤ M(s,Q)`, M explicit) +
+falsification probes: at small (m, s), kernel-decide whether all cross-splices
+are size-s hard (premise holds → bound applies) and exhibit an easy splice
+(premise fails → bound honestly inapplicable there).
+
+**Files**: `paper2/M3.lean` (imports paper2.M2B + paper1.magnification),
+`paper2/M3_report.md`. Owner: deepseek. Red-team: hy4 (signatures + axioms
+only) → `paper2/REDTEAM_M3.md`, audit round 10.
+
 <!-- END -->
