@@ -4,6 +4,7 @@ __pycache__/
 /probes/pnp-check/
 /probes/legacy/
 /probes/bin/
+/probes/*.exe
 /final_solution/target/
 
 # secrets — never commit the Adaption key

@@ -327,27 +327,37 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07, round 8):** ATTACK1 ✅ (1393 lines; `A1A2_refute_pnp`
-unconditional, axioms [A1, A2-tied, std3]). M2 ✅ machinery + linear bound +
-**QUADRATIC SUM** (`M2.lean` 2127 lines: `palindrome_quadratic : m² ≤
-2·(log₂(2Q+2)+1)·T` for m ≥ 2d+4; `palindrome_quadratic_all` threshold-free;
-`palindrome_quadratic_N : N² ≤ 32d·T`; key lemmas `splice_pal_boundary`
-(all 2m+1 boundaries splice to one tape), `seq_inj_on_boundary`,
-`short_filter_bound`, `boundary_sum_lower`, `sum_crossData_le_time`; exit 0 /
-1979 ms; 88 axiom checks = 75 std3 + 13 axiom-free kernel checks, zero
-Paper-1). **RED-TEAM ROUND 8 — VACUITY ATTACK SUCCEEDS**: `hacc ∧ hrej`
-jointly unsatisfiable for EVERY Paper-1 `OTM`, m ≥ 1 (`haltAbsorb` is a FIELD,
-magnification.lean L339 ⇒ ctrl pinned 0; exhaustive case analysis on delta 0;
-every splice shares a member's prefix + 1-block + false-beyond) ⇒ bounds
-VACUOUS in the nontrivial regime for Paper 1's OTM — honestly labeled (header
-L49–55, report R4.0/R4.4, audit_log round 8, `REDTEAM_M2.md` 172 lines hy4).
-Root cause = barrier B4 again; the repair is OTM2. M1 ✅ completed (`M1B.lean`
-654 lines, `toy_sim_realized`; residual: hU extra, OTM-version `OpenPremise_M1`
-unfixable by B4). Literature/source audits ✅ (vault patch v1.0.1).
-**IN FLIGHT: M2B (savant) — OTM2 port + kernel-checked non-vacuity witness
-(m=1, 11-control machine, T=5, `decide`).**
-**Next: gate M2B → audit round 9; M3 — push crossing sequences against MCSP;
-M4 — probes + main.tex.**
+**STATUS (2026-12-07, round 9):** ATTACK1 ✅ (1393 lines; `A1A2_refute_pnp`
+unconditional, axioms [A1, A2-tied, std3]). M2 ✅ machinery + linear +
+**QUADRATIC** (`M2.lean` 2127 lines, `cb721d1`: `palindrome_quadratic : m² ≤
+2d·T`, `palindrome_quadratic_N : N² ≤ 32d·T`; 88 axiom checks std3-or-fewer).
+**RED-TEAM ROUND 8 ✅ — VACUITY ATTACK SUCCEEDED**: `hacc ∧ hrej` jointly
+unsatisfiable for EVERY Paper-1 `OTM`, m ≥ 1 (`haltAbsorb` FIELD ⇒ ctrl pinned
+0; case analysis on delta 0; every splice shares member's prefix + 1-block) ⇒
+bounds VACUOUS for Paper 1's OTM — labeled everywhere (`REDTEAM_M2.md` hy4,
+audit_log round 8, M2.lean header L49–55, report R4.0). Root cause = B4.
+M2B ✅ **OTM2 port + non-vacuity witness** (`M2B.lean` 1535 lines, `b789229`:
+`spliceProperty_holds2`, `palindrome_bound_uncond2 : 2^m ≤ 2(2Q+2)^{T+1}`,
+`palindrome_time_lower2`; witness `mm1` states2=11, m=1, T=5 kernel-decided;
+`m2_premises_nonvacuous : ∃ mm m T, …`; 30 axiom checks std3-or-weaker,
+witness chain [propext, Quot.sound]; exit 0 / 1720 ms). M1 ✅ (`M1B.lean`
+654 lines, `toy_sim_realized`). M3 spec ✅ (§8 below). Literature/source
+audits ✅ (vault v1.0.1).
+**M2B red-team ✅ round 9 (hy4, `REDTEAM_M2B.md` 169 lines, main-agent
+verified vs tick/palTape/splice/mm1Delta)**: port sound (A1/A4/A5), witness
+honest — but significance BREAKS: residual vacuity `states ≤ 3`; bite instance
+(m=7,Q=2,T=1) doubly unsat; **every satisfier needs T ≥ 3m** (A3: pair
+(2^{m−1}, 0), agree cells < 3m, head ≤ step) ⇒ crossing bound SUBSUMED;
+padding attack (A6, declared states inflatable). M4 census probe ✅
+(`probes/count_hard_tables.rs`: exact D(n,s) + concrete hard tables, all
+cross-checks pass).
+M3 round 1 ✅ gate (985 lines, exit 0 / 1504 ms, std3; CHMY =
+Cheraghchi–Hirahara–Myrisiotis–Yoshida STACS 2021 LIPIcs 187:23 verified vs
+primary source; journal TCS 68(4):868–899 (2024) — builder's "ToC" off).
+**IN FLIGHT: M2B round 2 (savant, BRIEF §9: `satisfier_time_lower` + mm2);
+M3 red-team (hy4 → `REDTEAM_M3.md`, round 11).**
+**Next: gate M2B round 2; M3 items 1/3 (deepseek, post-M2B); M4 probes +
+main.tex.**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with
@@ -424,6 +434,86 @@ are size-s hard (premise holds → bound applies) and exhibit an easy splice
 
 **Files**: `paper2/M3.lean` (imports paper2.M2B + paper1.magnification),
 `paper2/M3_report.md`. Owner: deepseek. Red-team: hy4 (signatures + axioms
-only) → `paper2/REDTEAM_M3.md`, audit round 10.
+only) → `paper2/REDTEAM_M3.md`, audit round 11.
+
+## 9. M2B round 2 spec (drafted 2026-12-07, main agent; hy4 red-team round 9, VERIFIED)
+
+hy4 red-teamed M2B (`REDTEAM_M2B.md`, 169 lines). Main-agent verification
+against primary sources (`OTM2.tick` M1B L45–52, `palTape` M2B L1245–1250,
+`splice` M2B L325–326, `mm1Delta` L1380–1418): all six attacks checked.
+
+- **A1 residual vacuity (CONFIRMED)**: `states ≤ 3` ⇒ only running ctrl is 0
+  ⇒ accept iff `(delta 0 (palTape m 0 0 = false)).1 = 1`. A = ∅ kills hacc
+  (x=0); 0 ∈ A kills hrej (splice (0,1), cell 0 = false); 1 ∈ A kills hrej
+  (splice (1,0), cell 0 = true). Satisfier needs **states ≥ 4** (m ≥ 1).
+- **A2 disjointness (CONFIRMED — headline breaks)**: witness (mm1, m=1, T=5,
+  Q=11) slack 2 ≤ 2·24⁶; bite instance (m=7, Q=2, T=1) doubly unsatisfiable
+  (Q ≤ 3 by A1; T=1 forces `(delta 0 false).1 = 1`, which also accepts splice
+  (0,y) — cell 0 shared). "Non-vacuous bound" → honest decomposition.
+- **A3 T ≥ 3m (CONFIRMED — gold)**: pair x\* = 2^{m−1}, y = 0 (palTape is
+  LSB-first: cell k = testBit x k). Member vs splice(·,·,2m) agree on cells
+  0..3m−1 (cells ≤ 2m copied; cells 2m+1..3m−1 both true — 1-block), first
+  differ at cell 3m. `tick`: head ∈ {h−1, h+1, h} (dirCode 0/1/_, Nat
+  truncation) ⇒ head at step s ≤ s ⇒ T < 3m ⇒ the accepting member run
+  (tf ≤ T) never leaves [0,3m) ⇒ mirror-run induction (tick reads tape[head],
+  writes head only) ⇒ splice run has ctrl 1 at tf ⇒ hrej fails. Hence
+  **3m ≤ T for every satisfier**. Subsumption: Q ≥ 1 ⇒ 2Q+2 ≥ 4 and m ≤ T+1
+  ⇒ 2^m ≤ 4^{T+1} ≤ 2(2Q+2)^{T+1} — the crossing bound never bites where the
+  premises hold.
+- **A4/A5 (CONFIRMED sound)**: mm1 traces (accept t=5: 3→5→7→9→1 /
+  4→6→8→10→1; reject t=4 via ctrl 2), delta total/ctrlOk/haltAbsorb;
+  `acceptsAt2_iff` airtight.
+- **A6 (CONFIRMED)**: crossing alphabet 2Q vs B = 2Q+2 loose (carry-over);
+  NEW padding attack — declared `states` inflatable (same delta, states :=
+  10⁶ ⇒ same premises, bound ×10³⁸): quantitative content is machine-specific;
+  label (reachable-control refinement = future lane).
+- **m=2 sketch (hy4 A3)**: layout confirmed (cells 6/7 = b1,b0; splices differ
+  there); controls plausible; unformalized.
+
+**Round 2 scope (savant — extend `paper2/M2B.lean` IN PLACE, keep every
+existing theorem + `M2B_report.md` append §R5; rebuild M2B.olean; no git)**:
+
+(a) **Mirror lemma** (new, small): same ctrl + same head + tapes agreeing
+    below K + heads staying < K for s ≤ t ⇒ runs agree (ctrl, head, tape
+    below K) at step t. Induction on t; tick reads tape[head] (head < K ⇒
+    same bit), writes head only (< K, same bit). Plus
+    `runK_head_le : (runK m c s).head ≤ c.head + s`. Check existing
+    `splice_halts_left` (M2B L343) + `AgreeLe` (L~200s) — reuse if it fits;
+    the new lemma needs agreement below 3m with splice boundary 2m, so it is
+    strictly stronger. Quirk: no `by_contra` — use `Nat.lt_or_ge` + absurd or
+    `omega` with the negated inequality.
+(b) **`satisfier_time_lower`** — headline: ∀ mm m T, 1 ≤ m, hacc ∧ hrej (the
+    `palindrome_bound_uncond2` hypothesis forms, L1343–1348) → **3 \* m ≤ T**.
+    Proof: x\* = 2^{m−1} < 2^m, x\* ≠ 0; agreement cells < 3m by palTape case
+    split (only k < 3m needed); if T < 3m: head ≤ s ≤ tf < 3m ∀ s ≤ tf ⇒
+    mirror ⇒ splice (x\*,0) has ctrl 1 at tf ⇒ hrej fails. Contradiction.
+(c) **Subsumption**: `theorem bound_of_satisfier_time (mm : OTM2) (m T : Nat)
+    (h3m : 3*m ≤ T) : 2^m ≤ 2*(2*mm.states+2)^(T+1)` (statesPos ⇒ 2Q+2 ≥ 4;
+    chain 2^m ≤ 4^m ≤ 4^{T+1} ≤ (2Q+2)^{T+1} ≤ 2(2Q+2)^{T+1} via
+    `Nat.pow_le_pow_of_le_left/right`, m ≤ T+1 by omega) + corollary:
+    premises ⇒ bound, with the bound's content = T ≥ 3m.
+(d) **m=2 kernel witness** (bridges disjointness): `mm2 : OTM2`, states = 35.
+    Encoding: ctrl 1 = accept, 2 = reject, 0 = start, 3 + 8·p + ph with
+    p = 2·b0 + b1 ∈ 0..3, ph ∈ 0..7 (read c0, read c1, verify c2..c5 = 1,
+    cmp c6 vs b1, cmp c7 vs b0); all moves right (dirCode 1); write = read
+    bit. `delta 0 b = (3 + 16·(if b then 1 else 0) + 1, 1, b)`; ph 0→1
+    stores b0, ph 1→2 stores b1; ph 2..5: bit true → ph+1 else 2; ph 6:
+    bit = b1 → 7 else 2; ph 7: bit = b0 → 1 else 2; catch-all (c,2,b) for
+    c ≥ 11... (c ≥ 35 unreachable; outputs ≤ 34 < states ✓). Tape:
+    b0 b1 1111 b1 b0 (8 cells, cell 8 false). Splice(x,y) = same shape with
+    (b1',b0') ⇒ x ≠ y ⇒ mismatch at cell 6 or 7 ⇒ reject. Accept t=8,
+    reject t=7/8. `mm2_hacc`/`mm2_hrej` by decide (mirror mm1's proof shape:
+    hrej via ctrl-2-at-t0 + `rejectsAt2`, or bounded decide + absorption);
+    `premises_nonvacuous_m2` : the (mm2, m=2, T=8) instance of the premise
+    pair. Consistency vs (b): T = 8 ≥ 3·2 = 6 ✓.
+(e) **Report §R5**: theorem inventory + verbatim `#print axioms`; R5.0 =
+    round-9 verdict table (A1–A6 above); R5.1 = satisfier_time_lower +
+    subsumption + honest decomposition: "crossing pigeonhole valid (std3);
+    premises satisfiable (m=1: mm1, m=2: mm2, kernel-decided); every
+    satisfier needs T ≥ 3m; the crossing bound is SUBSUMED by it — the
+    crossing machinery's value is as a stepping stone (M3 splice-hard premise
+    + counting, quadratic-sum port)"; update the M2B.lean header vacuity
+    label (round 8 → round 9) + padding label (A6). Axiom target: std3;
+    decide-heavy checks may be axiom-free.
 
 <!-- END -->

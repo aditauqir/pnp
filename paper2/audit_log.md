@@ -571,4 +571,90 @@ unconditional — Build 2's first concrete unconditional OTM lower bound.
   §"Sub-Agent Loop". Next gates: M2_report round 4 (deepseek) + M2B (savant)
   → audit round 9.
 
+## Round 9 — M2B red-team: the port is sound, the SIGNIFICANCE headline breaks (hy4-flash audit + main-agent verification, 2026-12-07)
+
+- **Auditor**: hy4-flash (continuing red-team session; signatures +
+  `#print axioms` only) → `paper2/REDTEAM_M2B.md` (169 lines). Six attacks
+  on the M2B port + non-vacuity witness (`mm1`, m=1, T=5, Q=11).
+- **Attack 9.A (residual vacuity) — CONFIRMED**: `states ≤ 3` ⇒ only running
+  ctrl is 0 ⇒ acceptance decided by `(delta 0 false).1 = 1` (cell 0 of every
+  palTape; splice cell 0 = member cell 0) ⇒ A = ∅ kills hacc (x=0), 0 ∈ A
+  kills hrej (splice (0,1)), 1 ∈ A kills hrej (splice (1,0)). Satisfier needs
+  **states ≥ 4**. Port fidelity: tick ctrl/head/tape_eq are rfl from
+  `OTM2.tick`; `haltAbsorb` appears nowhere in §§1–5/7–8 ⇒ phase machinery
+  carries through unchanged.
+- **Attack 9.B (disjointness) — BREAKS the headline**: witness (m=1, Q=11)
+  has slack 2 ≤ 2·24⁶; the bite instance (m=7, Q=2, T=1) is DOUBLY
+  unsatisfiable: Q ≤ 3 (9.A), and T=1 forces `(delta 0 false).1 = 1` ⇒
+  splice (0,y) also accepts at step 1 (cell 0 shared). "Non-vacuous bound"
+  → honest decomposition: premises satisfiable; bound subsumed (9.C).
+- **Attack 9.C (T ≥ 3m) — CONFIRMED, gold**: pair x\* = 2^{m−1}, y = 0
+  (palTape LSB-first — verified L1245–1250): member vs splice(·,·,2m) agree
+  on cells 0..3m−1 (cells ≤ 2m copied; 2m+1..3m−1 both true — 1-block),
+  first differ at cell 3m. `tick`: head ∈ {h−1, h+1, h} (M1B L48–51,
+  verified; Nat truncation) ⇒ head at step s ≤ s ⇒ T < 3m ⇒ the accepting
+  member run (tf ≤ T) never leaves [0,3m) ⇒ mirror-run induction (tick reads
+  tape[head], writes head only) ⇒ splice run has ctrl 1 at tf ⇒ hrej fails.
+  **Every satisfier: T ≥ 3m** ⇒ 2(2Q+2)^{T+1} ≥ 8·64^m ≥ 2^m: the crossing
+  bound is SUBSUMED wherever the premises hold.
+- **9.D/E (witness + acceptsAt2_iff) — fail to break**: mm1 traces verified
+  (accept t=5: 3→5→7→9→1 / 4→6→8→10→1; reject t=4 via ctrl 2; delta total,
+  ctrlOk < 11, haltAbsorb {1,2}); `acceptsAt2_iff` airtight given `hc`
+  (holds at initConfig via statesPos); first-halt minimality genuine.
+- **9.F (carry-overs + NEW)**: alphabet 2Q vs 2Q+2 loose (carry-over from
+  8.C); NEW **padding attack** — declared `states` inflatable (mm1pad,
+  states := 10⁶, same delta ⇒ same premises, bound ×10³⁸): quantitative
+  content is machine-specific; label (reachable-control refinement = future
+  lane). hrej = "never ctrl 1" (a looping machine satisfies it) —
+  recognizer, not decider; label.
+- **Verdict**: M2B theorems TRUE, std3, port faithful, witness honest; but
+  "M2 bound non-vacuous in OTM2" overclaims if read as "bites" — correct
+  reading: premises satisfiable (m=1), bound subsumed by T ≥ 3m.
+- **Repair dispatched (savant, M2B round 2, BRIEF §9)**: mirror lemma +
+  `runK_head_le`; `satisfier_time_lower : 3*m ≤ T`; subsumption
+  `bound_of_satisfier_time`; m=2 kernel witness `mm2` (35 controls, T=8,
+  encoding §9(d)); report §R5 honest decomposition + header labels.
+
+## Round 10 — M3 round-1 gate: sRat/µ regime + CHMY counting (main agent, 2026-12-07)
+
+- **Builder**: deepseek → `paper2/M3.lean` (985 lines) + `M3_report.md`
+  (262 lines); Build 2 M3 item 2 (model-independent regime formalization).
+- **Gate**: `lean paper2\M3.lean` → EXIT 0 / 1504 ms; 0 errors; 23 axiom
+  outputs, unique = {propext, Classical.choice, Quot.sound}; only
+  `import paper1.magnification`; forbidden tokens comment-only (L25–26).
+- **Inventory**: `sRat_max_inactive` (threshold n₀(b) = b(2b+4)),
+  `sRat_one_one_S` (sRat 1 1 n = 2^n), `sRat_exponent_bounds`,
+  `sRat_mu_dictionary` (n ≤ b·e ∧ e·b ≤ n+b−1: the µ = 1/b slice,
+  s = N^µ); kernel checks sRat 1 4 16 = 16 / 1 4 17 = 32 (the B3 pair) /
+  1 2 8 = 16 / 1 4 3 = 3 (max-active) / 1 4 1 = 2. Builder caught a spec
+  typo: the max-active case is n=3, not n=1 (2^{⌈1/4⌉} = 2 ≥ 1 ⇒ max
+  inactive at n=1). Counting: `num_tables_le_of_all_mcsp` (≤
+  2(n+s+6)^{3s+1}), `exists_hard_table`, **`hard_table_sRat`
+  (UNCONDITIONAL, b ≥ 2, n ≥ n₀(b))**, `hard_table_muSlice` (conditional,
+  µ < 1 fixed); kernel counting checks n=8: µ=1/2 holds, µ=3/4 fails
+  (small-n artifact; asymptotically fine for every fixed µ < 1).
+- **CHMY attribution — main-agent verified vs primary source**: the temp-dir
+  PDF `stacs2021_23.pdf` IS the paper: Cheraghchi–Hirahara–Myrisiotis–
+  Yoshida, "One-Tape Turing Machine and Branching Program Lower Bounds for
+  MCSP", STACS 2021, LIPIcs 187, article 23, pp. 23:1–23:19 (doi
+  10.4230/LIPIcs.STACS.2021.23); journal version **Theory of Computing
+  Systems 68(4):868–899 (2024)** — the builder's "ToC 2024" is slightly off
+  (TCS, not Theory of Computing). NOT CHOPRS (ITCS 2020). Abstract verified:
+  MMW19 implicit magnification (MCSP[2^{μ₁n}] vs time N^{1.01} ⇒ P≠NP);
+  CHMY new: randomized two-sided-error 1-tape TM, MCSP[2^{μ₂n}], time
+  N^{1.99}, μ₂ > μ₁; BP size o(N^{1.5}/log N) vs MKTP (Nečiporuk);
+  NP∘coNP/parity BP size N^{1.5−o(1)} vs MCSP. M4 bib: add a `chmy21`
+  bibitem.
+- **M4 census probe ✅** (main agent): `probes/count_hard_tables.rs` —
+  exact D(n,s) census of Paper 1's gate model (DFS over well-formed
+  circuits, u128 gate-value matrix, little-endian decodeRow):
+  D(3,6) = 90/256 (hard 166), D(3,7) = 121/256, D(4,5) = 90/65536,
+  D(5,4) = 92/2^32; concrete hard tables (n=4: index 1 = 4-var minterm,
+  needs ≥ 7 gates; n=3: index 6 = (x₀⊕x₁)∧¬x₂, needs ≥ 9); cross-checks
+  leaves = paths−1 ✓ and D ≤ paths ✓ at every (n,s). Feeds M4 and
+  cross-checks M3's counting bound (red-team attack below).
+- **Status**: round 10 closes with M3 item 2 gated. In flight: M2B round 2
+  (savant, §9) + M3 red-team (hy4 → `REDTEAM_M3.md`, round 11). Then M3
+  items 1/3 (deepseek, post-M2B) + M4.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
