@@ -170,3 +170,120 @@ Not proved (the exact open premise, `OpenPremise_M1`):
   its simulation proof are the remaining obligation.
 
 No `P = NP` / `P ≠ NP` claim is made here.
+
+---
+
+# Round 2 — the {1,2}-halt machine and the general bounded-state simulation
+
+<!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
+
+## R2.1 Files written
+
+| File | Lines |
+|---|---|
+| `paper2\M1B.lean` | 627 |
+| `paper2\M1_report.md` | this file (Round 2 appended) |
+
+## R2.2 Design choice: (a) a new machine, not (b) a tape-state encoding
+
+The B4 barrier is fatal to (b) *inside Paper 1's `OTM`*: `OTM.haltAbsorb`
+absorbs every `c ≥ 1`, so `ctrl = 0` throughout the run and `delta` has only
+two active rules.  A one-state binary machine cannot compute an arbitrary
+monolithic `M.step`, so no tape-only encoding can realise the simulation for
+all `M`.  I therefore took (a): `OTM2`, identical to `OTM` except
+`haltAbsorb` is required only on the halt set `{1,2}`.  `OTM` and every Paper 1
+definition are imported unchanged.
+
+## R2.3 What closed
+
+* `OTM2` + `OTM2.tick`/`runK` + `OTM2.RunsIn` (`IsHalt c := c = 1 ∨ c = 2`),
+  with `runK_ctrl_lt`, halt-absorption and run-composition re-proved.
+* Strictness: `strictOTM2` moves `3 → 4` while running
+  (`strictOTM2_ctrl_changes`); in Paper 1's `OTM` that is impossible
+  (`OTM_ctrl_absorb`).
+* The packed-control construction: `enc S ph st pm = 3 + (S*ph+st)*2 + pm`,
+  decode lemmas (`decP/decPh/decSt` on `enc`), and the transition lemmas
+  `simDelta_enc0`, `simDelta_enc1_same`, `simDelta_enc1_delim`.
+* A doubled delimited initialization `dblTape`/`simInit` (`T ++ T` interleaved as
+  pairs `(b,b)` plus the delimiter `(true,false)`): the delimiter is detectable
+  because aligned pairs are never `(true,false)`.  This removes the B2
+  end-detection wall at a factor-2 cost.
+* The run invariant `runEven`/`runOdd` (`2q` and `2q+1` ticks), the halting run
+  `runHalt` (`2N+2` ticks, ctrl `= if M.finish (T.foldl M.step M.init) then 1 else 2`),
+  and `ctrl_ge_before` (every pre-halt control is a packed control `≥ 3`).
+* `TiedOneTapeSim2` and the general theorem:
+
+  ```lean
+  theorem streamingToTiedOneTapeSim (s : Nat → Nat) (M : StreamingAlgorithm s)
+      (hK : ∃ K, ∀ n, M.stateBits n ≤ K)
+      (hU : ∀ n, 4 ≤ M.updateTime n) :
+      ∃ Tz : TiedOneTapeSim2 s, ∀ n Tarr, Tarr.size = 2 ^ n →
+        Tz.steps (2 ^ n) Tarr ≤ 2 ^ n * M.updateTime n
+  ```
+
+  with `steps = 2N + 2`.  `hU : 4 ≤ updateTime` is needed because doubling costs
+  `2N + 2`: `2N + 2 ≤ 4N ≤ N * updateTime` for `N ≥ 1`.  `hK` is used exactly
+  through `preFold_lt` (i.e. `stateOk` + `stateBits ≤ K`), so the packed state
+  always fits in `S = 2^K`.
+
+## R2.4 `#print axioms` verbatim
+
+```
+'Sim2.strictOTM2_ctrl_changes' depends on axioms: [propext, Quot.sound]
+'Sim2.simDelta_enc0' depends on axioms: [propext, Quot.sound]
+'Sim2.simDelta_enc1_same' depends on axioms: [propext, Quot.sound]
+'Sim2.simDelta_enc1_delim' depends on axioms: [propext, Quot.sound]
+'Sim2.preFold_size' depends on axioms: [propext, Quot.sound]
+'Sim2.runEven' depends on axioms: [propext, Quot.sound]
+'Sim2.runHalt' depends on axioms: [propext, Quot.sound]
+'Sim2.ctrl_ge_before' depends on axioms: [propext, Quot.sound]
+'Sim2.streamingToTiedOneTapeSim' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+All ⊆ `{propext, Classical.choice, Quot.sound}`; grep finds no `axiom`,
+`sorry`, `opaque` or `unsafe`.
+
+## R2.5 Compile evidence
+
+```
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+lean paper2\M1B.lean
+```
+
+Final successful run: **exit code 0, elapsed 1403 ms** (Stopwatch).
+
+## R2.6 Red team
+
+* **Vacuity of the new machine.** `TiedOneTapeSim2.ties` demands a real
+  `OTM2.RunsIn`: a `j ≤ steps` whose prefix has no halt control and whose halt
+  control reads the MCSP answer.  The construction supplies `j = 2N+2` and the
+  prefix fact is *proved* (`ctrl_ge_before`), not assumed.  A "trivial
+  constant-time streamer" does not produce a bogus tie: the answer biconditional
+  is discharged by `M.correct`, and the halt control is forced to be the
+  `M.finish` value.
+* **Step bound for the toy.** M1's `toyStreaming` has `updateTime = 5 ≥ 4`, so
+  `hU` holds; `hK` holds with `K = 1` (`toy_hK`).  The theorem therefore applies
+  to it (the toy itself lives in `M1.lean`).
+* **`haltAbsorb`-analogue.** `OTM2.haltAbsorb` is required only for `c ∈ {1,2}`;
+  `strictOTM2` exhibits `3 → 4`, confirming running controls are *not*
+  absorbed, while `immOTM` (from M1) shows `1,2` are.
+
+## R2.7 Residual gap
+
+* `OpenPremise_M1` (as defined in M1, over **Paper 1's exact `OTM`**) is **not**
+  closed and cannot be by B4: `OTM` cannot carry state in the control, so at
+  best a one-state machine is available.  The truthful statement is:
+
+  > `OpenPremise_M1` (OTM version) is refuted-in-spirit by B4; its `OTM2`
+  > analogue, `streamingToTiedOneTapeSim`, is now a theorem (under `hU`).
+
+* The remaining honest hypothesis is `hU : ∀ n, 4 ≤ M.updateTime n`.  It is
+  *not* implied by A1 (which only upper-bounds `updateTime`), so it is a genuine
+  extra assumption, stated in the signature.  Removing it would need an
+  `N + O(1)`-cost end-detection (a better delimiter encoding than doubling) or
+  the additive bound `steps ≤ 2^n * updateTime n + (2^n + 2)`.
+
+No `P = NP` / `P ≠ NP` claim is made.
+

@@ -328,4 +328,67 @@ bound is now **proved conditional on `SpliceProperty`**, packaged as a
 - Closing Gap A upgrades the bound from conditional to **unconditional** — M2's
   "genuine unconditional lower bound". ⇒ deepseek round 3.
 
+## Round 5 — M1 completion gate: OTM2 + the general bounded-state simulation (main agent, 2026-12-07)
+
+### 5.A What landed
+
+`paper2/M1B.lean` (627 lines, savant round 2, design choice (a)) — a new machine
+`OTM2`, identical to Paper 1's `OTM` except `haltAbsorb` is required only on the
+halt set `{1,2}` (`IsHalt c := c = 1 ∨ c = 2`). Imports `paper1.magnification`
+unchanged (vault untouched). The B4 repair.
+
+- `OTM2` + `tick`/`runK`/`RunsIn2`, `runK_ctrl_lt`, halt-absorption, run composition.
+- **Strictness**: `strictOTM2_ctrl_changes` exhibits a running `3 → 4` transition —
+  impossible in Paper 1's `OTM` (`OTM_ctrl_absorb` absorbs every ctrl ≥ 1). So OTM2
+  is genuinely stronger: **B4 is not just a barrier — the general bounded-state tied
+  simulation is impossible inside Paper 1's exact OTM.**
+- Packed control `enc S ph st pm = 3 + (S*ph + st)*2 + pm` + decode lemmas +
+  transition lemmas (`simDelta_enc0/_enc1_same/_enc1_delim`).
+- **Doubled delimited init** `dblTape`/`simInit`: `T ++ T` interleaved as `(b,b)`
+  pairs + a `(true,false)` delimiter, detectable because aligned pairs are never
+  `(true,false)` — removes the B2 end-detection wall at factor-2 cost.
+- Run invariant `runEven`/`runOdd`, halting run `runHalt` (2N+2 ticks),
+  `ctrl_ge_before` (every pre-halt control is packed, ≥ 3).
+- **`streamingToTiedOneTapeSim`**: under `hK : ∃ K, ∀ n, stateBits n ≤ K` and
+  `hU : ∀ n, 4 ≤ updateTime n`, a `TiedOneTapeSim2 s` with `steps = 2N+2 ≤ 2^n ·
+  updateTime n`.
+
+### 5.B Main-agent gate (independent)
+
+- Compile: **EXIT 0, 1101 ms** warm; 627 lines; 0 errors; 0 sorryAx.
+- Imports: `paper1.magnification` only (standalone; M1.olean not required).
+- Forbidden-token grep: 1 hit, comment (L617).
+- **9 `#print axioms` lines, all ⊆ std3** (non-std3 filter empty);
+  `streamingToTiedOneTapeSim` → [propext, Classical.choice, Quot.sound].
+- Source-level: `OTM2` (L30), `IsHalt` (L39), `strictOTM2_ctrl_changes` (L131),
+  `TiedOneTapeSim2` (L566), `streamingToTiedOneTapeSim` (L578).
+
+### 5.C Red-team attacks (round 5, savant + main)
+
+- **(vacuity)** `TiedOneTapeSim2.ties` demands a real `OTM2.RunsIn`; the prefix
+  no-halt fact is *proved* (`ctrl_ge_before`), not assumed; the answer biconditional
+  is discharged by `M.correct`; the halt control is forced to `M.finish`. A trivial
+  constant-time streamer produces no bogus tie.
+- **(step bound)** M1's toy has `updateTime = 5 ≥ 4`, `K = 1` — hU/hK hold, so the
+  theorem is instantiable (non-vacuous hypotheses).
+- **(haltAbsorb-analogue)** `strictOTM2` exhibits 3→4 (running controls not absorbed);
+  `immOTM` (M1) shows 1,2 are.
+- **Main observation (minor gap)**: `streamingToTiedOneTapeSim` is proved but not
+  *compiled-applied* to a concrete streamer in a single file — the toy lives in
+  `M1.lean`, M1B imports only the vault. Non-vacuity is argued (hK/hU satisfiable)
+  but a compiled instantiation (restate the toy in M1B, or import M1) would close it.
+  Flagged for a micro-follow-up (savant).
+
+### 5.D Residual gap (report R2.7, honest)
+
+- `OpenPremise_M1` over **Paper 1's exact OTM** is **not closed and cannot be** by
+  B4: OTM cannot carry state in the control. Truthful statement: the OTM-version
+  premise is refuted-in-spirit by B4; its **OTM2 analogue** `streamingToTiedOneTapeSim`
+  is now a theorem under hU.
+- The remaining honest hypothesis is `hU : ∀ n, 4 ≤ updateTime n` — NOT implied by
+  A1 (which only upper-bounds updateTime). Removing it needs N+O(1) end-detection
+  (a better delimiter than doubling) or the additive bound `steps ≤ 2^n·updateTime n
+  + (2^n + 2)`.
+- No P=NP / P≠NP claim.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->

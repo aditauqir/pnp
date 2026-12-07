@@ -327,16 +327,20 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07, round 4):** ATTACK1 ✅ (1393 lines; `mcsp_T17` CLOSED —
+**STATUS (2026-12-07, round 5):** ATTACK1 ✅ (1393 lines; `mcsp_T17` CLOSED —
 `A1A2_refute_pnp (hPnp : PEqualsNP) : False` unconditional, axioms exactly
 [A1, A2-tied, propext, choice, sound]). M2 ✅ machinery + **palindrome bound reduced
 to one Prop** (`M2.lean` 1279 lines: `SpliceProperty` — a `def … : Prop`, not an
 axiom; `palindrome_bound_log`: T ≥ m/(log₂(2Q+2)+1)−1; kernel-checked distinctness
 m=2,3; 56 axioms all std3, zero Paper-1). Gap: `SpliceProperty` itself (index
-bookkeeping at the re-alignment) + the quadratic sum. M1 ✅ (528 lines; {1,2}-halt
-machine repair *in flight*, savant). Literature/source audits ✅ (vault patch v1.0.1).
-**Next: M2 round 3 — prove `SpliceProperty` (deepseek, upgrades the bound to
-unconditional); M1 completion (savant, running).**
+bookkeeping at the re-alignment) + the quadratic sum. M1 ✅ **completed**
+(`M1B.lean` 627 lines: `OTM2` halt-set-{1,2} machine; `strictOTM2` exhibits a
+running 3→4 transition impossible in `OTM` — B4 is an impossibility result; doubled
+delimited init; `streamingToTiedOneTapeSim` under `hK` + `hU : 4 ≤ updateTime`;
+9 axioms all std3; residual: hU is extra, the OTM-version `OpenPremise_M1` unfixable
+by B4). Literature/source audits ✅ (vault patch v1.0.1).
+**Next: M2 round 3 — prove `SpliceProperty` (deepseek, running); M1B compiled
+instantiation micro-follow-up (savant); then M3 (push crossing sequences vs MCSP).**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with
