@@ -9,7 +9,9 @@ from runs, (3) the scope of the 4-input experiment — and updated after the
 C1–C3 refactor that made every cost field the halting time of a concrete
 machine, the DeepSeek re-check's round-3 hole fix (`statesPos` + `haltAbsorb`
 on the OTM, prefix-pinned `RunsIn`), and the vacuity re-test (§6) that re-runs
-the reviewer's satisfiers — now 16 attacks — against the new interfaces.
+the reviewer's satisfiers — now 16 attacks — against the new interfaces, and the
+2026-12-07 literature/source audit (§7) that corrected the A2 attribution, the
+Seidler entry, and the $n=4$ probe claim.
 
 ## 1. The exact theorem statement (flaw #3, scoping)
 
@@ -37,13 +39,16 @@ def MCSP (n s : Nat) (T : Array Bool) : Prop :=
   exact counts at `n = 3, 4` — not the Lean `Gate` basis itself; an
   AND/OR/NOT probe for the Lean basis is future work.  (Reviewer N2.)
 - **Size units.**  The sharing probe reports sizes in GATES; the knuth probe
-  and the published Knuth–Saarinen–Seidler tables count LEAVES, with
+  and the published Knuth and Seidler tables count LEAVES, with
   `leaves = gates + 1` (knuth header: size 1 = free leaves, 0 gates).  So
   the sharing probe's ≤4-gate set (13624) is the published ≤5-leaf set, its
   ≤5-gate set (37808) the published ≤6-leaf set, and its six-gate
   divergence (DAG 25008 vs formula 24640, gap 368) is the published size-7
-  divergence.  The knuth probe reproduces the published per-leaf formula
-  distribution exactly (`10 60 456 2474 10624 24184 24640 3088` at n = 4).
+  divergence.  The knuth probe reproduces the published per-leaf distribution's first
+  six entries at n = 4 (`10 60 456 2474 10624 24184`); its last two
+  (`24640 3088`) are the repository's own tree-formula enumeration -- the
+  published DAG row is `25008 2720` (Knuth, TAOCP 4A §7.1.2, reproduced as
+  Table I of Haaswijk--Testa--Soeken--De Micheli, ISMVL 2017).
 - **Size parameter.**  `s(n) = 2^{β n}` with `β = 1/b`, kept in `Nat` by the
   ceiling encoding (line 681):
 
@@ -119,8 +124,17 @@ axiom streaming_to_one_tape :
 The streaming-to-one-tape simulation: a concrete one-tape machine `A.m`
 reading the `2^n`-bit truth table from the canonical start, with total step
 count at most `N · updateTime n`.  Source: "One-Tape Turing Machine and
-Branching Program Lower Bounds for MCSP", ToCS 2022, Lemma 10 and appendix A
-(Thm 59), which state the bound as `N · updateTime`.
+Branching Program Lower Bounds for MCSP" (Cheraghchi--Hirahara--Myrisiotis--
+Yoshida, STACS 2021 / ToCS 2024), Lemma 10 and appendix A (Thm 59).  Lemma 10
+(verified verbatim from the STACS PDF, 2026-12-07): a one-pass streaming
+algorithm with `t(N)` update time is simulated in time `O(N · poly(t(N)))` by
+a one-tape Turing machine **with an additional one-way read-only input tape**;
+Thm 59 writes `N · p(s(n))` by folding the polynomial overhead into `p`.  A2
+encodes the contracted single-tape `N · updateTime` form, so its realization is
+a stated obligation: the cited machine's read-only input tape is exactly the
+input-length knowledge that `startConfig` drops (Paper 2 barriers B2/B3 in
+`paper2/BRIEF.md` §3, plus B4: `haltAbsorb` collapses Paper 1's running
+machine to a two-rule scanner).
 
 **Axiom audit** (`#print axioms`, Lean 4.36.0, core + Std only, post-refactor):
 
@@ -206,9 +220,13 @@ concrete machine and `ties` packages the tie via `RunsIn`;
 `j := time T.size`).
 
 **The obligation this discharges.**  The cited simulations (MMW19's streaming
-construction; the ToCS 2022 one-tape simulation) must be realizable by
-concrete machines, so that the tied axiom is exactly as honest as the untied
-one.
+construction; the STACS 2021 / ToCS 2024 one-tape simulation) must be realizable
+by concrete machines, so that the tied axiom is exactly as honest as the untied
+one.  The 2026-12-07 audit (§7) sharpens A2's obligation: the cited Lemma 10
+machine carries an additional one-way read-only input tape and the bound is
+`O(N · poly(t))`, while A2 states `N · updateTime` on a single-tape `OTM` whose
+running control is pinned to `0` by `haltAbsorb` -- Paper 2's M1 milestone
+(barriers B1--B4) is the program that closes this gap.
 
 ## 4. The locality-barrier caveat
 
@@ -285,6 +303,41 @@ The `2 ^ n` atom in some omega counterexample reports is just the
 are the atom-free false goals left after the machine's start control `0` is
 substituted — omega handles `Ne` goals, it just has nothing left to prove
 once the control is pinned to `0`.
+
+## 7. Literature and source audit (2026-12-07)
+
+Two audits ran against the frozen `paper1/` copy (reports:
+`paper2/literature_check.md`, `paper2/source_legitimacy.md`): 11 bibliography
+items + 17 in-text claims, web-verified, then re-verified by the main agent
+against primary sources (downloaded PDFs).  Findings applied in this patch
+(vault tag `v1.0.1-paper1`):
+
+- **A2 source corrected.**  Lemma 10 of Cheraghchi--Hirahara--Myrisiotis--
+  Yoshida (verified verbatim from the STACS 2021 PDF) states `O(N · poly(t(N)))`
+  on a machine with an additional one-way read-only input tape; the old text
+  claimed it stated `N · updateTime` on a single tape.  Thm 59 folds the
+  polynomial into `p`.
+- **Seidler corrected.**  B. A. Seidler, *Minimal Circuits for Boolean
+  Functions of Few Variables* (2022), Table 4: the n=4 row ends `24184 24784
+  2944` (verified from the downloaded PDF).  The old entry said "J. Seidler,
+  2023" and attributed Knuth's `25008/2720` row to it.
+- **Saarinen deleted** (no web hit; placeholder-shaped).  The n=4 published
+  row is attributed to Knuth, reproduced as Table I of Haaswijk--Testa--
+  Soeken--De Micheli, ISMVL 2017 (`25008`/`2720`, verified from the
+  downloaded PDF; the audit report initially misattributed the paper to
+  "Msoeken and Wille" -- corrected).
+- **Pich entry** replaced with the verified November 2024 research statement
+  (`users.ox.ac.uk/~coml0742/RS2024.pdf`, downloaded; the 2026 "Feasible
+  complexity theory" document does not exist).
+- **"every b ≥ 4" → "this threshold b"** in §2: the Lean headline proves
+  `∃ b = 200 · max d 1`; the ∀-form survives only as the contrapositive.
+- **Hennie crossing sequences are 1965** (*Inf. Control* 8(6):553--578,
+  verified via the STACS paper's own reference list), not 1967 -- Paper 2's
+  M2 milestone cites 1965.
+
+The Lean file is untouched by this audit: `magnification.lean` and
+`vacuity_test.lean` hashes are unchanged; only the manuscript, this document,
+and `statement.md` changed.
 
 No `solved_*` folder, no P = NP claim: the route is hardness *magnification*
 — a weak MCSP lower bound would imply strong class separations — formalized

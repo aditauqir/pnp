@@ -252,10 +252,30 @@ s(n) ≈ n) the invariance is NOT refuted by this pair (the ¬OR factor forces
 minsize(g) ≥ 2m-1 > m there) — the attack refutes the UNIVERSAL axiom (∀ s), which is
 what the headline consumes. Say this precisely in the report.
 
+**VERIFIED UPDATE (2026-12-07, literature audit + builders):**
+
+- Lemma 10 re-verified verbatim from the STACS 2021 PDF: the simulated machine carries
+  "a one-way read-only input tape" and the bound is `O(N·poly(t(N)))` (Thm 59 folds the
+  polynomial into p). The read-only input tape is exactly the input-length knowledge
+  `startConfig` drops — the literature route and the B2/B3 startConfig route independently
+  identify the same gap. (Manuscript corrected; vault patch v1.0.1.)
+- **B4 (new barrier, savant/M1):** `OTM.haltAbsorb` absorbs every control ≥ 1, so along
+  any run ctrl = 0 until the first halt — `delta` has two active rules and the machine is
+  a two-rule scanner while running (`run_determined_by_ctrl0`). The streaming state cannot
+  live in the control; the general bounded-state simulation needs a Paper 2 machine with
+  halt set {1,2}. `M1.lean` (528 lines) lands `simConfig` (delimited init), `TiedOneTapeSim`,
+  the B1 barrier theorem, a bounded-state toy, and `OpenPremise_M1` (a `def`, not an axiom).
+- `ATTACK1.lean` (1211 lines) lands the B3 refutation machinery + the UNCONDITIONAL
+  `not_mcsp_T16 : ¬ MCSP 16 16 T16`; the refutation `A1A2_refute_pnp_of_upper` is staged
+  on the explicit hypothesis `hUp : MCSP 17 32 T17` (witness + chain invariants proved;
+  the symbolic row identity stalls in whnf). Closing hUp = deepseek second pass.
+
 ## 4. Milestone 2 spec — crossing sequences (for the M2 builder)
 
 Hennie-style crossing sequences for Paper 1's `OTM`, benchmark: Palindromes on `2^n`
-bits (or Disjointness). Deliverables in order, each a compiled Lean theorem:
+bits (or Disjointness). **Citation: Hennie, *Information and Control* 8(6):553–578,
+1965** (verified via the STACS 2021 paper's own reference list — not 1967). Deliverables
+in order, each a compiled Lean theorem:
 
 1. `def crossData (m : OTM) (c : OTMConfig) (k : Nat) (bnd : Nat) : List (Nat × Nat)` —
    the sequence of `(ctrl, moveDir)` pairs whenever the head crosses the boundary
@@ -306,6 +326,18 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
+
+**STATUS (2026-12-07):** ATTACK1 ✅ (1211 lines, gate-passed; gap: `mcsp_T17`).
+M1 ✅ (528 lines, gate-passed; gap: the {1,2}-halt machine). Literature/source audits ✅
+(vault patch v1.0.1). **Next: deepseek second pass — close `mcsp_T17 : MCSP 17 32 T17`**
+(make the A1+A2 refutation unconditional), then `M2.lean` crossing sequences.
+
+Hints for the hUp closure (the whnf blocker): restate `w17` as
+`vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with
+append-split lemmas (`List.foldl_append` if Std has it, else prove the split by induction
+on the list) instead of let-binding V; peel the last three gates one at a time with
+`evalCircuit_concat_singleton` (already in the file); keep `decodeRow`/`xv` fully
+symbolic — never reduce the 2^16/2^17 arrays; finish with `orUpTo_congr` + `xv_decodeRow`.
 
 ## 7. Report format (every agent)
 
