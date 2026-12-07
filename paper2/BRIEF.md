@@ -381,10 +381,21 @@ new `onePass2_states_lower : 2^(m−1) ≤ Q` (parity) + hn2 semantic label +
 header fix + M1C significance label. Re-gate: exit 0 / 1714 ms, 48 axiom
 outputs std3, 1402 lines. Audit round 13. M1C caveat logged: no new step
 into the ¬PEqualsNP chain (hK genuine; not an A2 replacement).
-**IN FLIGHT: M4 — `paper2/main.tex` (IEEE, watermark, chmy21 bibitem) +
-`final_solution/` deliverables.**
-**Next: main.tex draft → compile → final_solution assembly (Lean proof,
-IEEE PDF, ~50-word statement).**
+M4 manuscript ✅ (`paper2/main.tex`: 6 pages, exit 0 / 0 errors, 12
+bibitems, watermark verified in the content stream --- rotation matrix
+4×/page; round 14).  Compile fixes: 8 DeclareUnicodeCharacter +
+name/formula split on 4 texttt lines (text-mode `^` is catcode 7).
+Round 15 paper red-team ✅ (`REDTEAM_PAPER2.md`: 7 editorial breaks ---
+abstract/conclusion missing `hn2`, OTM2 halt "toggle" false, "can in
+two" unsupported, padding verdict flipped, published-counts cross-check
+wrong, CHMY header unattributed, `p < 4m` tense; all verified against
+primary sources, 11 edits, re-gate exit 0 / 0 errors / 6 pages /
+watermark 4×/page).  Deliverables assembled:
+`final_solution/magnification2/` (manuscript tex+pdf, statement,
+README, lean/ 8 files standalone-rebuilt 8/8 exit 0 with 219 axiom
+outputs std3 + ATTACK1's A1/A2 lines only, probes/ sources, audit/
+5 reports).
+**DONE: M4 close-out --- final commit/push.**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with

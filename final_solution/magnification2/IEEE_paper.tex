@@ -1,0 +1,240 @@
+% Copyright (C) 2026 Adi (Noor Tauqir)
+% Licensed under the GNU Affero General Public License, version 3.
+% SPDX-License-Identifier: AGPL-3.0-only
+% Paper 2 -- crossing sequences against MCSP, the OTM2 repair, and the
+% refutation of the one-tape simulation axiom.  Formalization report.
+% No P=NP claim: every cost field is a concrete machine run tied by
+% RunsIn; every open conjecture is a `def ... : Prop`, never an axiom.
+\documentclass[conference]{IEEEtran}
+\usepackage{xurl}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+% Watermark: eso-pic is not installed in this MiKTeX tree, so the
+% shipout-background hook is reimplemented on the kernel's \@begindvi /
+% \@begindvibox pair (tikz overlay for the centering).
+\makeatletter
+\newcommand{\AddWatermarkBG}[1]{%
+  \gdef\wm@bg{#1}%
+  \global\let\@begindvi\wm@begindvi
+}
+\def\wm@begindvi{%
+  \unvbox\@begindvibox
+  \wm@bg
+  \global\let\@begindvi\wm@begindvi
+}
+\makeatother
+\AddWatermarkBG{\begin{tikzpicture}[remember picture,overlay]
+  \node[rotate=45,opacity=0.12,font=\fontsize{34}{40}\selectfont] at (current page.center) {Adi (Noor Tauqir) -- AGPL-3.0};
+\end{tikzpicture}}
+
+% Text-mode unicode for signature displays: this MiKTeX tree's utf8enc
+% defaults do not set up the arrow/logic symbols used inside \texttt{}
+% (-> and * and . and neg are set up; these eight are not).  inputenc is
+% kernel-loaded, so these extend its table.
+\DeclareUnicodeCharacter{2082}{\(_{2}\)}
+\DeclareUnicodeCharacter{2194}{\(\leftrightarrow\)}
+\DeclareUnicodeCharacter{21A6}{\(\mapsto\)}
+\DeclareUnicodeCharacter{21D2}{\(\Rightarrow\)}
+\DeclareUnicodeCharacter{2203}{\(\exists\)}
+\DeclareUnicodeCharacter{2227}{\(\wedge\)}
+\DeclareUnicodeCharacter{2264}{\(\leq\)}
+\DeclareUnicodeCharacter{2265}{\(\geq\)}
+
+\title{Crossing Sequences Against MCSP: Unconditional One-Tape Lower Bounds, the Refutation of the Simulation Axiom, and the Hard-Table Regime --- A Lean 4 Formalization}
+\author{\IEEEauthorblockN{Adi (Noor Tauqir)}
+\IEEEauthorblockA{Independent research notes\\
+December 7, 2026}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This note is Paper 2 of the hardness-magnification program for MCSP, continued in Lean 4.36.0 (core plus Std, no Mathlib) on the identical interface: Paper 1's \texttt{OTM} machine model, \texttt{RunsIn} execution tie, \texttt{sRat} size arithmetic, \texttt{MCSP} predicate, and verifier-form \texttt{PEqualsNP} are imported without weakening a field.  Three results.  First, the streaming-to-one-tape simulation axiom A2 is refuted in its tied shape: at the threshold \texttt{sRat 1 4}, a 16-gate lower bound against a 32-gate witness, paired under zero-extension, forces a zero-extension invariance that any tied one-tape simulator must satisfy; A1 and A2 together then imply False, using only the two cited external facts plus Lean's standard three.  Second, the repair: OTM2, a two-way one-tape machine with halt set $\{1,2\}$, carries the general bounded-state streaming simulation (additive budget under the state bound alone; factor-two budget under a mild update-time floor), and crossing-sequence arguments give unconditional palindrome lower bounds $2^m \le 2(2Q+2)^{T+1}$ with machine-checked witnesses ($Q=11$, $m=1$, $T=5$; $Q=35$, $m=2$, $T=8$), an honest subsumption analysis (every satisfier has $T \ge 3m$), and a one-pass refinement $2^m \le 1+2Q$.  Third, on the \texttt{sRat} slice: unconditional hard-table existence at $s = \texttt{sRat}\,1\,b\,n$ for $b \ge 2$, $n \ge 40$ --- equal to $2^{\lceil n/b\rceil}$ on the max-inactive range $n \ge b(2b+4)$ ---; a \texttt{tableArray} bridge into Paper 1's \texttt{MCSP}; and a stall analysis locating the open step at the local-PRG construction of Cheraghchi--Hirahara--Myrisiotis--Yoshida.  Six red-team rounds attacked every headline; both breaks found --- one vacuity, one premise --- are documented and fixed.  Rust probes: 44/44 semantic checks and an exhaustive hard-table census at $n \le 5$.  No $P=NP$ claim.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hardness magnification, MCSP, crossing sequences, one-tape Turing machine, streaming algorithms, Lean 4, formal verification
+\end{IEEEkeywords}
+
+\section{Question and scope}
+\label{sec:scope}
+Paper 1 (same repository; vaulted at tag \texttt{v1.0.1-paper1}) formalized hardness magnification for MCSP end-to-end \cite{paper1,os18,mmw19,ops21,pich}: under verifier-form \texttt{PEqualsNP}, two cited external facts --- A1 (MCSP has a one-pass streaming algorithm with polynomial per-bit update time) and A2 (streaming-to-one-tape simulation at budget $N\cdot\mathit{updateTime}$) --- produce a one-tape $N^{1.01}$ algorithm for MCSP at size $2^{n/b}$, $b\ge 4$; contrapositively, a weak one-tape lower bound at that threshold forces $P\neq NP$ \cite{cook2000,clay}.  Sixteen satisfiers attacked every cost field of that formalization and failed at their intended doors.
+
+Paper 2 attacks the other end: how much of the chain can be replaced by proven content, and how strong an unconditional one-tape lower bound can be built.  Three milestones, per the repository's build plan:
+
+\textbf{M1 -- eliminate or refute A2.}  Is the simulation obligation realizable on Paper 1's single-tape machine, or does it fail?  If it fails, what machine model carries it, and what does the failure say about the magnification chain?
+
+\textbf{M2 -- unconditional super-linear lower bounds via crossing sequences.}  Hennie's crossing-sequence technique \cite{hennie65}, adapted to MCSP by Cheraghchi--Hirahara--Myrisiotis--Yoshida \cite{chmy21}, ported to Lean over a two-halt-set one-tape machine, with machine-checked witnesses.
+
+\textbf{M3 -- push crossing sequences against MCSP.}  The \texttt{sRat} slice of the MCSP curve: counting hard tables at $s = N^{1/b}$, the bridge into Paper 1's \texttt{MCSP} predicate, and the exact arithmetic where the methods stall short of $\forall b\ge 4$ --- the locality barrier of \cite{choprs} explains why direct lifts of existing lower bounds fall short of the magnification frontier.
+
+Every milestone ends with a red-team round: the auditor receives only theorem signatures and \texttt{\#print axioms} output and must try to prove a headline's premises \texttt{False} (vacuity) or satisfy the bound for a trivial constant-time machine (over-weakness).  Six rounds (8--13) are logged in \texttt{audit\_log.md}; two breaks --- one vacuity, one premise --- were found and fixed.  The artifact: seven Lean files (M1 528 lines, M1B 654, M2 2127, M2B 1799, M3 1402, M1C 165, ATTACK1 1393), all gated (exit 0, timed), plus two Rust probes.
+
+\section{The interface}
+\label{sec:interface}
+The hard interface rule: Paper 2 imports \texttt{paper1.magnification} and uses Paper 1's \texttt{OTM}, \texttt{RunsIn}, \texttt{sRat}, \texttt{MCSP}, and \texttt{PEqualsNP} without weakening a field.  All strengthening is new definitions on top: the two-halt-set machine \texttt{OTM2}, the tied simulation structures \texttt{TiedOneTapeSim} and \texttt{TiedOneTapeSim2}, the one-pass predicate \texttt{OnePass2}, the splice-hardness predicate \texttt{McspSpliceHard}, and the open-premise packagings \texttt{OpenPremise\_M1} and \texttt{OpenPremise\_M1\_add} --- structures or \texttt{def ... : Prop}, never axioms.  The anti-cheat audit is mechanical: zero new \texttt{axiom}, \texttt{sorry}, \texttt{opaque}, or \texttt{unsafe} tokens in \texttt{paper2/}; every headline theorem carries a \texttt{\#print axioms} line; the only non-standard dependencies anywhere in Paper 2 are Paper 1's A1 and A2, and those appear only in the final refutation and its conditional corollaries.
+
+One field of Paper 1's machine model seeds everything below.  Paper 1's \texttt{OTM} carries \texttt{haltAbsorb}: once a run reaches a control $\ge 1$ it stays there, so no run can toggle between two halting controls to encode an answer.  That single field makes \texttt{RunsIn} honest --- it pins the halting step to the first halt, killing the free-step-count vacuity attacks of Paper 1's re-test --- and it is exactly the field that blocks a general bounded-state simulation, as Section~\ref{sec:otm2} makes precise.
+
+\section{Refuting the simulation axiom}
+\label{sec:refute}
+Paper 1's A2, in tied form (\texttt{streaming\_to\_one\_tape\_tied}), says: for every streaming algorithm $M$ at threshold $s$ there is a \texttt{TiedOneTape} $A$ whose step field satisfies $\mathit{steps}(2^n)\,T \le 2^n\cdot\mathit{updateTime}\,n$, tied by \texttt{RunsIn} from \texttt{startConfig}.  Paper 1 flagged the risk itself: the cited CHMY simulation runs on a machine carrying an additional one-way read-only input tape \cite{onetape22}, so realizing A2 on one tape was a stated obligation.  Paper 2 discharges the obligation negatively.
+
+\textbf{The state-visibility barrier.}  \texttt{startConfig} loads only the truth table, head at cell $0$, control at $0$: a machine started there cannot see $n$.  Zero-extension makes this fatal.  If $T'$ is $T$ padded with $2^n$ false bits, then $\texttt{startConfig}\,T = \texttt{startConfig}\,T'$ --- the same loaded cells, the same head --- while the two tables have different sizes and the threshold $s$ is a function of $n$.  The machine cannot tell which instance it reads.
+
+\textbf{Forced invariance.}  \texttt{forced\_invariance\_tied} turns this into a theorem: if $A$ is a \texttt{TiedOneTape} at threshold $s$ and $\texttt{startConfig}\,T = \texttt{startConfig}\,T'$, then
+\[
+  \mathit{MCSP}\,n\,(s\,n)\,T \;\leftrightarrow\; \mathit{MCSP}\,m\,(s\,m)\,T'.
+\]
+The tie gives halting bits $b$, $b'$ for the two tables at their respective step budgets; both runs start from the identical configuration, so both run relations apply to the same machine on the same input; \texttt{runsIn\_mono} lifts both to the maximum budget and \texttt{runsIn\_b\_unique} forces $b = b'$; the tie transfers the equivalence.  No step budget can rescue the simulation, because the invariance is forced by the configuration alone.
+
+\textbf{The pair.}  Let $T_{16}$ be the 16-variable truth table of $\mathrm{OR}(x_0,\ldots,x_{14})$ (variable 15 unused), and let $T_{17} = T_{16}\mathbin{++}\mathrm{false}^{2^{16}}$ be its zero-extension to 17 variables.  The slice evaluates at $\texttt{sRat}\,1\,4\,16 = 16$ and $\texttt{sRat}\,1\,4\,17 = 32$.
+
+\texttt{not\_mcsp\_T16 : ¬ MCSP 16 16 T16}.  Mechanism: rows $0$ and $2^i$ differ only in coordinate $i$ and in table value, so any circuit computing $T_{16}$ must mention every variable $x_0,\ldots,x_{14}$ (\texttt{hasVar\_of\_computes}: fifteen variable gates); peeling the last gate of a 16-gate circuit then leaves an evaluation that cannot be the OR.  The honest lower bound is 29 gates (15 variables plus 14 binary gates); 16 already suffices for the refutation.
+
+\texttt{mcsp\_T17 : MCSP 17 32 T17}.  An explicit 32-gate witness $w_{17}$, kernel-evaluated row by row.
+
+Together, \texttt{B3\_pair : ¬ MCSP 16 16 T16 ∧ MCSP 17 32 T17} refutes the forced invariance (\texttt{invariance\_fails\_uncond}), and since the slice values at the pair are exactly $16$ and $32$, \texttt{a2\_tied\_fails} and \texttt{a2\_untied\_fails} kill the simulation for \emph{every} streaming algorithm at the $b=4$ slice, tied or untied.
+
+\textbf{The headline.}  \texttt{A1A2\_refute\_pnp : PEqualsNP → False}.  Under \texttt{PEqualsNP}, A1 supplies a streaming algorithm at $s = \texttt{sRat}\,1\,4$; A2-tied supplies the tied simulation; \texttt{a2\_tied\_fails} forbids it.  Axiom profile: \texttt{[mcsp\_streaming\_under\_PNP, streaming\_to\_one\_tape\_tied, propext, Classical.choice, Quot.sound]} --- the two cited external facts and nothing else.  Thirteen hundred ninety-three lines of \texttt{ATTACK1.lean}, gated at exit 0, with non-vacuity witnesses ($T_{16}$ and $T_{17}$ are not all-false; the witness circuit evaluates true on a true row).
+
+\textbf{Honest scope, three labels.}  (i) The refutation is of the \emph{conjunction}: A1 and A2 cannot both hold in the stated shapes at this threshold; it does not refute A1, the cited streaming fact.  (ii) The pinned pair lives at the small-$n$ end of the $b=4$ slice; Paper 1's headline threshold $b = 200\cdot\max(d,1)$ is untouched --- at $n=16,17$ those slices sit at $s = 16, 17$, below the 32-gate witness.  What is refuted is A2's universal shape at $\texttt{sRat}\,1\,4$: for every streaming algorithm, not a chosen one.  (iii) The resolution is predicted by Paper 1: CHMY's Lemma 10 machine carries a one-way read-only input tape (and a two-way work tape) on which the instance lives, so the equal-\texttt{startConfig} hypothesis fails for it --- the single-tape configuration does not pin the machine's behaviour; the contraction to $N\cdot\mathit{updateTime}$ on a single tape loses exactly the visibility the invariance argument exploits.
+
+\section{OTM2 and the simulation repair}
+\label{sec:otm2}
+\textbf{The B4 barrier.}  Paper 1's \texttt{haltAbsorb} absorbs every control $\ge 1$.  A general bounded-state streaming simulation must pack the streamer's state ($2^K$ values), a read/finalize phase, and a parity bit into the control, and must signal the answer by entering one of two halt controls --- Paper 1's round-3 vacuity re-test showed exactly this two-halt signal is what the free-step attacks need.  On Paper 1's \texttt{OTM} both are impossible: the first control $\ge 1$ reached is absorbing forever.  M1B makes this a theorem rather than an observation: \texttt{strictOTM2} (6 states) moves control $3 \to 4$ during a run (\texttt{strictOTM2\_ctrl\_changes}), while \texttt{OTM\_ctrl\_absorb}, immediate from \texttt{haltAbsorb}, forbids any control change from $\ge 1$ on Paper 1's machine.  The repair is a new machine on top of Paper 1's, not a weakening of it.
+
+\textbf{The machine.}  \texttt{OTM2} has a control set, a transition \texttt{delta : Nat → Bool → Nat × Nat × Bool} returning (new control, direction code, written bit); direction code $0$ moves the head left (with truncation at cell $0$), $1$ right, $2$ stay; the read is \texttt{tape[head]} and the write lands at the head, so the head at step $s$ is at most $s$ --- the monotonicity fact every crossing-sequence argument below rests on.  The halt set is $\{1,2\}$: \texttt{haltAbsorb} is required on the halt set only, so controls $1$ and $2$ are absorbing halts while controls $\ge 3$ move freely and carry the state --- the one-bit answer is encoded by \emph{which} halt the run enters; \texttt{RunsIn}'s prefix condition (control outside $\{1,2\}$ before step $j$) pins $j$ to the first halt exactly as in Paper 1.
+
+\textbf{The simulation.}  For a streaming algorithm $M$ with state bound $2^K$, \texttt{simOTM} packs the control as $\mathit{enc}(S,\mathit{ph},\mathit{st},\mathit{pm}) = 3 + (S\cdot\mathit{ph}+\mathit{st})\cdot 2 + \mathit{pm}$ (phase, state, parity), with $S = 2^K$ and $4S+3$ controls total.  Phase $0$ reads the input bit by bit, applying \texttt{M.step}; phase $1$ reads the delimiter and calls \texttt{M.finish}, halting at control $1$ (accept) or $2$ (reject).  \texttt{streamingToTiedOneTapeSim} ties this machine: under the state bound and $4 \le \mathit{updateTime}\,n$, steps $\le 2^n\cdot\mathit{updateTime}\,n$ --- Paper 1's A2 budget exactly, now on one tape with a proof.  The M1 toy streamer realizes it (\texttt{toy\_sim\_realized}), so the simulation is non-vacuous.
+
+\textbf{The additive budget.}  The factor-$4$ update-time floor is an artifact of the doubling trick, not of the simulation.  M1C proves the additive version: under the state bound alone, steps $\le 2^n\cdot\mathit{updateTime}\,n + (2^n+2)$ (\texttt{streamingToTiedOneTapeSim\_add}), using only $1 \le \mathit{updateTime}\,n$.  The usage-site lemma \texttt{mul\_at\_zero\_iff} pins where the multiplicative proof needed the floor --- the $n=0$ case, where $4 \le u$ is tight --- and \texttt{add\_le\_double\_mul} upgrades the additive bound to the factor-$2$ A2 shape under $3 \le \mathit{updateTime}\,n$ (\texttt{streamingToTiedOneTapeSim\_double}).  The toy streamer realizes all three bounds, and the OTM2 open premise \texttt{OpenPremise\_M1\_add} is proved: \texttt{openPremise\_M1\_add\_holds} \emph{is} the additive theorem.
+
+\section{Crossing sequences on OTM2}
+\label{sec:cross}
+Hennie's crossing-sequence tool \cite{hennie65} counts the pairs (control, direction) with which a one-tape machine crosses a fixed boundary; the total time is the sum of the crossing-sequence lengths, so many inputs with pairwise-distinct short crossing sequences force long runs.  CHMY adapted it to MCSP \cite{chmy21}.  M2 first ported the machinery to Paper 1's \texttt{OTM}; red-team round 8 showed the port is \emph{vacuous} there --- \texttt{haltAbsorb} pins the control, so the crossing data carries no information for $m \ge 1$ and the quadratic bound is never approached.  The bound was labeled vacuous and the file kept as the porting scaffold; M2B re-did the port on OTM2, where the control is free to move.
+
+\textbf{The family.}  \texttt{palTape m x} is the $4m$-cell tape holding, LSB-first: cells $0..m{-}1$ the bits of $x$; cells $m..3m{-}1$ true (delimiter block); cells $3m..4m{-}1$ the reversed bits; false beyond.  \texttt{splice f g bnd k} takes $f$ up to boundary \texttt{bnd} and $g$ after.  The premises: every member $\texttt{palTape}\,m\,x$, $x < 2^m$, is accepted within $T$ steps; every cross-splice at boundary $2m$ is rejected (never reaches control $1$).
+
+\textbf{The bound.}  \texttt{palindrome\_bound\_uncond2}~:~$2^m \le 2(2Q+2)^{T+1}$, unconditional --- the splice property is discharged for every OTM2 by \texttt{spliceProperty\_holds2} (no extra premise: it follows from the tick semantics).  Log form: \texttt{palindrome\_time\_lower2}.  Mechanism: equal crossing sequences at the boundary would let the mirror lemma splice two accepting member runs into an accepting cross-splice run, contradicting the rejection premise; hence the crossing data is injective on the $2^m$ members, and the count of admissible crossing data bounds the number of members.
+
+\textbf{The witnesses.}  \texttt{mm1} (11 states, $m=1$, $T=5$): both members accepted at step $\le 5$, both splices at control $2$ by step $4$.  \texttt{mm2} (35 controls, $m=2$, $T=8$): phase encoding $3 + 8p + \mathit{ph}$ over prefix bits and eight verification phases; four members accepted at step $8$, twelve of twelve splices rejected by step $8$.  Both are kernel-checked and re-simulated by the Rust probe (Section~\ref{sec:probes}).  The bound bites arithmetically at small parameters: \texttt{palindrome\_bound\_bites}~:~$\neg(2^7 \le 2\cdot 6^2)$ ($Q=2$, $m=7$, $T=1$) versus \texttt{palindrome\_bound\_met}~:~$2^7 \le 2\cdot 6^3$ ($T=2$) --- the second row is a \texttt{decide}-checked inequality, not an existence claim: at $Q \le 3$ no machine satisfies the premises at all (round 9: the only running control is $0$, and cell~$0$ is shared between member and splice), so the $T=2$ row measures the bound's slack, not a witness.
+
+\textbf{Honest subsumption (round 9).}  Every satisfier of the premises needs $T \ge 3m$ (\texttt{satisfier\_time\_lower}): take the member $x^* = 2^{m-1}$ and splice with $y = 0$; the two tapes agree on all cells $< 3m$, and an accepting run of length $< 3m$ never leaves $[0, 3m)$ (the head moves at most one cell per step from cell $0$), so the mirror lemma makes the splice accept too.  Since $3m \le T$ alone already implies the crossing bound (\texttt{bound\_of\_satisfier\_time}), the pigeonhole bound never bites where its premises are satisfiable: its content under its own hypotheses is $T \ge 3m$.  This is labeled stepping-stone status, not a super-linear win --- the durable content of M2B is the machine-checked witnesses and the OTM2 port, which the one-pass regime reuses.
+
+\section{The one-pass regime}
+\label{sec:onepass}
+\texttt{OnePass2 m : Prop}: every transition emits direction $1$ (right) or $2$ (stay); the head never moves left.  Head monotonicity then forces every crossing sequence to have length $\le 1$ (at most one right crossing, no left crossings: \texttt{onePass2\_crossData\_length\_le\_one}), and \texttt{nodup\_short\_one\_le} counts at most $1 + 2Q$ pairwise-distinct sequences of length $\le 1$ (empty, or one (control, direction) pair).  Hence the sharp form:
+
+\texttt{onePass2\_palindrome\_bound}~:~$2^m \le 1 + 2Q$
+
+constant in $m$ and $T$.  This is sharper than the anticipated $2^m \le 1 + (T{+}1)\cdot 2Q$ (kept as \texttt{onePass2\_palindrome\_bound\_T}): the real constraint on a one-pass machine is state count, not time --- a one-pass OTM2 recognizing the palindrome family at parameter $m$ needs $Q \ge (2^m{-}1)/2$ states, beyond $m \approx \log_2(2Q)$.
+
+\textbf{Parity (round 13).}  $2^m$ is even and $1+2Q$ is odd, so equality is impossible; the bound is equivalent to $Q \ge 2^{m-1}$ (\texttt{onePass2\_states\_lower}), with logarithmic form \texttt{onePass2\_palindrome\_log : m ≤ log₂(1+2Q)}.  Not tight --- hardwiring needs $O(m\cdot 2^m)$ states --- but asymptotically close.
+
+\textbf{Non-vacuity.}  \texttt{mm1} and \texttt{mm2} are verified one-pass (\texttt{mm1\_onePass}, \texttt{mm2\_onePass}), with instances $2 \le 23$ and $4 \le 71$.  A trivial machine cannot satisfy the premises: any satisfier needs $Q \ge 4$ states (round 9), and a one-pass satisfier needs $Q \ge 2^{m-1}$ for growing $m$.
+
+\section{The \texttt{sRat} slice and the MCSP bridge}
+\label{sec:slice}
+\textbf{The arithmetic.}  $\texttt{sRat}\,1\,b\,n = \max\, n\, (2^{\lceil n/b\rceil})$.  The max-inactivity threshold \texttt{sRat\_max\_inactive : b(2b+4) ≤ n} makes the ceiling the power itself on that range, so \texttt{sRat}\,1\,b\,n is literally $2^{\lceil n/b\rceil} = N^{\mu}$ with $\mu \in [1/b,\, 1/b + 1/n]$ (\texttt{sRat\_mu\_dictionary}).  Kernel-checked values: $1/8$ at $n=40$ ↦ 40; $4/12$ ↦ 12; $4/13$ ↦ 16; $10/50$ ↦ 50; $10/51$ ↦ 64; $2/12$ ↦ 64.
+
+\textbf{The counting.}  The number of size-$\le s$ circuits over $n$ variables is at most $2(n+s+6)^{3s+1}$: canonicalize each gate list, encode it in base $n+s+6$, and inject (\texttt{num\_tables\_le\_of\_all\_mcsp}, via \texttt{canonGate}, \texttt{circuitDigits}, and an injectivity chain).  Pigeonhole: \texttt{exists\_hard\_table}~:~$2(n+s+6)^{3s+1} < 2^{2^n} \to \exists T,\ \neg\,\mathit{MCSP}\,n\,s\,T$.
+
+\textbf{The instantiation.}  \texttt{hard\_table\_sRat (b ≥ 2) (n ≥ 40) (hn2) : ∃ T, ¬ MCSP n (sRat 1 b n) T} --- unconditional hard tables at the $\mu = 1/b$ slice, for \emph{every} $b \ge 2$, not only $b \ge 4$.  Caveat (round 13): \texttt{hn2} is \emph{semantic}, not logical --- the proof term uses only the counting inequality; \texttt{hn2} is what makes the threshold the $\mu$-slice (max inactive), packaged by \texttt{hard\_table\_sRat\_mu} together with the exponent dictionary; and \texttt{hn2 ⇒ hn} only for $b \ge 4$.  Both directions of the count are kernel-checked at $n=8$: it succeeds at $\mu = 1/2$ ($30^{49} < 2^{256}$, \texttt{counting\_check\_mu\_half}) and fails at $\mu = 3/4$ ($78^{193} > 2^{256}$, \texttt{counting\_check\_mu\_near\_one}) --- an honest small-$n$ artifact; the unconditional range is $n \ge 40$ via \texttt{counting\_ineq\_sRat}.
+
+\textbf{The bridge.}  M3 lands the hard tables on Paper 1's exact \texttt{MCSP} type, which takes \texttt{T : Array Bool}.  \texttt{tableOf f n} is the list of $2^n$ bits; \texttt{tableArray} its Array form; \texttt{mcsp\_tableArray\_iff : MCSP n s (tableArray f n) ↔ ∃ circuit, ...} is the List / $\mathbb{N}\to\mathbb{B}$ / Array conversion.  On top sits \texttt{McspSpliceHard (n s m) : Prop}: every cross-splice of two distinct palindrome members at boundary $p \le 2m$ is outside \texttt{MCSP n s}.  A \texttt{def}, never an axiom.  Round-13 fix: the original range $p < 4m$ was self-defeating --- at $p = 4m{-}1$ the splice \emph{is} the member $\texttt{palTape}\,m\,x$ (cells $\ge 4m$ false in both tapes; kernel-checked), and at $p = 4m{-}2$ it collapses whenever $x_0 = y_0$.  The range $p \le 2m$ is the genuine cross region: the splice differs from member $x$ on the reversed block and from member $y$ on the bit block, and it is the boundary the crossing machinery works at.
+
+\textbf{The stall (S1--S3, stated; none formalized).}  \textbf{S1:} splices of the \texttt{palTape} family are \emph{easy} --- a splice $[x\ \text{bits}][1^{2m}][y\text{-derived rev}]$ has a circuit of size $\le c\cdot n\cdot m$ (hardwire $x, y$; region comparisons; mux), far below \texttt{sRat}, so \texttt{McspSpliceHard} fails for this family: an MCSP decider rejecting only hard splices is contradicted by easy ones, and a machine rejecting easy splices must check the palindrome structure --- which is exactly \texttt{satisfier\_time\_lower}'s $T \ge 3m$ content.  \textbf{S2:} the thin counting window $c\cdot m + g \le s < 2c\cdot m + g$.  \textbf{S3:} per-$m$ witnesses force $Q_m = O(2^m\cdot m)$, degrading the quadratic bound to linear; a fixed-state $Q$ needs the Hennie regime (cross-off palindrome with a tape-resident counter).  The literature answer: CHMY's local-PRG / hard-satisfaction-generator construction (STACS version, Def.\ 13 and Lemmas 14--15); their Prop.\ 8 counting is attributed there to Shannon's 1949 switching-circuit synthesis \cite{shannon49}.  Pushing the \texttt{sRat} regime to $\forall b \ge 4$ through \texttt{McspSpliceHard} is the exact open step; the three inequalities above pin the stall arithmetically.
+
+\section{The chain, and what remains open}
+\label{sec:bridge}
+Two packaging theorems, both \texttt{def ... : Prop}:
+
+\textbf{\texttt{OpenPremise\_M1}} (M1, OTM version): every bounded-state streaming algorithm has a tied one-tape \texttt{OTM} simulation within the A2 budget.  A \texttt{def}, and unfixable on Paper 1's \texttt{OTM} by B4 --- the witness machine needs halt set $\{1,2\}$; only the OTM2 analogue is proved.  \texttt{openPremise\_M1\_implies\_target} chains it to the target shape.
+
+\textbf{\texttt{OpenPremise\_M1\_add}} (M1C, OTM2 version, additive budget): \emph{proved} --- \texttt{openPremise\_M1\_add\_holds} is literally \texttt{streamingToTiedOneTapeSim\_add}.  Honest label (round 13): \texttt{openPremise\_M1\_add\_implies\_target} is the identity application $h\,s\,M\,\mathit{hK}$; the state bound remains genuine; M1C delivers no new step into the $\neg\texttt{PEqualsNP}$ chain and does not replace A2.
+
+\textbf{What the chain delivers.}  On the refutation side, unconditionally: $\texttt{PEqualsNP} \to (\text{A1} \wedge \text{A2}) \to$ False (Section~\ref{sec:refute}).  On the lower-bound side: a proven OTM2 simulation for every bounded-state streamer at additive budget, so any hypothetical unconditional one-tape OTM2 lower bound at budget $2^n\cdot\mathit{updateTime}\,n + 2^n + 2$ refutes \texttt{PEqualsNP} through the A1 side --- provided the lower bound is stated against the OTM2 machine class with the doubled delimited start.  The residual gaps, labeled:
+
+\begin{itemize}
+\item[(i)] \textbf{B4:} the OTM-version \texttt{OpenPremise\_M1} is unfixable on Paper 1's \texttt{OTM} (\texttt{haltAbsorb}); only the OTM2 analogue is proved.
+\item[(ii)] \textbf{hK genuineness:} the proven simulation covers bounded-state streamers; A1's streamer has state bits $\le \mathit{updateTime}\,n$, not a constant $K$, so bridging the additive simulation to the chain needs the state-bound hypothesis to hold at the magnification threshold --- the exact residue between Paper 2's proven content and Paper 1's axiom A2.
+\item[(iii)] \textbf{hU tightness:} the multiplicative A2 shape needs $4 \le \mathit{updateTime}$ (tight at $n=0$); the additive shape needs $1 \le$.
+\item[(iv)] \textbf{M2's Paper-1-OTM port:} vacuous for $m \ge 1$ (round 8), labeled, kept as scaffold.
+\item[(v)] \textbf{Subsumption:} the crossing bound is implied by $T \ge 3m$ (round 9); stepping stone.
+\item[(vi)] \textbf{\texttt{McspSpliceHard} at the \texttt{sRat} regime:} open (S1--S3); CHMY local-PRG route.
+\item[(vii)] \textbf{No \texttt{solved\_*} folder, no $P{=}NP$ claim:} the final conditional corollary remains conditional on the narrowed premise chain, per the repository's deliverable rule.
+\end{itemize}
+
+\section{The red-team audits}
+\label{sec:redteam}
+Protocol (Build 2): after each milestone compiles, an auditor receives \emph{only} theorem signatures and \texttt{\#print axioms} output and must try to prove a headline's premises \texttt{False} or satisfy the bound for a trivial constant-time machine; the milestone does not advance until the auditor fails to break it, and the round is logged.  Six rounds, all logged in \texttt{audit\_log.md}; the auditor's findings were re-verified against primary sources before being applied.
+
+\textbf{Round 8 (M2).}  The crossing port on Paper 1's \texttt{OTM} is vacuous: \texttt{haltAbsorb} pins the control, so crossing data carries no information for $m \ge 1$.  The quadratic bound is labeled vacuous; repair: OTM2 (M1B) plus re-port (M2B).
+
+\textbf{Round 9 (M2B).}  The port is sound.  Residuals found: no satisfier with $Q \le 3$ states exists; the crossing bound is subsumed by $T \ge 3m$ (the auditor's observation, now the theorem \texttt{satisfier\_time\_lower}); a padding attack \emph{lands} --- declared \texttt{states} is inflatable (\texttt{mm1pad}: \texttt{states} := $10^6$, same \texttt{delta}, same premises, the bound inflated to $\sim 10^{38}$), so the bound's quantitative content is machine-specific.  The subsumption is logged as stepping-stone status, and the padding verdict and the recognizer caveat ($h_{\mathrm{rej}}$ admits looping machines) as labeled residuals --- not hidden.
+
+\textbf{Round 10 (M3 gate).}  Round-1 M3 compiles: \texttt{sRat} max-inactivity, the $\mu$-dictionary, the counting chain, and the pigeonhole hard table; gate pass.
+
+\textbf{Round 11 (M3 round-1 red-team).}  The counting survives (independent census cross-check); the inequality survives but the \emph{interpretation} breaks --- \texttt{hard\_table\_sRat} lacked the max-inactivity hypothesis, fixed by adding \texttt{hn2}; the $\mu$ error term was false for $b > n$, fixed; the CHMY citations were broken, fixed against the LIPIcs PDF (Prop.\ 8, Def.\ 13, Lemmas 14--15, Thms 3/16/21, Cor.\ 23; Prop.\ 8's source resolved to Shannon 1949 from the paper's bibliography); $n_0$ is sufficient-but-not-tight, labeled.
+
+\textbf{Round 12 (M3 round-2 + M1C gates + probes).}  Gate pass: 64 axiom outputs all standard-or-weaker; the Rust simulator 44/44; the census probe cross-checks.
+
+\textbf{Round 13 (M3 round-2 + M1C red-team).}  The one-pass bound fails to break (sound, non-vacuous, witnesses genuinely one-pass); \emph{tightness} breaks by parity ($2^m$ even vs $1+2Q$ odd $\Rightarrow Q \ge 2^{m-1}$, now the theorem \texttt{onePass2\_states\_lower}); phase A fails (\texttt{hn2} semantic caveat, labeled); the bridge fails but \texttt{McspSpliceHard} \emph{breaks} --- the \emph{original} quantifier $p < 4m$ includes the member-collapse boundary (kernel-checked at $m=1,2$; the auditor's $p+1 < 4m$ alternative also fails at $p = 4m{-}2$ when $x_0 = y_0$), fixed to $p \le 2m$; M1C fails arithmetically (significance label: no new step into the chain); the interface fails only on a stale header comment, fixed.
+
+\textbf{Score.}  Two breaks found across six rounds --- round 8's Paper-1-OTM port vacuity (repaired by OTM2) and round 13's \texttt{McspSpliceHard} premise quantifier (repaired by $p \le 2m$).  Both were found by an auditor seeing only signatures; both fixes re-gated (exit 0, standard-three-only profiles).  The trivial-machine check: the smallest palindrome satisfier needs $Q \ge 4$ states, and one-pass satisfiers need $Q \ge 2^{m-1}$ --- no constant-time machine satisfies any headline.
+
+\section{Fixed-$n$ probes}
+\label{sec:probes}
+Two Rust probes base-check the machinery.  The census probe \texttt{count\_hard\_tables.rs} counts exhaustively which $n$-variable Boolean functions have circuits of at most $s$ gates in Paper 1's gate basis: $D(3,6) = 90/256$, $D(3,7) = 121$, $D(4,5) = 90/65536$, $D(5,4) = 92/2^{32}$, cross-checked internally ($D$ against the analytic path bound, leaves $=$ paths $- 1$) in Paper 1's gate basis; Paper 1's published counts use a different basis (free leaves, free NOT), reconciled there via leaves $=$ gates $+ 1$.  The semantic probe \texttt{otm2\_sim.rs} simulates OTM2 over M2B's exact \texttt{tick}, \texttt{palTape}, \texttt{splice}, and \texttt{crossData} semantics: 44/44 checks pass --- \texttt{mm1} accepts both members at step 5 and both splices reach control 2 by step 4; \texttt{mm2}'s four members accept at step 8 while twelve of twelve splices are rejected by step 8; \texttt{crossData} is injective on the witnesses; both machines are one-pass; the member-versus-splice divergence (the A3 invariant) occurs exactly at configuration 7 (tick 6 reads cell $3m$); palindromes $m = 1..3$ behave; sixteen distinct tapes verified.  The probe found its own bug: the agreement invariant is control + head + cells $0..3m{-}1$, not the full tape (unvisited suffix cells $3m..4m{-}1$ differ trivially) --- fixed and re-run.
+
+\section{Current result and next obligations}
+Lean checks (all gated: exit 0, timed, standard-three-or-weaker axiom profiles): the A2 refutation (ATTACK1, 1393 lines); the OTM2 model and the B4 impossibility (M1B); the bounded-state tied simulation, multiplicative, additive, and factor-two (M1B/M1C); the OTM2 crossing port, the unconditional palindrome bound, the $T \ge 3m$ subsumption, and the \texttt{mm1}/\texttt{mm2} witnesses (M2B); the one-pass regime with the constant-in-$T$ bound and the parity form (M3 \S3); the \texttt{sRat} slice, the $\mu$-dictionary, the unconditional hard tables, the counting checks, the \texttt{tableArray} bridge, and \texttt{McspSpliceHard} (M3 \S\S1--2, 4); the open-premise packagings (M1, M1C).  Remaining obligations: \texttt{McspSpliceHard} at the \texttt{sRat} regime via the CHMY local-PRG route; the Hennie regime (tape-resident counter) for fixed-state palindromes at growing $m$; an AND/OR/NOT probe for Paper 1's gate basis (carried over); and the state-bound residue between the proven additive simulation and A1's streamer.
+
+\section{Conclusion}
+Paper 2 replaces one of Paper 1's two external facts with a refutation, repairs the machine model the repair requires, and pushes crossing sequences against MCSP as far as counting and one-pass arithmetic allow: $2^m \le 1 + 2Q$ for one-pass machines, hard tables on the \texttt{sRat} slice with $b \ge 2$ and $n \ge 40$ (the $\mu = 1/b$ identification on the max-inactive range $n \ge b(2b+4)$), and a kernel-checked bridge into Paper 1's \texttt{MCSP}.  Every headline is a Lean theorem over the unchanged Paper 1 interface; every open conjecture is a \texttt{def}; every vacuity attack that landed is documented with its fix.  The magnification implication itself is untouched: no $P{=}NP$ claim, no solved-problem folder, honest labels throughout.
+
+\begin{thebibliography}{9}
+
+\bibitem{paper1}
+A. (Noor Tauqir), ``Hardness magnification for MCSP: a Lean 4 formalization with machine-carrying execution ties,'' 2026.  Vaulted artifact, tag \texttt{v1.0.1-paper1}, this repository: \texttt{paper1/magnification.lean} (1361 lines) and \texttt{paper1/IEEE\_magnification.tex}.
+
+\bibitem{clay}
+Clay Mathematics Institute, ``P vs NP,'' official problem page.  Accessed Dec. 7, 2026. [Online]. Available: \url{https://www.claymath.org/millennium/p-vs-np/}.
+
+\bibitem{cook2000}
+S. A. Cook, ``The P versus NP problem,'' in \emph{The Millennium Prize Problems}.  Providence, RI, USA: American Mathematical Society, 2006, pp. 87--104. [Online]. Available: \url{https://www.claymath.org/library/monographs/MPPc.pdf}.
+
+\bibitem{os18}
+I. C. Oliveira and R. Santhanam, ``Hardness magnification for natural problems,'' in \emph{Proc. 59th IEEE Ann. Symp. Foundations of Computer Science (FOCS)}, 2018, pp. 65--76. doi: 10.1109/FOCS.2018.00016.
+
+\bibitem{mmw19}
+D. M. McKay, C. D. Murray, and R. R. Williams, ``Weak lower bounds on resource-bounded compression imply strong separations of complexity classes,'' in \emph{Proc. 51st Annual ACM SIGACT Symp. Theory of Computing (STOC)}, 2019, pp. 1215--1225. doi: 10.1145/3313276.3316396.
+
+\bibitem{hennie65}
+F. C. Hennie, ``One-tape, off-line Turing machine computations,'' \emph{Information and Control}, vol. 8, no. 6, pp. 553--578, 1965.  Crossing sequences: Section II.
+
+\bibitem{chmy21}
+M. Cheraghchi, S. Hirahara, D. Myrisiotis, and Y. Yoshida, ``One-tape Turing machine and branching program lower bounds for MCSP,'' in \emph{Proc. 38th Int. Symp. Theoretical Aspects of Computer Science (STACS)}, 2021; LIPIcs, vol. 187, art. 23, pp. 23:1--23:19, doi: 10.4230/LIPIcs.STACS.2021.23.  Numbering used here: Prop.\ 8 (counting, attributed there to \cite{shannon49}), Def.\ 13 and Lemmas 14--15 (local PRG / hard satisfaction generator), Thms 3 and 16, Thm 21 and Cor.\ 23.
+
+\bibitem{onetape22}
+M. Cheraghchi, S. Hirahara, D. Myrisiotis, and Y. Yoshida, ``One-tape Turing machine and branching program lower bounds for MCSP,'' \emph{Theory of Computing Systems}, vol. 68, no. 4, pp. 868--899, 2024, doi: 10.1007/s00224-022-10113-9.  Lemma 10 and appendix A, Thm 59 (the $N^{1.01}$ corollary) are the journal version's numbering; Lemma 10's simulated machine carries an additional one-way read-only input tape.
+
+\bibitem{shannon49}
+C. E. Shannon, ``The synthesis of two-terminal switching circuits,'' \emph{Bell System Technical Journal}, vol. 28, no. 1, pp. 59--98, 1949.
+
+\bibitem{ops21}
+I. C. Oliveira, J. Pich, and R. Santhanam, ``Hardness magnification near state-of-the-art lower bounds,'' \emph{Theory of Computing}, vol. 17, no. 11, pp. 1--38, 2021.  Preliminary version in \emph{Proc. 34th Computational Complexity Conf. (CCC)}, 2019.
+
+\bibitem{pich}
+J. Pich, \emph{Research statement}, November 2024. [Online]. Available: \url{https://users.ox.ac.uk/~coml0742/RS2024.pdf}.
+
+\bibitem{choprs}
+L. Chen, S. Hirahara, I. C. Oliveira, J. Pich, N. Rajgopal, and R. Santhanam, ``Beyond natural proofs: hardness magnification and locality,'' in \emph{Proc. 11th Innovations in Theoretical Computer Science Conf. (ITCS)}, 2020; journal version, \emph{J. ACM}, vol. 69, no. 4, art. 25, 2022, doi: 10.1145/3538391.
+
+\end{thebibliography}
+
+\end{document}

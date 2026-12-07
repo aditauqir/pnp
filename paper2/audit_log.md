@@ -839,4 +839,100 @@ unconditional — Build 2's first concrete unconditional OTM lower bound.
   (unchanged): `McspSpliceHard` at the sRat regime — CHMY's local PRG/HSG
   route (Def. 13, Lemmas 14–15); Prop. 8's counting source = Shannon 1949.
 
+## Round 14 — M4: Paper 2 manuscript drafted, compiled, watermark-verified (main agent, 2026-12-07)
+
+- **`paper2/main.tex`** (IEEEtran conference, 6 pages): Paper 1's
+  `\AddWatermarkBG` tikz hook (eso-pic absent); 12 bibitems --- Paper 1's
+  minus the three probe-only rows, plus `chmy21` (STACS 2021, LIPIcs 187
+  art. 23, verified numbering: Prop. 8 / Def. 13 / Lemmas 14--15 / Thms
+  3, 16, 21 / Cor. 23), `hennie65` (F. C. Hennie, ``One-tape, off-line
+  Turing machine computations,'' Inf. Control 8(6):553--578, 1965 ---
+  verified against the scanned PDF; crossing sequences = Section II of
+  the paper), `shannon49` (Bell Syst. Tech. J. 28(1):59--98, 1949 ---
+  CHMY Prop. 8's counting source), and the `paper1` self-citation.
+  Structure: §I scope + the three milestones; §II interface rule +
+  anti-cheat audit; §III the A2 refutation (B3 pair, forced invariance,
+  `A1A2_refute_pnp`, three honest-scope labels: conjunction not A1
+  alone; small-n end of the b=4 slice; CHMY's read-only tape resolves
+  it); §IV OTM2 + B4 + the tied simulation + the additive budget; §V
+  crossing sequences, witnesses, subsumption; §VI one-pass regime +
+  parity; §VII sRat slice, counting, the tableArray bridge, stall
+  S1--S3; §VIII the chain + residuals (i)--(vii); §IX red-team rounds
+  8--13; §X probes; §XI status; §XII conclusion.
+- **Compile (MiKTeX pdflatex, two passes)**: two defect classes found
+  and fixed.  (1) Text-mode unicode: ↦ ↔ ⇒ ∃ ₂ ≤ ≥ ∧ not set up by this
+  tree's utf8enc (→ · × ¬ are) → eight `\DeclareUnicodeCharacter`
+  declarations in the preamble.  (2) Text-mode `^` (catcode 7): errors
+  inside `\texttt{}` on four signature lines; bisected with minimal
+  repros (`\texttt{2^m}` fails with or without T1/textcomp; `≤`-only
+  spans fine) → name/formula split `\texttt{NAME}~:~$FORMULA$` on the
+  four affected lines.  Final gate: exit 0 / 0 errors / 6 pages / 0
+  undefined refs / 0 overfull > 15pt.
+- **Watermark verification**: pdftotext drops the rotated 45° overlay
+  (Paper 1 control: also 0 ``AGPL'' in the text layer).  Content-stream
+  inflation (zlib): the rotation matrix `0.7071 0.7071 -0.7071 0.7071`
+  occurs exactly 4× per page --- 24 hits / 6 pages (Paper 1: 16 / 4) ---
+  with opacity 0.12, 33.873pt font, and text fragments beginning ``Ad'':
+  the watermark is drawn on every page of both PDFs.
+- **Deliverables**: `final_solution/magnification2/` assembled
+  (manuscript tex+pdf, statement ~54 words, README, lean/ artifact in
+  build order, probes/ sources, audit/ record); `final_solution/README.md`
+  updated.
+- **LANDED**: hy4 paper red-team (round 15) — see next round.
+
+## Round 15 — Paper 2 manuscript red-team: seven editorial breaks, all fixed (hy4 audit + main-agent verification, 2026-12-07)
+
+- **Auditor**: hy4-flash, paper-audit lane (`paper2/main.tex` only, no
+  Lean, no git) → `paper2/REDTEAM_PAPER2.md` (231 lines).  Five checks:
+  names/signatures, numbers, no-overclaim, citations, §IX/§X record.
+- **Verdict**: every theorem name and number matches the sources; seven
+  BREAKs, **all editorial** (the gated Lean artifacts are untouched):
+  1. **Abstract + conclusion — missing `hn2`.**  Hard-table claim stated
+     at $s = 2^{\lceil n/b\rceil}$ for $b\ge 2$, $n\ge 40$, but
+     `hard_table_sRat` requires `hn2 : b(2b+4) ≤ n`; kernel check
+     `sRat_check_8_40 : sRat 1 8 40 = 40` ≠ $2^5$ (M3 L917, L956–959).
+     Fixed: claim restated at $s = \texttt{sRat}\,1\,b\,n$, with the
+     $\mu$-identification on the max-inactive range $n \ge b(2b+4)$.
+  2. **§IV — "halts may toggle between themselves" (false).**  M1B L37:
+     `haltAbsorb` on {1,2} makes both absorbing; L108 self-contradicted.
+     Fixed: absorbing halts, controls ≥ 3 carry the state, the answer is
+     *which* halt is entered; L108 "toggling" → "entering one of two".
+  3. **§V — "and can in two" (unsupported).**  `palindrome_bound_met`
+     is `by decide` arithmetic; $Q \le 3$ vacuous (9.A), $T=1$ doubly
+     unsatisfiable (9.B).  Fixed: slack-not-witness phrasing with the
+     shared-cell-0 mechanism.
+  4. **§IX round 9 — "a padding attack fails" (flipped).**  Audit 9.F:
+     mm1pad, `states := 10^6`, same delta, bound ~$10^{38}$ — the attack
+     **landed**, labeled.  Fixed: "lands" + labeled residuals + the
+     recognizer caveat ($h_{\mathrm{rej}}$ admits looping machines).
+  5. **§X — "cross-checked against Paper 1's published counts".**
+     Paper 1 tex L58/L100: published tables use a different gate basis
+     (free leaves, free NOT); census values absent from
+     `magnification.lean` (grep: 0).  Fixed: internal cross-checks
+     ($D \le$ analytic path bound, leaves $=$ paths $- 1$) + basis note.
+  6. **§III label (iii) — "(including $n$ and $s$)" (unattributed).**
+     `literature_check.md` L115–126 verifies only the one-way read-only
+     input tape + two-way work tape; no header is attributed to CHMY.
+     Fixed: header claim dropped.
+  7. **§IX round 13 — `p < 4m` in the present tense.**  The shipped def
+     is `p ≤ 2m` (M3 L1395–1397).  Fixed: "the *original* quantifier".
+- **Terminology**: "two vacuity breaks" → "two breaks — one vacuity,
+  one premise" (abstract, §I, §IX score); round 13's was a premise
+  break, not a vacuity break.
+- **Verification protocol**: every finding re-checked against primary
+  sources (M3.lean, M1B.lean, audit_log 9.A/9.B/9.F, REDTEAM_M2B.md,
+  paper1/IEEE_magnification.tex L38/58/100, literature_check.md
+  L110–126) **before** applying; 11 edits total.
+- **Re-gate**: pdflatex ×2 — one new defect, the same catcode-7 trap as
+  round 14: text-mode `^` in `\texttt{states := 10^6}` →
+  `\texttt{states} := $10^6$`.  Final: exit 0 / 0 errors / 6 pages /
+  0 undefined refs / 0 overfull > 15pt / watermark rotation matrix
+  24 = 4×/page.  Stale-claim sweep: all six wrong phrases at 0.
+- **Artifact verification (round-14 close-out, same session)**:
+  standalone rebuild of `final_solution/magnification2/lean/` in a
+  scratch dir: **8/8 exit 0**; 219 `#print axioms` outputs, unique
+  tokens {propext, Classical.choice, Quot.sound} — except ATTACK1's
+  two refutation theorems carrying Paper 1's A1 ×2 + A2-tied ×2
+  (A2-untied ×0); 17/17 deliverable copies SHA256-identical to source.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
