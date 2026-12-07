@@ -621,3 +621,232 @@ never assumes the conclusion.
   statement about `crossData` summed over boundaries.  The splice input is now
   available at every boundary, so this is a counting/summation development on
   top of the present file, not a gap in the crossing-sequence method.
+
+---
+
+# Round 4 (the quadratic sum: Ω(N²) machinery, VACUOUS for the Paper-1 OTM)
+
+`paper2\M2.lean` extended in place (2127 lines). No new file.  Section 9 is new.
+
+## R4.0 Vacuity warning (read first; labelling, not a change to the math)
+
+The quadratic theorem below is, in the technical sense, **unconditional** (no
+`SpliceProperty` premise; std3 axioms only).  However, **for Paper 1's `OTM` the
+two decision premises `hacc ∧ hrej` are jointly unsatisfiable for every `m ≥ 1`**
+
+* `haltAbsorb` is a *field* of Paper 1's `OTM` (`magnification.lean` L339:
+  `∀ c bit, 1 ≤ c → c < states → (delta c bit).1 = c`), so `ctrl` is pinned to
+  `0` throughout a run and the first non-zero output must be `1` for
+  `AcceptsAt`;
+* case analysis on `(delta 0 false, delta 0 true) ∈ {0,1,≥2}²` shows that a
+  `≥ 2` output kills `hacc` (member `x = 0` or `x = 2^m−1`), both outputs `1`
+  give acceptance at step 1 from *any* tape (so `hrej` fails), and the mixed
+  `(1,0)`/`(0,1)` accept-on-0 cases make `hacc` force a productive walk on
+  cell 0 + the `1`-block, which every splice shares — again `hrej` fails.
+  Only `m = 0` is satisfiable (where `hrej` is vacuous).
+
+This was found by hy4's red-team audit and independently checked against the
+primary source (2916 two-rule machines brute-forced; no satisfier at `m = 1,2,3`).
+So for the Paper-1 model the bound is **VACUOUS in the nontrivial regime**; it
+is *not* an "Ω(N²) OTM lower bound" in the anti-cheat sense.  The machinery is
+machine-generic (the only `haltAbsorb` use is the `rightMachine` sanity check,
+and the splice/crossing/counting core never needs it), so the meaningful,
+non-vacuous form is the OTM2 port (`paper2/M2B.lean`, in progress in parallel).
+
+## R4.1 What was proved
+
+**The quadratic lower bound is now a theorem** (conditionally on
+`hacc ∧ hrej`, which — see R4.0 — is unsatisfiable for Paper 1's OTM `m ≥ 1`;
+the formal statement is unconditional in the splice and in the axioms).  For
+the palindrome family `F_m = {x 1^(2m) x̄ : x < 2^m}` (input length `N = 4m`):
+
+```lean
+theorem palindrome_quadratic (mm : OTM) (m T : Nat)
+    (hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    m * m ≤ 2 * (Nat.log2 (2 * mm.states + 2) + 1) * T
+```
+
+i.e. **`T ≥ m² / (2·(log₂(2Q+2)+1))`**, where `Q = mm.states` and
+`d := log₂(2Q+2)+1`.  The hypothesis `hm` is the explicit threshold
+`m ≥ 2d+4` needed by the counting step (for `Q = 2`, `m ≥ 10`).
+
+Two corollaries, one removing the threshold and one in the input length:
+
+```lean
+theorem palindrome_quadratic_all (mm : OTM) (m T : Nat)
+    (hacc : ...) (hrej : ...) :
+    m * m ≤ 2 * (Nat.log2 (2 * mm.states + 2) + 1) * T
+      + (2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4)
+        * (2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4)
+
+theorem palindrome_quadratic_N (mm : OTM) (m T : Nat)
+    (hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m)
+    (hacc : ...) (hrej : ...) :
+    (4 * m) * (4 * m) ≤ 32 * (Nat.log2 (2 * mm.states + 2) + 1) * T
+```
+
+So `T ≥ N² / (32·(log₂(2Q+2)+1))` for `N = 4m`, uniformly in `N`.
+For fixed `Q` this is `Ω(N²)` with honest constant
+`1/(32·(log₂(2Q+2)+1))`; the threshold-free form is
+`T ≥ m²/(2d) − O(d²)`.
+
+**The proof ingredients** (all new, all in section 9):
+
+| step | lemma | what it says |
+|---|---|---|
+| 1 | `splice_pal_boundary` | for every `p ∈ {m−1, …, 3m−1}`, `splice (palTape m x) (palTape m y) p` is the *same* tape as at `2m` — so `hrej` (stated at `2m`) rejects the splice at all `2m+1` boundaries of the `1`-block |
+| 2 | `seq_inj_on_boundary` | at each such `p`, `x ≠ y ⇒ cs_p(x) ≠ cs_p(y)`, by `spliceProperty_holds` at `p` and `hrej` |
+| 3 | `short_filter_bound` | at most `2^(m−1)` inputs have `|cs_p(x)| ≤ level`, where `level = m/(2d)`; this is `pigeonhole_crossing_sequences` + injectivity + the kernel-checked arithmetic `short_arith` |
+| 4 | `boundary_sum_lower` | therefore `Σ_x |cs_p(x)| ≥ 2^(m−1)·(level+1)` at every one of the `2m+1` boundaries `palBoundaries m` |
+| 5 | `sum_crossData_le_time` | `Σ_{p ∈ P} |crossData m c K p| ≤ K` for any `Nodup P`: each step crosses at most one boundary (`crosses_unique`), so a run of length `K` cannot have more than `K` crossings across any set of boundaries |
+| 6 | Fubini + `final_arith` | the double sum is `≥ (2m+1)·2^(m−1)·(level+1)` and `≤ Σ_x tf(x) ≤ 2^m T`; after cancelling `2^(m−1)` and `2`, `m² ≤ 2dT` |
+
+The boundary count is **`2m+1`** (`palBoundaries_length : (palBoundaries m).length = 2*m+1`),
+for `p = m−1, …, 3m−1` inclusive; `mem_palBoundaries` gives the two bounds.
+
+Verbatim `#print axioms` of every round-4 theorem:
+
+```
+'M2.sublist_sum_le' depends on axioms: [propext, Quot.sound]
+'M2.length_mul_le_sum_filter' depends on axioms: [propext, Quot.sound]
+'M2.sum_map_sum_comm' depends on axioms: [propext, Quot.sound]
+'M2.level_arith' depends on axioms: [propext, Quot.sound]
+'M2.short_arith' depends on axioms: [propext, Quot.sound]
+'M2.bound_ge' depends on axioms: [propext, Quot.sound]
+'M2.final_arith' depends on axioms: [propext, Quot.sound]
+'M2.crosses_of_crossStep_ne_nil' does not depend on any axioms
+'M2.crossStep_sum_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.sum_crossData_le_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palBoundaries_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.mem_palBoundaries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palTape_of_block' depends on axioms: [propext, Quot.sound]
+'M2.splice_pal_boundary' depends on axioms: [propext, Quot.sound]
+'M2.seq_inj_on_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.short_filter_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.boundary_sum_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palindrome_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palindrome_quadratic_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palindrome_quadratic_N' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.quadratic_bites' does not depend on any axioms
+'M2.quadratic_met' does not depend on any axioms
+'M2.quadratic_threshold' does not depend on any axioms
+```
+
+All 88 `#print axioms` lines in the file are ⊆
+`{propext, Classical.choice, Quot.sound}` (the non-std3 filter is empty); no
+`sorryAx`, no `axiom`/`opaque`/`unsafe`/`maxHeartbeats`.
+
+## R4.2 Compile evidence (Round 4 final)
+
+```powershell
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+lean paper2\M2.lean
+$code = $LASTEXITCODE; $sw.Stop(); "EXIT=$code ELAPSED_MS=$($sw.ElapsedMilliseconds)"
+```
+
+**EXIT=0, ELAPSED_MS=2587** (warm).  2127 lines, 0 errors, 0 `sorryAx`,
+88 `#print axioms` lines (65 from rounds 1–3 + 23 new), all std3-or-weaker.
+UTF-8 without BOM; watermark "Paper 2 — M2" present; forbidden-token grep hits
+only the words in the existing doc comment.
+
+## R4.3 Red team on the quadratic bound
+
+**(i) Does it bite at small `m`?**  For `Q = 2` one has `log₂(2Q+2) = log₂ 6 =
+2`, so `d = 3`, the threshold `2d+4` is exactly `10`
+(`quadratic_threshold : 2·(log₂ 6+1)+4 = 10`), and the bound is `100 ≤ 6T`.
+The kernel checks both sides:
+
+* `quadratic_bites : ¬ (10·10 ≤ 6·16)` — `100 > 96`, so **`T = 16` is
+  impossible** (any 2-state machine deciding the family at `m = 10` needs
+  `T ≥ 17`);
+* `quadratic_met : 10·10 ≤ 6·17` — `T = 17` is consistent (`102 ≥ 100`).
+
+The arithmetic bites at `m = 10`, but by R4.0 no Paper-1 `OTM` satisfies
+`hacc ∧ hrej` for `m ≥ 1` at all, so this is the *formal* bound's arithmetic,
+not a satisfiable machine instance.  `m = 8` is *below* the threshold for
+`Q = 2` (it is `8 < 10`); the threshold-free `palindrome_quadratic_all` gives
+only `64 ≤ 6T + 100`, which is vacuous there.  The first biting instance for
+two states is `m = 10`.
+
+**(ii) Is the averaging sound?**  We never formalise `max ≥ average`.
+We prove the two sides separately:
+`Σ_x Σ_p |cs_p(x)| ≥ (2m+1)·2^(m−1)·(level+1)` (step 4 summed over the `2m+1`
+boundaries) and `Σ_x Σ_p |cs_p(x)| ≤ Σ_x tf(x) ≤ 2^m·T` (steps 5 and `hacc`).
+Cancelling `2^(m−1)` and `2` gives `(2m+1)(level+1) ≤ 2T` and then
+`m² ≤ 2dT`.  This is the finite-sum form of `max ≥ average` and needs no
+division or max operation.
+
+**(iii) Can a constant-time machine satisfy it?**  `T = 0` makes `hacc`
+unsatisfiable: `AcceptsAt c 0` would require `c.ctrl = 1` at time `0`, but
+`initConfig` has `ctrl = 0`.  Much more strongly, R4.0 shows `hacc ∧ hrej` is
+unsatisfiable for Paper 1's `OTM` for **every** `m ≥ 1` and every `T`, so the
+Paper-1 instance is vacuous for all `T`, not only `T = 0`; the hypotheses carry
+genuine content only in the OTM2 model.
+
+**(iv) Is the boundary count `2m+1`, not `2m`?**  Yes:
+`palBoundaries m = [m−1, m, …, 3m−1]`, `palBoundaries_length` proves its length
+is `2m+1`, and `hquad` uses exactly that count.  The two edge boundaries
+`m−1` and `3m−1` are the ends of the `1`-block; `splice_pal_boundary` covers
+both (`m−1 ≤ p ≤ 3m−1`).
+
+**(v) Is the quantifier honest?**  The theorem's `T` is a *uniform* upper bound
+on the accepting time of **every** member (`hacc`).  Its shape is the
+worst-case (Hennie) one: `T ≥ c·m²` for every uniform upper bound `T`; no
+per-input claim is asserted.  An explicit `∃ x < 2^m` form is semantically
+implied by taking `T` to be the maximum accepting time, but the max is not
+separately constructed.  (For Paper 1's `OTM` both forms are vacuous by R4.0;
+the quantifier shape is what matters for the OTM2 port.)
+
+**(vi) Is it circular?**  No.  Steps 1–5 are unconditional combinatorial
+lemmas; `hrej`/`hacc` are the decision hypotheses; `spliceProperty_holds` is
+round 3's theorem, applied at each boundary.  Nothing assumes the conclusion.
+
+## R4.4 Final gap status: Build 2's M2 spec
+
+**Build 2's M2 spec ("Ω(N²) or strict > C·N^1.01") is met in the formal
+sense — but only vacuously for Paper 1's `OTM` (see R4.0); the non-vacuous
+statement is the OTM2 port.**  For the palindrome family on Paper 1's one-tape
+OTM we now have, unconditionally in the splice (no `SpliceProperty` premise),
+
+* `palindrome_bound_uncond` / `palindrome_time_lower`: the linear per-boundary
+  bound `T ≥ m/(log₂(2Q+2)+1) − 1`;
+* **`palindrome_quadratic`**: `m² ≤ 2·(log₂(2Q+2)+1)·T`, i.e.
+  `T ≥ m²/(2·(log₂(2Q+2)+1))`, with the explicit range `m ≥ 2d+4`;
+* **`palindrome_quadratic_N`**: `N² ≤ 32·(log₂(2Q+2)+1)·T` for `N = 4m`;
+* `palindrome_quadratic_all`: the threshold-free form with additive `(2d+4)²`.
+
+Conditionally on the premises, the constant is explicit:
+`c = 1/(32·(log₂(2Q+2)+1))` in the `N` form (or `1/(2d)` in the `m` form).
+The two decision hypotheses (`hacc`, `hrej`) are exactly what "the machine
+decides the family" means — and for Paper 1's `OTM` they are **jointly
+unsatisfiable for `m ≥ 1`** (R4.0), so the formal spec is discharged but the
+result is vacuous in the nontrivial regime for this model.  No `axiom`,
+`sorry`, `opaque` or `unsafe` is used; all 88 axiom prints are standard three or
+weaker.  The OTM2 port removes the vacuity (OTM2's `haltAbsorb` is replaced by
+a halt set `{1,2}`, `ctrl ≥ 3` non-absorbing, and per-`m` witness machines
+exist).
+
+**Remaining honest limitations** (none of them gaps in the crossing-sequence
+method):
+
+1. **Vacuity for Paper 1's `OTM`** (the important one): the decision premises
+   `hacc ∧ hrej` are jointly unsatisfiable for `m ≥ 1` (R4.0), so the bound is
+   vacuously true there.  The machinery is model-generic and the non-vacuous
+   statement is the OTM2 port (`paper2/M2B.lean`).
+2. The counting step needs `m ≥ 2·(log₂(2Q+2)+1)+4`; for fixed `Q` this is
+   `m ≥ O(log Q)`, and `palindrome_quadratic_all` removes it at the cost of an
+   additive `O((log Q)²)` term.  The constant is deliberately rough (a factor
+   `2` in `m` and `32` in `N`), not optimised.
+3. The result is for the specific palindrome family `x 1^(2m) x̄` and the
+   one-tape OTM with a Boolean infinite tape, as specified in BRIEF §4; it is
+   not stated for arbitrary languages.
+4. The `∃`-per-input form is left in the uniform-`T` (worst-case) formulation;
+   constructing the finite maximum explicitly would add bookkeeping but no
+   mathematical content.
+

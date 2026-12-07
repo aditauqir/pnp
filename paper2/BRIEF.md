@@ -327,20 +327,27 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07, round 7):** ATTACK1 ✅ (1393 lines; `mcsp_T17` CLOSED —
-`A1A2_refute_pnp (hPnp : PEqualsNP) : False` unconditional, axioms exactly
-[A1, A2-tied, propext, choice, sound]). M2 ✅ machinery + **UNCONDITIONAL
-palindrome bound** (`M2.lean` 1584 lines: `spliceProperty_holds : ∀ m bnd,
-SpliceProperty m bnd` closes Gap A; `palindrome_time_lower`: T ≥
-m/(log₂(2Q+2)+1)−1; 65 axioms all std3, zero Paper-1; kernel checks bite at
-m=7/Q=2/T=1; Gap C resolved via `initConfig` on infinite tapes). Remaining M2:
-the quadratic sum (Hennie Ω(n²/log Q)). M1 ✅ **completed** (`M1B.lean` 654
-lines: `OTM2` + `strictOTM2` B4-impossibility + doubled delimited init +
-`streamingToTiedOneTapeSim` under hK+hU, now **compiled-applied** to the toy
-via `toy_sim_realized`; residual: hU extra, OTM-version `OpenPremise_M1`
+**STATUS (2026-12-07, round 8):** ATTACK1 ✅ (1393 lines; `A1A2_refute_pnp`
+unconditional, axioms [A1, A2-tied, std3]). M2 ✅ machinery + linear bound +
+**QUADRATIC SUM** (`M2.lean` 2127 lines: `palindrome_quadratic : m² ≤
+2·(log₂(2Q+2)+1)·T` for m ≥ 2d+4; `palindrome_quadratic_all` threshold-free;
+`palindrome_quadratic_N : N² ≤ 32d·T`; key lemmas `splice_pal_boundary`
+(all 2m+1 boundaries splice to one tape), `seq_inj_on_boundary`,
+`short_filter_bound`, `boundary_sum_lower`, `sum_crossData_le_time`; exit 0 /
+1979 ms; 88 axiom checks = 75 std3 + 13 axiom-free kernel checks, zero
+Paper-1). **RED-TEAM ROUND 8 — VACUITY ATTACK SUCCEEDS**: `hacc ∧ hrej`
+jointly unsatisfiable for EVERY Paper-1 `OTM`, m ≥ 1 (`haltAbsorb` is a FIELD,
+magnification.lean L339 ⇒ ctrl pinned 0; exhaustive case analysis on delta 0;
+every splice shares a member's prefix + 1-block + false-beyond) ⇒ bounds
+VACUOUS in the nontrivial regime for Paper 1's OTM — honestly labeled (header
+L49–55, report R4.0/R4.4, audit_log round 8, `REDTEAM_M2.md` 172 lines hy4).
+Root cause = barrier B4 again; the repair is OTM2. M1 ✅ completed (`M1B.lean`
+654 lines, `toy_sim_realized`; residual: hU extra, OTM-version `OpenPremise_M1`
 unfixable by B4). Literature/source audits ✅ (vault patch v1.0.1).
-**Next: M2 round 4 — quadratic sum (deepseek); M3 — push crossing sequences
-against MCSP; M4 — probes + main.tex.**
+**IN FLIGHT: M2B (savant) — OTM2 port + kernel-checked non-vacuity witness
+(m=1, 11-control machine, T=5, `decide`).**
+**Next: gate M2B → audit round 9; M3 — push crossing sequences against MCSP;
+M4 — probes + main.tex.**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with

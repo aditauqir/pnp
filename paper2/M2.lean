@@ -41,13 +41,18 @@ Contents, in the order of BRIEF §4:
    `log2_count_short_sequences`: at most `2 * B^(T+1)` pairwise-distinct
    sequences of length `≤ T`, i.e. `log2 K ≤ (T+1)*(log2 B + 1) + 1`.
 
-Honest scope (see `paper2/M2_report.md` §Gaps): items 1–2 are complete; item 3
-is complete as the two phase lemmas plus the no-crossing and single-excursion
-splice theorems; item 4 is complete as the counting/pigeonhole half.  The
-*iterated* splice (composing the phases of two different computations across an
-arbitrary number of alternations, which is what turns the phase lemmas into the
-full "same crossing sequence ⇒ same answer" theorem) and its instantiation for
-the palindrome family are the remaining gap and are not claimed here.
+Honest scope (see `paper2/M2_report.md`): items 1–2 are complete; item 3 is
+complete — the two phase lemmas plus the no-crossing and single-excursion
+splice theorems AND the *iterated* splice (`spliceProperty_holds`, §8); item 4
+is complete as the counting/pigeonhole half and as the quadratic sum of §9.
+
+The resulting lower bounds are unconditional in the axiom sense (std3 only),
+but for Paper 1's `OTM` the decision premises (`hacc`/`hrej` of the palindrome
+theorems) are jointly unsatisfiable for `m ≥ 1`, because of the `haltAbsorb`
+field: ctrl is pinned to `0` through every run, and every splice of two family
+members shares the readable prefix/`1`-block with a member.  The bounds are
+therefore **VACUOUS in the nontrivial regime for this machine model** (see the
+Round-4 report).  The non-vacuous form is the OTM2 port (`paper2/M2B.lean`).
 
 Everything below is unconditional: no `axiom`, `sorry`, `opaque` or `unsafe`,
 and every theorem's axioms are among `propext`, `Classical.choice`, `Quot.sound`.
@@ -1314,9 +1319,8 @@ def palTape (m x : Nat) : Nat → Bool :=
 
 /-- **Gap A, stated precisely as a `Prop`** (not an axiom): two accepting runs with
 equal crossing sequences at `bnd` have their spliced tape accepted.  This is the
-iterated-splice statement; the proven phase lemmas (`leftPhase_lt`,
-`rightPhase_lt`), the invariant `Link` and `crosses_shift` are its proof
-ingredients, but the phase re-alignment induction is not completed in this file. -/
+iterated-splice statement; it is PROVED for every machine and boundary as
+`spliceProperty_holds` immediately below (induction on the crossing sequence). -/
 def SpliceProperty (m : OTM) (bnd : Nat) : Prop :=
   ∀ (f g : Nat → Bool) (tf tg : Nat),
     AcceptsAt m (initConfig f) tf → AcceptsAt m (initConfig g) tg →
@@ -1580,5 +1584,544 @@ theorem rightMachine_crossData_zero :
 #print axioms nodup_lists_length_le
 #print axioms count_short_sequences
 #print axioms log2_count_short_sequences
+
+/-! ## 9. The quadratic sum: from one boundary to `Ω(m²)` -/
+
+/-! ### 9.1 List-sum helpers -/
+
+theorem sublist_sum_le {α : Type} (g : α → Nat) {l1 l2 : List α}
+    (h : List.Sublist l1 l2) : (l1.map g).sum ≤ (l2.map g).sum := by
+  induction h with
+  | slnil => simp
+  | cons x _ ih =>
+      simp only [List.map_cons, List.sum_cons]
+      omega
+  | cons_cons x _ ih =>
+      simp only [List.map_cons, List.sum_cons]
+      omega
+
+theorem length_mul_le_sum_of_forall {α : Type} (g : α → Nat) (c : Nat) :
+    ∀ (s : List α), (∀ x ∈ s, c ≤ g x) → s.length * c ≤ (s.map g).sum
+  | [], _ => by simp
+  | x :: t, h => by
+      have hx : c ≤ g x := h x (by simp)
+      have ht : t.length * c ≤ (t.map g).sum :=
+        length_mul_le_sum_of_forall g c t (fun y hy => h y (by simp [hy]))
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      calc (t.length + 1) * c = t.length * c + c := by rw [Nat.succ_mul]
+        _ ≤ (t.map g).sum + g x := Nat.add_le_add ht hx
+        _ = g x + (t.map g).sum := Nat.add_comm _ _
+
+theorem sum_le_length_mul {α : Type} (f : α → Nat) (c : Nat) :
+    ∀ (s : List α), (∀ x ∈ s, f x ≤ c) → (s.map f).sum ≤ s.length * c
+  | [], _ => by simp
+  | x :: t, h => by
+      have hx : f x ≤ c := h x (by simp)
+      have ht : (t.map f).sum ≤ t.length * c :=
+        sum_le_length_mul f c t (fun y hy => h y (by simp [hy]))
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      calc f x + (t.map f).sum ≤ c + t.length * c := Nat.add_le_add hx ht
+        _ = (t.length + 1) * c := by rw [Nat.succ_mul]; omega
+
+theorem sum_map_le {α : Type} (f h : α → Nat) :
+    ∀ (s : List α), (∀ x ∈ s, f x ≤ h x) → (s.map f).sum ≤ (s.map h).sum
+  | [], _ => by simp
+  | x :: t, hh => by
+      simp only [List.map_cons, List.sum_cons]
+      exact Nat.add_le_add (hh x (by simp))
+        (sum_map_le f h t (fun y hy => hh y (by simp [hy])))
+
+theorem length_mul_le_sum_filter {α : Type} (g : α → Nat) (level : Nat) (s : List α) :
+    (s.filter (fun x => level < g x)).length * (level + 1) ≤ (s.map g).sum := by
+  have h1 : (s.filter (fun x => level < g x)).length * (level + 1)
+      ≤ ((s.filter (fun x => level < g x)).map g).sum :=
+    length_mul_le_sum_of_forall g (level + 1) (s.filter (fun x => level < g x))
+      (fun x hx => Nat.succ_le_of_lt (of_decide_eq_true (List.mem_filter.mp hx).2))
+  have h2 := sublist_sum_le g (List.filter_sublist (p := fun x => level < g x) (l := s))
+  exact Nat.le_trans h1 h2
+
+theorem length_filter_add_length_filter_not {α : Type} (p : α → Bool) :
+    ∀ (s : List α), (s.filter p).length + (s.filter (fun x => !p x)).length = s.length
+  | [] => rfl
+  | x :: t => by
+      have ih := length_filter_add_length_filter_not p t
+      rw [List.filter_cons, List.filter_cons]
+      cases h : p x <;> simp <;> omega
+
+theorem sum_map_add {α : Type} (s : List α) (f g : α → Nat) :
+    (s.map (fun x => f x + g x)).sum = (s.map f).sum + (s.map g).sum := by
+  induction s with
+  | nil => rfl
+  | cons x t ih =>
+      simp only [List.map_cons, List.sum_cons] at *
+      omega
+
+theorem sum_map_zero {α : Type} (s : List α) : (s.map (fun _ => (0 : Nat))).sum = 0 := by
+  induction s with
+  | nil => rfl
+  | cons x t ih => simp [ih]
+
+theorem sum_map_sum_comm {α β : Type} (s : List α) (P : List β) (g : α → β → Nat) :
+    (s.map (fun x => (P.map (g x)).sum)).sum
+      = (P.map (fun p => (s.map (fun x => g x p)).sum)).sum := by
+  induction s with
+  | nil => simp [sum_map_zero]
+  | cons x t ih =>
+      simp only [List.map_cons, List.sum_cons]
+      rw [ih]
+      exact (sum_map_add P (fun p => g x p) (fun p => (t.map (fun x => g x p)).sum)).symm
+
+theorem sum_map_const {α : Type} (s : List α) (c : Nat) :
+    (s.map (fun _ => c)).sum = s.length * c := by
+  induction s with
+  | nil => simp
+  | cons x t ih =>
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      rw [ih, Nat.succ_mul]
+      omega
+
+/-! ### 9.2 The arithmetic of the level `m / (2·(log2 (2Q+2) + 1))` -/
+
+theorem level_arith (d m : Nat) (hd : 1 ≤ d) (hm : 2*d + 4 ≤ m) :
+    d * (m / (2*d) + 1) + 1 ≤ m - 1 := by
+  have hdiv : m / (2*d) * (2*d) ≤ m := Nat.div_mul_le_self m (2*d)
+  have h1 : d * (m/(2*d)) ≤ m/2 := by
+    rw [Nat.le_div_iff_mul_le (by decide : 0 < 2)]
+    have he : (d * (m/(2*d))) * 2 = m/(2*d) * (2*d) := by ac_rfl
+    rw [he]; exact hdiv
+  have h2 : d + 2 ≤ m/2 := by
+    rw [Nat.le_div_iff_mul_le (by decide : 0 < 2)]
+    rw [Nat.add_mul]
+    omega
+  have h3 : m/2 + m/2 ≤ m := by
+    have := Nat.div_mul_le_self m 2
+    omega
+  have hmul : d * (m/(2*d)+1) = d * (m/(2*d)) + d := by rw [Nat.mul_succ]
+  rw [hmul]
+  omega
+
+theorem short_arith (Q m : Nat) (hQ : 1 ≤ Q) (hm : 2 * (Nat.log2 (2*Q+2) + 1) + 4 ≤ m) :
+    2 * (2*Q+2) ^ (m / (2 * (Nat.log2 (2*Q+2)+1)) + 1) ≤ 2 ^ (m - 1) := by
+  let B := 2*Q+2
+  let d := Nat.log2 B + 1
+  have hd : 1 ≤ d := by omega
+  have hBle : B ≤ 2^d := Nat.le_of_lt Nat.lt_log2_self
+  have hlevel : d * (m / (2*d) + 1) + 1 ≤ m - 1 := by
+    exact level_arith d m hd (by dsimp [d]; omega)
+  have hpow : B ^ (m / (2*d) + 1) ≤ 2 ^ (d * (m / (2*d) + 1)) := by
+    calc B ^ (m / (2*d) + 1) ≤ (2^d) ^ (m / (2*d) + 1) := Nat.pow_le_pow_left hBle _
+      _ = 2 ^ (d * (m / (2*d) + 1)) := (Nat.pow_mul 2 d (m / (2*d) + 1)).symm
+  have h2 : 2 * B ^ (m / (2*d) + 1) ≤ 2 ^ (d * (m / (2*d) + 1) + 1) := by
+    have := Nat.mul_le_mul_left 2 hpow
+    calc 2 * B ^ (m / (2*d) + 1) ≤ 2 * 2 ^ (d * (m / (2*d) + 1)) := this
+      _ = 2 ^ (d * (m / (2*d) + 1) + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+  have h3 : 2 ^ (d * (m / (2*d) + 1) + 1) ≤ 2 ^ (m - 1) :=
+    Nat.pow_le_pow_right (by decide : 0 < 2) hlevel
+  exact Nat.le_trans h2 h3
+
+theorem bound_ge (d m : Nat) (hd : 1 ≤ d) :
+    m ≤ 2*d * (m / (2*d) + 1) := by
+  have hdiv := Nat.div_add_mod m (2*d)
+  have hmod := Nat.mod_lt m (by omega : 0 < 2*d)
+  have hmul : 2*d * (m/(2*d)+1) = 2*d*(m/(2*d)) + 2*d := by rw [Nat.mul_succ]
+  rw [hmul]
+  omega
+
+theorem final_arith (d m T : Nat) (hd : 1 ≤ d) (hm : 1 ≤ m)
+    (h : (2*m+1) * (2^(m-1) * (m/(2*d)+1)) ≤ 2^m * T) :
+    m*m ≤ 2*d*T := by
+  have h2m : 2 ^ m = 2 * 2 ^ (m - 1) :=
+    (congrArg (fun e => 2 ^ e) (by omega : m = (m - 1) + 1)).trans
+      (Nat.pow_succ' (m := 2) (n := m - 1))
+  have hpos : 0 < 2^(m-1) := Nat.pow_pos (by decide : 0 < 2)
+  have h1 : (2*m+1) * (m/(2*d)+1) ≤ 2*T := by
+    have hh : ((2*m+1) * (m/(2*d)+1)) * 2^(m-1) ≤ (2*T) * 2^(m-1) := by
+      calc ((2*m+1) * (m/(2*d)+1)) * 2^(m-1)
+          = (2*m+1) * (2^(m-1) * (m/(2*d)+1)) := by ac_rfl
+        _ ≤ 2^m * T := h
+        _ = (2*T) * 2^(m-1) := by rw [h2m]; ac_rfl
+    exact Nat.le_of_mul_le_mul_right hh hpos
+  have h2 : 2 * (m * (m/(2*d)+1)) ≤ 2*T := by
+    have hle : 2 * (m * (m/(2*d)+1)) ≤ (2*m+1) * (m/(2*d)+1) := by
+      have hle' : 2*m ≤ 2*m+1 := by omega
+      calc 2 * (m * (m/(2*d)+1)) = (2*m) * (m/(2*d)+1) := by ac_rfl
+        _ ≤ (2*m+1) * (m/(2*d)+1) := Nat.mul_le_mul_right _ hle'
+    exact Nat.le_trans hle h1
+  have h3 : m * (m/(2*d)+1) ≤ T := Nat.le_of_mul_le_mul_left h2 (by decide : 0 < 2)
+  have h4 := bound_ge d m hd
+  have h5 : m * m ≤ m * (2*d * (m/(2*d)+1)) := Nat.mul_le_mul_left m h4
+  have h6 : m * (2*d * (m/(2*d)+1)) = 2*d * (m * (m/(2*d)+1)) := by ac_rfl
+  have h7 : 2*d * (m * (m/(2*d)+1)) ≤ 2*d*T := Nat.mul_le_mul_left (2*d) h3
+  exact Nat.le_trans (Nat.le_trans h5 (by rw [h6]; exact Nat.le_refl _)) h7
+
+/-! ### 9.3 The time is the sum of the crossing lengths -/
+
+theorem crosses_of_crossStep_ne_nil {m : OTM} {c : OTMConfig} {k bnd : Nat}
+    (h : crossStep m c k bnd ≠ []) : crosses m c k bnd := by
+  unfold crossStep at h
+  by_cases hR : (OTM.runK m c k).head ≤ bnd ∧ bnd < (OTM.runK m c (k + 1)).head
+  · exact Or.inl hR
+  · rw [if_neg hR] at h
+    by_cases hL : (OTM.runK m c (k + 1)).head ≤ bnd ∧ bnd < (OTM.runK m c k).head
+    · exact Or.inr hL
+    · rw [if_neg hL] at h
+      exact absurd rfl h
+
+theorem sum_eq_zero_of_forall {α : Type} (f : α → Nat) :
+    ∀ (s : List α), (∀ x ∈ s, f x = 0) → (s.map f).sum = 0
+  | [], _ => rfl
+  | x :: t, h => by
+      simp only [List.map_cons, List.sum_cons]
+      rw [h x (by simp), sum_eq_zero_of_forall f t (fun y hy => h y (by simp [hy]))]
+
+theorem crossStep_sum_le_one (m : OTM) (c : OTMConfig) (k : Nat) :
+    ∀ (P : List Nat), P.Nodup →
+      (P.map (fun p => (crossStep m c k p).length)).sum ≤ 1 := by
+  intro P
+  induction P with
+  | nil => intro _; simp
+  | cons p t ih =>
+      intro hnd
+      rw [List.nodup_cons] at hnd
+      obtain ⟨hpt, hndt⟩ := hnd
+      rw [List.map_cons, List.sum_cons]
+      have iht := ih hndt
+      have hlen := crossStep_length_le m c k p
+      by_cases hp0 : (crossStep m c k p).length = 0
+      · rw [hp0]; omega
+      · have hp1 : (crossStep m c k p).length = 1 := by omega
+        rw [hp1]
+        have hz : (t.map (fun q => (crossStep m c k q).length)).sum = 0 := by
+          refine sum_eq_zero_of_forall (fun q => (crossStep m c k q).length) t ?_
+          intro q hq
+          by_cases hq0 : (crossStep m c k q).length = 0
+          · exact hq0
+          · exfalso
+            have hqc : crosses m c k q :=
+              crosses_of_crossStep_ne_nil (by intro hh; exact hq0 (by rw [hh]; rfl))
+            have hpc : crosses m c k p :=
+              crosses_of_crossStep_ne_nil (by intro hh; rw [hh] at hp1; simp at hp1)
+            have hpq : p = q := (crosses_unique hqc hpc).symm
+            rw [← hpq] at hq
+            exact hpt hq
+        rw [hz]; omega
+
+theorem sum_crossData_le_time (m : OTM) (c : OTMConfig) :
+    ∀ (K : Nat) (P : List Nat), P.Nodup →
+      (P.map (fun p => (crossData m c K p).length)).sum ≤ K
+  | 0, P, _ => by simp [crossData, sum_map_zero]
+  | K + 1, P, hnd => by
+      have ih := sum_crossData_le_time m c K P hnd
+      have hstep := crossStep_sum_le_one m c K P hnd
+      simp only [crossData_succ, List.length_append]
+      rw [sum_map_add]
+      omega
+
+/-! ### 9.4 The `2m+1` boundaries of the `1`-block -/
+
+/-- The `2m+1` boundaries `m-1, m, …, 3m-1` inside the `1`-block of `palTape`. -/
+def palBoundaries (m : Nat) : List Nat :=
+  (List.range (2 * m + 1)).map (fun i => m - 1 + i)
+
+theorem palBoundaries_length (m : Nat) : (palBoundaries m).length = 2 * m + 1 := by
+  simp [palBoundaries]
+
+theorem palBoundaries_nodup (m : Nat) : (palBoundaries m).Nodup :=
+  nodup_map (fun i => m - 1 + i) (List.range (2 * m + 1)) List.nodup_range
+    (fun i _ j _ h => by omega)
+
+theorem mem_palBoundaries {m p : Nat} (hp : p ∈ palBoundaries m) :
+    m - 1 ≤ p ∧ p ≤ 3 * m - 1 := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp
+  rw [List.mem_range] at hi
+  omega
+
+/-! ### 9.5 The level and the per-boundary crossing length -/
+
+/-- The threshold level used in the counting argument. -/
+def palLevel (Q m : Nat) : Nat := m / (2 * (Nat.log2 (2 * Q + 2) + 1))
+
+/-- The number of crossings of `p` in the accepting run of `x`. -/
+def palSeqLen (mm : OTM) (m : Nat) (tfOf : Nat → Nat) (p x : Nat) : Nat :=
+  (crossData mm (initConfig (palTape m x)) (tfOf x) p).length
+
+/-! ### 9.6 The splice tape is boundary-independent on the `1`-block -/
+
+theorem palTape_of_block (m x k : Nat) (h1 : m ≤ k) (h2 : k < 3 * m) :
+    palTape m x k = true := by
+  unfold palTape
+  rw [if_neg (by omega), if_pos h2]
+
+theorem splice_pal_boundary (m x y p : Nat) (hp1 : m - 1 ≤ p) (hp2 : p ≤ 3 * m - 1) :
+    splice (palTape m x) (palTape m y) p
+      = splice (palTape m x) (palTape m y) (2 * m) := by
+  funext k
+  by_cases hkp : k ≤ p
+  · rw [splice_le hkp]
+    by_cases hk2 : k ≤ 2 * m
+    · rw [splice_le hk2]
+    · rw [splice_gt (by omega)]
+      have h1 : m ≤ k := by omega
+      have h2 : k < 3 * m := by omega
+      rw [palTape_of_block m x k h1 h2, palTape_of_block m y k h1 h2]
+  · rw [splice_gt (by omega)]
+    by_cases hk2 : k ≤ 2 * m
+    · rw [splice_le hk2]
+      have h1 : m ≤ k := by omega
+      have h2 : k < 3 * m := by omega
+      rw [palTape_of_block m x k h1 h2, palTape_of_block m y k h1 h2]
+    · rw [splice_gt (by omega)]
+
+/-! ### 9.7 Injectivity of the boundary sequences -/
+
+theorem seq_inj_on_boundary (mm : OTM) (m : Nat) (tfOf : Nat → Nat)
+    (haccAt : ∀ x, x < 2 ^ m → AcceptsAt mm (initConfig (palTape m x)) (tfOf x))
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1)
+    (p : Nat) (hp1 : m - 1 ≤ p) (hp2 : p ≤ 3 * m - 1) :
+    ∀ x < 2 ^ m, ∀ y < 2 ^ m,
+      crossData mm (initConfig (palTape m x)) (tfOf x) p
+        = crossData mm (initConfig (palTape m y)) (tfOf y) p → x = y := by
+  intro x hx y hy heq
+  by_cases hxy : x = y
+  · exact hxy
+  · exfalso
+    obtain ⟨t, ht⟩ := spliceProperty_holds mm p (palTape m x) (palTape m y)
+      (tfOf x) (tfOf y) (haccAt x hx) (haccAt y hy) heq
+    rw [splice_pal_boundary m x y p hp1 hp2] at ht
+    exact hrej x y hx hy hxy ⟨t, ht⟩
+
+/-! ### 9.8 At most half of the inputs are short at any boundary -/
+
+theorem short_filter_bound (mm : OTM) (m : Nat) (tfOf : Nat → Nat)
+    (haccAt : ∀ x, x < 2 ^ m → AcceptsAt mm (initConfig (palTape m x)) (tfOf x))
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1)
+    (hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m)
+    (p : Nat) (hp1 : m - 1 ≤ p) (hp2 : p ≤ 3 * m - 1) :
+    ((List.range (2 ^ m)).filter
+        (fun x => ! decide (palLevel mm.states m < palSeqLen mm m tfOf p x))).length
+      ≤ 2 ^ (m - 1) := by
+  let level := palLevel mm.states m
+  let s := List.range (2 ^ m)
+  let seq : Nat → List (Nat × Nat) :=
+    fun x => crossData mm (initConfig (palTape m x)) (tfOf x) p
+  let short := s.filter (fun x => ! decide (level < palSeqLen mm m tfOf p x))
+  have hshort_mem : ∀ x ∈ short, palSeqLen mm m tfOf p x ≤ level := by
+    intro x hx
+    have hx' := (List.mem_filter.mp hx).2
+    by_cases h : level < palSeqLen mm m tfOf p x
+    · simp [h] at hx'
+    · omega
+  have hshort_nd : short.Nodup := by
+    show (s.filter (fun x => ! decide (level < palSeqLen mm m tfOf p x))).Nodup
+    exact List.Sublist.nodup List.filter_sublist List.nodup_range
+  have hseq_nd : (short.map seq).Nodup := by
+    refine nodup_map seq short hshort_nd ?_
+    intro x hx y hy heq
+    have hxmem : x < 2 ^ m := by
+      have hh := (List.mem_filter.mp hx).1
+      simpa [s] using (List.mem_range.mp hh)
+    have hymem : y < 2 ^ m := by
+      have hh := (List.mem_filter.mp hy).1
+      simpa [s] using (List.mem_range.mp hh)
+    exact seq_inj_on_boundary mm m tfOf haccAt hrej p hp1 hp2 x hxmem y hymem heq
+  have hentry : ∀ l ∈ short.map seq, ∀ a ∈ l, a.1 < mm.states ∧ a.2 < 2 := by
+    intro l hl a ha
+    obtain ⟨x, _hx, rfl⟩ := List.mem_map.mp hl
+    exact ⟨crossData_ctrl_lt (m := mm) (c := initConfig (palTape m x))
+        (by show (0 : Nat) < mm.states; exact mm.statesPos) (tfOf x) p a ha,
+      crossData_dir_lt (m := mm) (c := initConfig (palTape m x)) (tfOf x) p a ha⟩
+  have hlen : ∀ l ∈ short.map seq, l.length ≤ level := by
+    intro l hl
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hl
+    exact hshort_mem x hx
+  have hcount : short.length ≤ 2 * (2 * mm.states + 2) ^ (level + 1) :=
+    pigeonhole_crossing_sequences (Q := mm.states) (T := level)
+      (short.map seq) (by rw [List.length_map]) hseq_nd hentry hlen
+  have harith : 2 * (2 * mm.states + 2) ^ (level + 1) ≤ 2 ^ (m - 1) := by
+    simpa [level, palLevel] using
+      short_arith mm.states m (by have := mm.statesPos; omega) hm
+  show short.length ≤ 2 ^ (m - 1)
+  exact Nat.le_trans hcount harith
+
+/-! ### 9.9 The per-boundary lower bound on the total crossing length -/
+
+theorem boundary_sum_lower (mm : OTM) (m : Nat) (tfOf : Nat → Nat)
+    (haccAt : ∀ x, x < 2 ^ m → AcceptsAt mm (initConfig (palTape m x)) (tfOf x))
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1)
+    (hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m)
+    (p : Nat) (hp1 : m - 1 ≤ p) (hp2 : p ≤ 3 * m - 1) :
+    2 ^ (m - 1) * (palLevel mm.states m + 1)
+      ≤ ((List.range (2 ^ m)).map (fun x => palSeqLen mm m tfOf p x)).sum := by
+  let level := palLevel mm.states m
+  let s := List.range (2 ^ m)
+  let long := s.filter (fun x => level < palSeqLen mm m tfOf p x)
+  let short := s.filter (fun x => ! decide (level < palSeqLen mm m tfOf p x))
+  have hshort : short.length ≤ 2 ^ (m - 1) := by
+    simpa [short, s, level] using short_filter_bound mm m tfOf haccAt hrej hm p hp1 hp2
+  have hpart0 : long.length + short.length = s.length := by
+    simpa [long, short] using
+      length_filter_add_length_filter_not
+        (fun x => decide (level < palSeqLen mm m tfOf p x)) s
+  have hpart : short.length + long.length = s.length := by omega
+  have hlen_s : s.length = 2 ^ m := by simp [s]
+  have h2m : 2 ^ m = 2 * 2 ^ (m - 1) :=
+    (congrArg (fun e => 2 ^ e) (by omega : m = (m - 1) + 1)).trans
+      (Nat.pow_succ' (m := 2) (n := m - 1))
+  have hlong : 2 ^ (m - 1) ≤ long.length := by omega
+  have hsum_long : long.length * (level + 1)
+      ≤ (s.map (fun x => palSeqLen mm m tfOf p x)).sum := by
+    simpa [long] using
+      length_mul_le_sum_filter (fun x => palSeqLen mm m tfOf p x) level s
+  have hc : 2 ^ (m - 1) * (level + 1) ≤ long.length * (level + 1) :=
+    Nat.mul_le_mul_right _ hlong
+  exact Nat.le_trans hc hsum_long
+
+/-! ### 9.10 The quadratic lower bound -/
+
+/-- **The quadratic lower bound.**  A machine with `states` controls that accepts
+every member `x 1^(2m) x̄` (`x < 2^m`) within `T` steps and rejects every splice
+`x 1^(2m) ȳ` of two distinct members satisfies
+
+  `m^2 ≤ 2·(log2 (2·states+2) + 1)·T`,
+
+i.e. `T ≥ m^2 / (2·(log2 (2·states+2)+1))`.  The hypothesis on `m` is the
+threshold `2·(log2 (2·states+2)+1) + 4 ≤ m` needed for the counting step. -/
+theorem palindrome_quadratic (mm : OTM) (m T : Nat)
+    (hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    m * m ≤ 2 * (Nat.log2 (2 * mm.states + 2) + 1) * T := by
+  classical
+  let tfOf : Nat → Nat := fun x => if h : x < 2 ^ m then (hacc x h).choose else 0
+  have htf_le : ∀ x (hx : x < 2 ^ m), tfOf x ≤ T := by
+    intro x hx
+    have e : tfOf x = (hacc x hx).choose := by unfold tfOf; rw [dif_pos hx]
+    rw [e]
+    exact (hacc x hx).choose_spec.1
+  have haccAt : ∀ x (hx : x < 2 ^ m), AcceptsAt mm (initConfig (palTape m x)) (tfOf x) := by
+    intro x hx
+    have e : tfOf x = (hacc x hx).choose := by unfold tfOf; rw [dif_pos hx]
+    rw [e]
+    exact (hacc x hx).choose_spec.2
+  let s := List.range (2 ^ m)
+  let P := palBoundaries m
+  let g : Nat → Nat → Nat := fun x p => palSeqLen mm m tfOf p x
+  let c : Nat := 2 ^ (m - 1) * (palLevel mm.states m + 1)
+  have hper : ∀ p ∈ P, c ≤ (s.map (fun x => g x p)).sum := by
+    intro p hp
+    obtain ⟨hp1, hp2⟩ := mem_palBoundaries hp
+    exact boundary_sum_lower mm m tfOf haccAt hrej hm p hp1 hp2
+  have hPnd : P.Nodup := palBoundaries_nodup m
+  have hPlen : P.length = 2 * m + 1 := palBoundaries_length m
+  have hlower : (P.map (fun _ => c)).sum
+      ≤ (P.map (fun p => (s.map (fun x => g x p)).sum)).sum :=
+    sum_map_le (fun _ => c) (fun p => (s.map (fun x => g x p)).sum) P hper
+  have hswap : (P.map (fun p => (s.map (fun x => g x p)).sum)).sum
+      = (s.map (fun x => (P.map (fun p => g x p)).sum)).sum :=
+    (sum_map_sum_comm s P g).symm
+  have hxbound : ∀ x, (P.map (fun p => g x p)).sum ≤ tfOf x := by
+    intro x
+    exact sum_crossData_le_time mm (initConfig (palTape m x)) (tfOf x) P hPnd
+  have hupper : (s.map (fun x => (P.map (fun p => g x p)).sum)).sum
+      ≤ (s.map tfOf).sum :=
+    sum_map_le (fun x => (P.map (fun p => g x p)).sum) tfOf s (fun x _ => hxbound x)
+  have hupper2 : (s.map tfOf).sum ≤ s.length * T :=
+    sum_le_length_mul tfOf T s (fun x hx => by
+      have hxr : x ∈ List.range (2 ^ m) := by simpa [s] using hx
+      exact htf_le x (List.mem_range.mp hxr))
+  have hmain : (P.map (fun _ => c)).sum ≤ 2 ^ m * T := by
+    calc (P.map (fun _ => c)).sum
+        ≤ (P.map (fun p => (s.map (fun x => g x p)).sum)).sum := hlower
+      _ = (s.map (fun x => (P.map (fun p => g x p)).sum)).sum := hswap
+      _ ≤ (s.map tfOf).sum := hupper
+      _ ≤ s.length * T := hupper2
+      _ = 2 ^ m * T := by rw [show s.length = 2 ^ m from by simp [s]]
+  have hquad : (2 * m + 1) * c ≤ 2 ^ m * T := by
+    have hsum : (P.map (fun _ => c)).sum = (2 * m + 1) * c := by
+      rw [sum_map_const, hPlen]
+    rw [← hsum]
+    exact hmain
+  have hd : 1 ≤ Nat.log2 (2 * mm.states + 2) + 1 := by omega
+  have hm1 : 1 ≤ m := by omega
+  exact final_arith (Nat.log2 (2 * mm.states + 2) + 1) m T hd hm1
+    (by simpa [c, palLevel] using hquad)
+
+/-- **The quadratic lower bound without a threshold on `m`**: the same
+hypotheses give
+`m^2 ≤ 2·(log2 (2·states+2)+1)·T + (2·(log2 (2·states+2)+1)+4)^2`,
+which is `T ≥ m^2/(2·(log2 (2·states+2)+1)) − O((log Q)^2)`. -/
+theorem palindrome_quadratic_all (mm : OTM) (m T : Nat)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    m * m ≤ 2 * (Nat.log2 (2 * mm.states + 2) + 1) * T
+      + (2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4)
+        * (2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4) := by
+  by_cases hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m
+  · have h := palindrome_quadratic mm m T hm hacc hrej
+    omega
+  · have hmle : m ≤ 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 := by omega
+    have hsq : m * m
+        ≤ (2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4)
+          * (2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4) :=
+      Nat.mul_le_mul hmle hmle
+    omega
+
+/-- **The quadratic lower bound in the input length `N = 4m`**:
+`N^2 ≤ 32·(log2 (2·states+2)+1)·T`, i.e. `T ≥ N^2/(32·(log2 (2Q+2)+1))`. -/
+theorem palindrome_quadratic_N (mm : OTM) (m T : Nat)
+    (hm : 2 * (Nat.log2 (2 * mm.states + 2) + 1) + 4 ≤ m)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    (4 * m) * (4 * m) ≤ 32 * (Nat.log2 (2 * mm.states + 2) + 1) * T := by
+  have h := palindrome_quadratic mm m T hm hacc hrej
+  have h16 : (4 * m) * (4 * m) = 16 * (m * m) := by ac_rfl
+  have e2 : 16 * (2 * (Nat.log2 (2 * mm.states + 2) + 1) * T)
+      = 32 * (Nat.log2 (2 * mm.states + 2) + 1) * T := by
+    rw [← Nat.mul_assoc, ← Nat.mul_assoc]
+  rw [h16]
+  calc 16 * (m * m) ≤ 16 * (2 * (Nat.log2 (2 * mm.states + 2) + 1) * T) :=
+        Nat.mul_le_mul_left 16 h
+    _ = 32 * (Nat.log2 (2 * mm.states + 2) + 1) * T := e2
+
+/-- **Red team: the quadratic bound bites at `m = 10`, `states = 2`, `T = 16`.**
+With `Q = 2` one has `log2 (2Q+2) = log2 6 = 2`, so the threshold is `10` and
+the bound reads `100 ≤ 6T`; `T = 16` fails (`100 > 96`). -/
+theorem quadratic_bites : ¬ (10 * 10 ≤ 2 * (Nat.log2 (2 * 2 + 2) + 1) * 16) := by decide
+
+/-- **Red team: and `T = 17` is consistent** (`100 ≤ 6·17 = 102`). -/
+theorem quadratic_met : 10 * 10 ≤ 2 * (Nat.log2 (2 * 2 + 2) + 1) * 17 := by decide
+
+/-- **Red team: the threshold at `Q = 2` is exactly `10`.** -/
+theorem quadratic_threshold : 2 * (Nat.log2 (2 * 2 + 2) + 1) + 4 = 10 := by decide
+
+#print axioms sublist_sum_le
+#print axioms length_mul_le_sum_filter
+#print axioms sum_map_sum_comm
+#print axioms level_arith
+#print axioms short_arith
+#print axioms bound_ge
+#print axioms final_arith
+#print axioms crosses_of_crossStep_ne_nil
+#print axioms crossStep_sum_le_one
+#print axioms sum_crossData_le_time
+#print axioms palBoundaries_nodup
+#print axioms mem_palBoundaries
+#print axioms palTape_of_block
+#print axioms splice_pal_boundary
+#print axioms seq_inj_on_boundary
+#print axioms short_filter_bound
+#print axioms boundary_sum_lower
+#print axioms palindrome_quadratic
+#print axioms palindrome_quadratic_all
+#print axioms palindrome_quadratic_N
+#print axioms quadratic_bites
+#print axioms quadratic_met
+#print axioms quadratic_threshold
 
 end M2

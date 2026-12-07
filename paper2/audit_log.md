@@ -508,4 +508,67 @@ unconditional — Build 2's first concrete unconditional OTM lower bound.
 - No P=NP claim yet (M2 is the lower-bound machinery; the Paper 1 chain still
   needs the MCSP push, M3).
 
+## Round 8 — M2 red-team: the vacuity attack SUCCEEDS (hy4-flash audit + main-agent primary-source verification, 2026-12-07)
+
+- **Auditor**: hy4-flash (fresh red-team session; signatures + `#print axioms` only)
+  → `paper2/REDTEAM_M2.md`. Six attacks on `palindrome_bound_uncond` /
+  `palindrome_time_lower` (the round-7 unconditional bound).
+- **Attack 8.A (vacuity of hacc ∧ hrej) — BREAKS (decisive).** Claim: the premises
+  are jointly UNSATISFIABLE for every Paper-1 `OTM` and every m ≥ 1, so the bound
+  is true but vacuous in the nontrivial regime. hy4 brute force: 2916 two-rule
+  machines, 0 satisfiers at m=1,2,3; only m=0 is satisfiable (hrej vacuous,
+  bound the tautology 1 ≤ …).
+- **Main-agent primary-source verification** (auditor reports are audited too):
+  - `haltAbsorb` is a FIELD of Paper 1's `OTM` structure (magnification.lean
+    L339: `∀ c bit, 1 ≤ c → c < states → (delta c bit).1 = c`) — not a property
+    of a special machine. Every OTM has it ⇒ ctrl is pinned to 0 during any run
+    (`tick_ctrl_absorb`, `runK_ctrl_halt_eq`) ⇒ for `AcceptsAt` the FIRST
+    ctrl ≠ 0 output must be exactly 1.
+  - Exhaustive case analysis on (delta 0 false, delta 0 true) ∈ {0,1,≥2}²
+    (independent of hy4; covers writes/moves):
+    - some output ≥ 2: member x=0 (resp. x=2^m−1) reads cell 0 at step 1 →
+      absorbed at ctrl ≥ 2 ≠ 1 → hacc fails;
+    - both = 1: accept at step 1 from ANY tape → every splice accepts → hrej fails;
+    - (1,0) accept-on-0: hacc forces delta 0 true to be *productive* on 1 (else
+      member x=1^m never accepts — loops on cell 0). Productive = move right
+      toward the 1-block, or write a readable 0. EVERY splice x 1^{2m} ȳ shares
+      cell 0 + the entire 1-block + false-beyond-4m with its member ⇒ the same
+      productive walk accepts it ⇒ hrej fails;
+    - (0,1) accept-on-1: symmetric (splice x[0]=1 accepts at step 1; x[0]=0
+      walks right into the 1-block).
+  - Root cause = barrier **B4** (M1 round 1): absorbing halts ⇒ no running state
+    in ctrl ≥ 1 ⇒ delta 0's two outputs decide everything ⇒ the uniform 1-block
+    + false-beyond structure makes the accept trigger forceable from every
+    splice. **The premises are unsatisfiable, not the proofs**: M2's only
+    `haltAbsorb` use is the `rightMachine` sanity check (M2.lean L1486–1492);
+    the splice/crossing/counting core is machine-generic.
+- **Attacks 8.B–8.F**: (B) cheap machine — subsumed by A. (C) counting alphabet
+  — CONFIRMED minor: crossData entries are (arrival ctrl < Q, direction < 2) ⇒
+  ≤ 2Q per position; the bound's 2(2Q+2)^{T+1} is valid but ~9× looser at Q=2
+  (sharpening optional, noted for M2B). (D) hidden weakenings — CONFIRMED sound:
+  `AcceptsAt` really is first-halt-accept; `states` is the true bound; hrej
+  geometry is x 1^{2m} ȳ; reject-all fails hacc, accept-all fails hrej.
+  (E) arithmetic — CONFIRMED: m=3 does not bite (8 ≤ 12 even at T=0); m=4,5,6
+  at T=1 give 16/32/64 ≤ 72; first bite m=7, T=1 (128 > 72) — but vacuous per A.
+  (F) misc: T=0 escape (vacuous per A); stale header comment L44–50 still calls
+  the iterated splice an unclaimed gap despite §8 → fix dispatched to deepseek.
+- **Verdict**: M2 rounds 1–3 theorems: TRUE, std3 axioms, **VACUOUS for m ≥ 1
+  in Paper 1's OTM** (premises jointly unsatisfiable). Not hidden — labeled
+  here, in `REDTEAM_M2.md`, and (via the round-6 addendum) in M2_report round 4.
+- **Repair dispatched (parallel, 2 lanes)**:
+  - **deepseek (M2.lean, round 4)**: completes the quadratic sum WITH honest
+    vacuity labeling + fixes the stale header. Machine-generic ⇒ portable.
+  - **savant (M2B.lean, new lane)**: the OTM2 port — `AcceptsAt2` = first halt
+    is ctrl 1; OTM2's `haltAbsorb` covers only {1,2}; ctrl ≥ 3 is non-absorbing
+    and carries state ⇒ the acceptance decision is DEFERRED ⇒ the premises
+    become satisfiable — plus the **non-vacuity witness**: an explicit 11-control
+    OTM2 machine for m=1 (accepts {0110, 1111}, rejects {0111, 1110}, T=5) with
+    kernel-checked `mm1_hacc` / `mm1_hrej` / `m2_premises_nonvacuous` by
+    `decide` — the anti-vacuity certificate. Stretch: per-m witness (ctrl
+    remembers x ∈ {0,1}^m; states2 = O(2^m·m)).
+- **Status**: round 8 closes with a red-team SUCCESS against M2's regime — the
+  second after round 0's B3 against Paper 1's axiom set; both logged per Build 2
+  §"Sub-Agent Loop". Next gates: M2_report round 4 (deepseek) + M2B (savant)
+  → audit round 9.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
