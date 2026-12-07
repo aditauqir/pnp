@@ -338,6 +338,11 @@ New `#print axioms` (phase A):
   sequences (empty or one `(ctrl < Q, dir < 2)`).
 * **`onePass2_palindrome_bound`** — `2^m ≤ 1 + 2Q`, constant in `m` and `T`.
 * `onePass2_palindrome_log` — `m ≤ log₂(1 + 2Q)`.
+* Parity (round-13, hy4 attack 1(d)): `2^m` even vs `1+2Q` odd ⇒ equality
+  impossible; the bound is equivalent to `Q ≥ 2^{m−1}` — machine-checked as
+  `onePass2_states_lower`.  Not tight, but asymptotically close to a
+  hardwiring construction (`Q = O(m·2^m)`); no O(1)-state machine can
+  satisfy the premises for growing `m`.
 * `onePass2_palindrome_bound_T` — `2^m ≤ 1 + (T+1)·2Q` (the weaker form the
   BRIEF anticipates; no linear-in-`m` content: the sharp form is constant).
 * Instance table (`#print` verified):
@@ -362,12 +367,22 @@ def tableArray (f : Nat → Bool) (n : Nat) : Array Bool := (tableOf f n).toArra
 theorem tableArray_size : (tableArray f n).size = 2^n
 theorem mcsp_tableArray_iff : MCSP n s (tableArray f n) ↔ ∃ gs, ... = (tableOf f n).getD r false
 def McspSpliceHard (n s m : Nat) : Prop :=
-  ∀ x y < 2^m, x ≠ y → ∀ p < 4m,
+  ∀ x y < 2^m, x ≠ y → ∀ p ≤ 2m,
     ¬ MCSP n s (tableArray (M2B.splice (M2B.palTape m x) (M2B.palTape m y) p) n)
 ```
 
 `McspSpliceHard` is a **`def ... : Prop`, never an axiom**.  The `mcsp_tableArray_iff`
 bridge is the List/`Nat → Bool`/`Array` conversion.
+
+**Round-13 fix (hy4 attack 3).**  The original range `p < 4m` was
+self-defeating: at `p = 4m−1` the splice *is* the member `palTape m x`
+(cells `≥ 4m` are false in both tapes — kernel-checked `collapse_m1` /
+`collapse_m2`, m=1,2), and at `p = 4m−2` it collapses whenever `x₀ = y₀`
+(`collapse4m2`; at `p = 4m−2` with `x₀ ≠ y₀` it is still genuinely cross —
+`cross4m2_cell7`).  The range `p ≤ 2m` is the genuine cross region: the
+splice differs from member `x` on the reversed block (`rev y ≠ rev x`) and
+from member `y` on the bit block (kernel-checked `cross_p2m_ne_member_x/y`),
+and it is exactly the boundary the crossing machinery works at (`bnd = 2m`).
 
 **Stall verdicts (S1–S3): all three are stated in this report; none is
 formalized.**  The formalized part of item 3 is only the predicate + bridge.
@@ -448,6 +463,24 @@ New phase-B/`McspSpliceHard` prints:
 'M3.tableArray_size' depends on axioms: [propext]
 'M3.mcsp_tableArray_iff' depends on axioms: [propext]
 ```
+
+### R3.4 Round-13 fix log (main agent, after hy4's `REDTEAM_M3B.md`)
+
+All five fixes applied; re-gated (see `audit_log.md` round 13):
+
+1. `McspSpliceHard`: quantifier `p < 4m` → `p ≤ 2m` (member collapse at
+   `p = 4m−1`, conditional collapse at `p = 4m−2`; genuine-cross witnesses
+   kernel-checked at m=2).
+2. `onePass2_states_lower : 2^(m−1) ≤ mm.states` added (parity form of the
+   1-pass bound; `omega` + `Nat.pow_succ`).
+3. `hard_table_sRat` docstring: `hn2` labelled *semantic* (unused in the
+   proof term; `hn2 ⇒ hn` only for b ≥ 4).
+4. M3 header: stale "model-independent (no OTM2/M2B dependency)" → the
+   import chain M3 → M2B → M1B → Paper 1, counting core uses Paper 1 only.
+5. M1C significance labelled (report + audit log): the additive bound is
+   honest but `openPremise_M1_add_implies_target` is the identity
+   `h s M hK`; `hK` remains genuine; **M1C is not a step into the
+   ¬PEqualsNP chain** and does not replace axiom A2.
 
 ---
 

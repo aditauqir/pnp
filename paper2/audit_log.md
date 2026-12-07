@@ -783,4 +783,60 @@ unconditional — Build 2's first concrete unconditional OTM lower bound.
   splices reject ≤ 8; cs injective (4 ≥ 2^m) + 1-pass; palTape palindromes
   m=1..3; 16 distinct tapes.
 
+## Round 13 — M3 round-2 + M1C red-team: one quantifier break, fixed (hy4 audit + main-agent verification, 2026-12-07)
+
+- **M3 round-2 + M1C red-team (hy4, continuing session) → `REDTEAM_M3B.md`**
+  (173 lines, 5 attacks). Verdicts:
+  - **A1 `onePass2_palindrome_bound` — FAILS TO BREAK**: OnePass2 ⇒ head
+    monotone ⇒ cs length ≤ 1; `nodup_short_one_le` counts exactly 1+2Q;
+    injection via `spliceProperty_holds2`; mm1/mm2 genuinely 1-pass (delta
+    tables + probe 44/44); premises non-vacuous (2≤23, 4≤71); Q ≥ 4 for any
+    satisfier (round-9 A1 reconfirmed). **TIGHTNESS BREAKS (parity)**: 2^m
+    even vs 1+2Q odd ⇒ equality impossible; effective bound Q ≥ 2^{m−1}.
+  - **A2 phase A — FAILS TO BREAK**: all round-11 fixes in place; caveats:
+    `hn2` unused in `hard_table_sRat`'s proof term (semantic: existence
+    follows from counting alone; hn2 is the µ-slice reading) and `hn2 ⇒ hn`
+    only for b ≥ 4 (b ∈ {2,3} need both). Main agent confirmed: the proof
+    term at L949 is `exists_hard_table ... (counting_ineq_sRat b n hb hn)`.
+  - **A3 bridge — FAILS TO BREAK** (tableArray lands on Paper 1's
+    `Array Bool`); **`McspSpliceHard` BREAKS**: `∀ p < 4m` includes
+    `p = 4m−1` where the splice IS the member `palTape m x` (cells ≥ 4m
+    false in both tapes) — self-defeating when members are easy (the hacc
+    side). hy4's alternative `p+1 < 4m` is ALSO insufficient: `p = 4m−2`
+    collapses conditionally when `x₀ = y₀`. Main-agent kernel checks (all
+    [propext], bounded-decide form): `collapse_m1`, `collapse_m2`,
+    `collapse4m2` (p=4m−2 collapses for x=1,y=3), `cross4m2_cell7`
+    (p=4m−2 genuine when x₀≠y₀), `cross_p2m_ne_member_x/y` (p=2m genuinely
+    cross: cell 6 rev-region vs member x, cell 0 bits vs member y). No
+    combined hacc∧McspSpliceHard theorem exists yet (Phase C is scaffolding
+    + report S1–S3), so the break is of the def's intended MEANING, not a
+    live vacuity — but M4 must not use it as a premise unfixed.
+  - **A4 M1C — FAILS TO BREAK arithmetically** (two_mul_add_two_le,
+    mul_at_zero_iff, add_le_double_mul all correct); significance caveat:
+    `openPremise_M1_add_implies_target` is literally `h s M hK`; hK genuine;
+    **M1C delivers no new step into the ¬PEqualsNP chain** — do not present
+    it as closing the magnification gap or replacing A2.
+  - **A5 interface — FAILS TO BREAK**: M3→M2B→M1B→paper1, M1C→M1B; all new
+    predicates `def … : Prop`; only stale M3 header L10 ("no OTM2/M2B
+    dependency" vs L1 import).
+- **Fixes applied (main agent, 5)**: (1) `McspSpliceHard` quantifier
+  `p < 4m` → **`p ≤ 2m`** (the genuine cross region: differs from member x
+  on rev block, from member y on bit block; = the crossing machinery's
+  `bnd = 2m`) + docstring with the collapse facts; (2) new
+  **`onePass2_states_lower : 2^(m−1) ≤ mm.states`** (parity form, omega +
+  `Nat.pow_succ` + `Nat.succ_eq_add_one` + `Nat.sub_add_cancel`); (3)
+  `hard_table_sRat` docstring: hn2 labelled semantic; (4) M3 header fixed
+  (import chain + hn2 in the instantiation note); (5) `M3_report.md` §R3.2
+  quoted def + round-13 fix paragraph + §R3.1 parity bullet + **§R3.4 fix
+  log** (incl. the M1C significance label).
+- **Re-gate**: `lean -o paper2\M3.olean` → EXIT 0 / 1714 ms; 0 errors; 48
+  axiom outputs; unique = {propext, Classical.choice, Quot.sound};
+  `onePass2_states_lower` = std3; 1402 lines. First attempt failed on
+  `Nat.sub_add_cancel` pattern vs `(m−1).succ` — fixed with the
+  `Nat.succ_eq_add_one` bridge (documented in the proof).
+- **Verdict**: M3 round 2 + M1C cleared for M4. All gated theorems survive;
+  no vacuity, no false counting, no axiom leakage. Remaining open frontier
+  (unchanged): `McspSpliceHard` at the sRat regime — CHMY's local PRG/HSG
+  route (Def. 13, Lemmas 14–15); Prop. 8's counting source = Shannon 1949.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->

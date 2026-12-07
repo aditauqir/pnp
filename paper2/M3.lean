@@ -7,9 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 Paper 2 — M3 (regime formalization): the sRat slice of the CHMY/MCSP curve.
 
-This file is *model-independent* (only `paper1.magnification`; no OTM2/M2B
-dependency).  It formalizes the arithmetic and counting part of Build-2 M3
-item 2:
+This file imports `paper2.M2B` (→ M1B → Paper 1).  The counting core
+(§§1–2) uses only Paper 1's definitions; the OTM2 one-pass regime (§3) and
+the MCSP splice bridge (§4) sit on top of M2B.  It formalizes the arithmetic
+and counting part of Build-2 M3 item 2:
 
 * `sRat 1 b n = max n (2^{ceil(n/b)})`: the max-inactive threshold, the
   exponent sandwich, and the kernel-checked `B3` pair `16/17`;
@@ -19,8 +20,10 @@ item 2:
   bounded by `2*(n+s+6)^{3s+1}`, and the pigeonhole `exists_hard_table`
   produces a truth table with no size-`s` circuit whenever this count is
   `< 2^{2^n}`.  It is instantiated unconditionally at `s = sRat 1 b n`
-  (`b >= 2`, `n >= 40`) and, conditionally on the explicit counting
-  inequality, at the `mu`-slice `s = 2^{floor(mu*n)}`.
+  (`b >= 2`, `n >= 40`; the `mu = 1/b` reading of the slice additionally
+  needs the max-inactivity threshold `b*(2b+4) <= n`, hypothesis `hn2`) and,
+  conditionally on the explicit counting inequality, at the `mu`-slice
+  `s = 2^{floor(mu*n)}`.
 
 Everything below is unconditional in the axiom sense: no `axiom`, `sorry`,
 `opaque`, `unsafe`, or `maxHeartbeats`; every theorem's axioms are among
@@ -942,7 +945,14 @@ theorem hard_table_muSlice (a b n : Nat)
 
 /-- **The unconditional `sRat` slice**: for `b >= 2`, `n >= 40` and the
 max-inactivity threshold `b*(2b+4) <= n`, some truth table has no circuit of
-size `sRat 1 b n` (i.e. `s = N^{1/b}` up to ceilings). -/
+size `sRat 1 b n` (i.e. `s = N^{1/b}` up to ceilings).
+
+Round-13 note (hy4 attack 2, caveat 1): `hn2` is *semantic*, not logical —
+the proof term below never uses it (hard-table existence follows from the
+counting inequality alone under `2 ≤ b`, `40 ≤ n`); `hn2` is what makes
+`sRat 1 b n` the `mu = 1/b` slice (max inactive, so the ceiling is the
+power itself), which `hard_table_sRat_mu` packages.  Also `hn2 ⇒ hn` only
+for `b ≥ 4` (`b(2b+4) ≥ 48`); `b ∈ {2,3}` need both hypotheses. -/
 theorem hard_table_sRat (b n : Nat) (hb : 2 ≤ b) (hn : 40 ≤ n)
     (hn2 : b*(2*b+4) ≤ n) :
     ∃ T : Array Bool, T.size = 2^n ∧ ¬ MCSP n (sRat 1 b n) T :=
@@ -1188,6 +1198,25 @@ theorem onePass2_palindrome_bound_T (mm : OTM2) (m T : Nat) (h1 : OnePass2 mm)
     simpa using this
   omega
 
+/-- **Tightness (round-13, hy4 attack 1(d))**: `2^m` is even and `1 + 2Q` is
+odd, so equality is impossible and the bound is equivalent to `2^(m-1) ≤ Q`.
+A 1-pass `OTM2` satisfying the palindrome premises at parameter `m` needs at
+least `2^(m-1)` states — not tight, but asymptotically close to the
+hardwiring construction (`Q = O(m·2^m)`). -/
+theorem onePass2_states_lower (mm : OTM2) (m T : Nat) (hm : 1 ≤ m) (h1 : OnePass2 mm)
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧
+      M2B.AcceptsAt2 mm (M2B.initConfig (M2B.palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM2.runK mm (M2B.initConfig
+        (M2B.splice (M2B.palTape m x) (M2B.palTape m y) (2 * m))) t).ctrl = 1) :
+    2 ^ (m - 1) ≤ mm.states := by
+  have hb := onePass2_palindrome_bound mm m T h1 hacc hrej
+  have hp : 2 * 2 ^ (m - 1) = 2 ^ m := by
+    rw [Nat.mul_comm, ← Nat.pow_succ]
+    simp only [Nat.succ_eq_add_one]
+    rw [Nat.sub_add_cancel hm]
+  omega
+
 /-- `mm1` is 1-pass. -/
 theorem mm1_onePass : OnePass2 M2B.mm1 := by
   intro c b
@@ -1315,6 +1344,7 @@ theorem mm2_satisfier : 3 * 2 ≤ 8 := M2B.mm2_time_consistent
 #print axioms mm2_onePass_log
 #print axioms mm2_bound_of_premises
 #print axioms mm2_satisfier
+#print axioms onePass2_states_lower
 
 /-! ## 4. Item 3 scaffolding: the MCSP splice-hardness predicate -/
 
@@ -1350,10 +1380,20 @@ theorem mcsp_tableArray_iff (n s : Nat) (f : Nat → Bool) :
     exact ⟨rfl, gs, h1, h2, (key gs).mpr h3⟩
 
 /-- **`McspSpliceHard`** (a `def ... : Prop`, NEVER an axiom): every
-cross-splice of two distinct members at every boundary `p < 4m` is outside
-`MCSP n s`. -/
+cross-splice of two distinct members at every boundary `p ≤ 2m` is outside
+`MCSP n s`.
+
+Round-13 fix (hy4 attack 3): the original range `p < 4m` was self-defeating —
+at `p = 4m−1` the splice *is* the member `palTape m x` (cells `≥ 4m` are
+false in both tapes; kernel-checked `collapse_m1`/`collapse_m2`), and at
+`p = 4m−2` it collapses whenever `x₀ = y₀` (`collapse4m2`).  For `p ≤ 2m`
+the splice differs from member `x` on the reversed block (`rev y ≠ rev x`,
+cells `3m..4m−1`) and from member `y` on the bit block (cells `0..m−1`) —
+genuinely cross for `x ≠ y` (kernel-checked `cross_p2m_ne_member_x/y` at
+m=2).  `p ≤ 2m` is also the boundary the crossing machinery works at
+(`bnd = 2m`). -/
 def McspSpliceHard (n s m : Nat) : Prop :=
-  ∀ x y, x < 2^m → y < 2^m → x ≠ y → ∀ p, p < 4*m →
+  ∀ x y, x < 2^m → y < 2^m → x ≠ y → ∀ p, p ≤ 2*m →
     ¬ MCSP n s (tableArray (M2B.splice (M2B.palTape m x) (M2B.palTape m y) p) n)
 
 #print axioms tableArray_size

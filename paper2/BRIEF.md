@@ -374,9 +374,17 @@ bound under hK alone; hU site pinned + tight via `mul_at_zero_iff`;
 `OpenPremise_M1_add` + holds + implies_target). Probe `otm2_sim.rs` 44/44
 PASS (A3 invariant = ctrl + head + cells 0..3m−1; probe-self-bug fixed).
 CHMY ref [36] = Shannon 1949 (bibliography-verified). Audit round 12.
-**IN FLIGHT: M3 round-2 + M1C red-team (hy4 → `REDTEAM_M3B.md`, round 13).**
-**Next: round-13 gate → M4: `paper2/main.tex` (chmy21 bibitem) +
-`final_solution/` deliverables (Lean proof, IEEE PDF, ~50-word statement).**
+M3 red-team round 13 ✅ gate (`REDTEAM_M3B.md`, hy4): A1/A2/A4/A5 fail to
+break; **BREAK: `McspSpliceHard` quantifier** (`p = 4m−1` collapses to the
+member; `p = 4m−2` conditionally — kernel-checked m=1,2); fix `p ≤ 2m` +
+new `onePass2_states_lower : 2^(m−1) ≤ Q` (parity) + hn2 semantic label +
+header fix + M1C significance label. Re-gate: exit 0 / 1714 ms, 48 axiom
+outputs std3, 1402 lines. Audit round 13. M1C caveat logged: no new step
+into the ¬PEqualsNP chain (hK genuine; not an A2 replacement).
+**IN FLIGHT: M4 — `paper2/main.tex` (IEEE, watermark, chmy21 bibitem) +
+`final_solution/` deliverables.**
+**Next: main.tex draft → compile → final_solution assembly (Lean proof,
+IEEE PDF, ~50-word statement).**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with
