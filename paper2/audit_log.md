@@ -187,4 +187,81 @@ M2 crossing sequences (`paper2/M2.lean`, deepseek): Hennie, *Inf. Control*
 8(6):553–578, **1965**; per BRIEF §4. The M1 {1,2}-halt machine remains the open
 repair for A2's realization (`OpenPremise_M1`).
 
+## Round 3 — M2 gate: crossing-sequence machinery (main agent, 2026-12-07)
+
+### 3.A What landed
+
+`paper2/M2.lean` (831 lines, deepseek round 3) — the crossing-sequence machinery
+for Paper 1's exact `OTM`, per BRIEF §4. Citation: Hennie, *Inf. Control*
+8(6):553–578, **1965** (splice = his Thm 1; Ω(n²/log Q) = his §4).
+
+- **Item 1** head calculus: `tick_head_cases`, `runK_head_le`/`runK_le_head`.
+- **Item 2** crossings: `crossesRight/Left`, `crosses_unique` (one boundary per
+  step), `crossData` + `crossData_length_le` (|sequence| ≤ time).
+- **Item 3** determinacy + splice: `leftPhase`/`rightPhase` (full side determinacy),
+  `staysLeft/Right`, `splice_halts_left`, `splice_excursion_right`, and
+  **`splice_cross_once`** (two-phase composition glued by the matching arrival
+  control — the first genuinely non-trivial splice).
+- **Item 4** counting: base-B sentinel encoding (`encList`, injective),
+  `nodup_lists_length_le`, `count_short_sequences`, `log2_count_short_sequences`,
+  **`pigeonhole_crossing_sequences`** (`K ≤ 2·(2Q+2)^(T+1)`), kernel checks
+  `pigeonhole_fires_six` (2⁶ ≤ 72) / `pigeonhole_fires_seven` (¬2⁷ ≤ 72).
+- Concrete semantics: `rightMachine_crossData_three : crossData … 5 3 = [(0,1)]`
+  by `decide` — the definition is computed, not assumed.
+
+### 3.B Main-agent gate (independent)
+
+- Compile: **EXIT 0, 1080 ms** warm; 831 lines; 0 errors; 0 sorryAx.
+- Forbidden-token grep: 1 hit, doc comment (L52).
+- **30 `#print axioms` lines, every one ⊆ {propext, Classical.choice, Quot.sound}
+  or weaker** — my non-std3 filter returned empty; targeted grep for
+  `mcsp_streaming_under_PNP|streaming_to_one_tape` in the capture → **no hits**
+  (the file imports the vault for `OTM`/`runK`/`tick`/`startConfig` but chains
+  ZERO Paper-1 axioms). This is M2's whole point: Paper 1's OTM supports real
+  lower bounds *unconditionally*.
+- Source-level statement checks: `crossData` def + `crossData_length_le` (L198/215),
+  `splice_cross_once` (L463), `pigeonhole_crossing_sequences` (L732),
+  `pigeonhole_fires_six … by decide` (L759), `rightMachine_crossData_three … by
+  decide` (L791).
+
+### 3.C Red-team attacks (round 3, deepseek (a)–(e) + main)
+
+- **(a) vacuity**: no "machine M doesn't decide L" theorem exists yet, so nothing
+  is vacuously true; the quantitative theorems are conditional counting lemmas with
+  satisfiable hypotheses (S = [], K = 0). A zero-time machine generates length-0
+  sequences → K ≤ 2(2Q+2), no contradiction, as intended.
+- **(b) palindrome pigeonhole**: counting dependence verified symbolically + 2
+  kernel checks; the *instantiation* is the declared gap (not assumed).
+- **(c) crossData correctness**: `crossesRight/Left_shape` pin the off-by-one via
+  `tick_head_le`; semantics computed on `rightMachine`.
+- **(d) both-sides risk**: `leftPhase`/`rightPhase` prove side-data agreement, not
+  False; the "stays on side" hypothesis is on the reference run (deliberate).
+- **(e) splice_cross_once satisfiability**: the same-arrival-control hypothesis is
+  exactly the first entry of the common crossing sequence; a machine where no two
+  runs share it makes the hypothesis unsatisfiable → pigeonhole applies.
+- **Main addition**: axiom-leakage grep (3.B) — no Paper-1 axiom in any of the 30.
+
+### 3.D Gaps (report §5, honest)
+
+- **Gap A — iterated splice**: `splice_cross_once` composes ONE left + ONE right
+  phase. The general splice needs a phase-indexed invariant (k-th left-phase start
+  of the f-run, k-th right-phase start of the g-run), a recursive phase-start
+  function with fuel/Option, and "each phase decreases one reference run's
+  remaining halt time". The statement "two runs with agreeing crossing sequences
+  (up to first halt), both accept ⇒ spliced tape accepted" is NOT proved.
+- **Gap B — palindrome family + bound**: F_m = {x 1^{2m} x̄}, centre-boundary
+  distinctness (splice of u1^{2m}ū, v1^{2m}v̄ = u1^{2m}v̄, palindrome iff u=v),
+  then 2^m ≤ 2(2Q+2)^(T+1) ⇒ T ≥ m/(log2(2Q+2)+1) − 1 (linear per boundary);
+  the quadratic bound needs Hennie's sum over m centre boundaries + counting over
+  all inputs × boundaries. Fixed-Q constant would be c = 1/(2(log2(2Q+2)+1)).
+- **Gap C — init convention**: Paper 1's `startConfig` is undelimited (the B3/
+  ATTACK1 finding); a v1 lower-bound *statement* must fix the input-length
+  convention. Nothing in M2 needs `haltAbsorb` (convenient).
+
+### 3.E Next
+
+M2 round 2 (deepseek): Gap A iterated splice + Gap B palindrome instantiation →
+the first concrete unconditional OTM lower bound. M1 completion (savant, parallel):
+the {1,2}-halt machine realizing `TiedOneTapeSim` generally (B4 repair).
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
