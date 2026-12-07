@@ -763,6 +763,427 @@ crossing sequences of length `≤ 1` with two controls are impossible, since the
 are only `2 * (2*2+2)^2 = 72 < 128` candidate short sequences. -/
 theorem pigeonhole_fires_seven : ¬ (2 ^ 7 ≤ 2 * (2 * 2 + 2) ^ (1 + 1)) := by decide
 
+/-! ## 6. Halting, first and next crossings (preparation for the iterated splice) -/
+
+/-- The run from `c` halts for the FIRST time at `t`. -/
+def HaltsAt (m : OTM) (c : OTMConfig) (t : Nat) : Prop :=
+  (OTM.runK m c t).ctrl ≠ 0 ∧ ∀ s < t, (OTM.runK m c s).ctrl = 0
+
+/-- The run from `c` accepts at `t`: it reaches control `1` for the first time. -/
+def AcceptsAt (m : OTM) (c : OTMConfig) (t : Nat) : Prop :=
+  (OTM.runK m c t).ctrl = 1 ∧ ∀ s < t, (OTM.runK m c s).ctrl = 0
+
+/-- An accepting run, restarted `k` steps along, still accepts (at the shifted time). -/
+theorem AcceptsAt_shift {m : OTM} {c : OTMConfig} {t k : Nat}
+    (h : AcceptsAt m c t) (hk : k ≤ t) : AcceptsAt m (OTM.runK m c k) (t - k) := by
+  obtain ⟨hctrl, hpre⟩ := h
+  constructor
+  · rw [← OTM.runK_add, show k + (t - k) = t from by omega]
+    exact hctrl
+  · intro s hs
+    rw [← OTM.runK_add]
+    exact hpre (k + s) (by omega)
+
+/-- The first crossing of a run that starts on the right is leftward. -/
+theorem first_cross_left {m : OTM} {c : OTMConfig} {j bnd : Nat}
+    (h0 : bnd < (OTM.runK m c 0).head) (hj : crosses m c j bnd)
+    (hmin : ∀ s < j, ¬ crosses m c s bnd) : crossesLeft m c j bnd := by
+  rcases hj with hr | hl
+  · exfalso
+    obtain ⟨a, b⟩ := crossesRight_shape hr
+    have hright : bnd < (OTM.runK m c j).head :=
+      staysRight m c bnd 0 (by simpa using h0) j (by omega) (fun s _ hs => hmin s hs)
+    omega
+  · exact hl
+
+
+theorem crossesRight_not_left {m : OTM} {c : OTMConfig} {k bnd : Nat}
+    (h : crossesRight m c k bnd) : ¬ crossesLeft m c k bnd := by
+  intro h2
+  obtain ⟨a, b⟩ := crossesRight_shape h
+  obtain ⟨a', b'⟩ := crossesLeft_shape h2
+  omega
+
+theorem crossStep_eq_nil_iff {m : OTM} {c : OTMConfig} {k bnd : Nat} :
+    crossStep m c k bnd = [] ↔ ¬ crosses m c k bnd := by
+  unfold crossStep crosses crossesRight crossesLeft
+  split <;> simp_all
+
+theorem crossStep_of_right {m : OTM} {c : OTMConfig} {k bnd : Nat}
+    (h : crossesRight m c k bnd) :
+    crossStep m c k bnd = [((OTM.runK m c (k + 1)).ctrl, 1)] := by
+  unfold crossStep
+  rw [if_pos (show (OTM.runK m c k).head ≤ bnd ∧ bnd < (OTM.runK m c (k + 1)).head from h)]
+
+theorem crossStep_of_left {m : OTM} {c : OTMConfig} {k bnd : Nat}
+    (h : crossesLeft m c k bnd) :
+    crossStep m c k bnd = [((OTM.runK m c (k + 1)).ctrl, 0)] := by
+  unfold crossStep
+  rw [if_neg (show ¬ ((OTM.runK m c k).head ≤ bnd ∧ bnd < (OTM.runK m c (k + 1)).head) from
+        (fun hr => crossesRight_not_left hr h)),
+      if_pos (show (OTM.runK m c (k + 1)).head ≤ bnd ∧ bnd < (OTM.runK m c k).head from h)]
+
+/-- The crossing sequence is empty exactly when the run crosses no boundary in
+the first `k` steps. -/
+theorem crossData_eq_nil_iff {m : OTM} {c : OTMConfig} {k bnd : Nat} :
+    crossData m c k bnd = [] ↔ ∀ s < k, ¬ crosses m c s bnd := by
+  induction k with
+  | zero => simp [crossData]
+  | succ K ih =>
+      rw [crossData_succ, List.append_eq_nil_iff, ih, crossStep_eq_nil_iff]
+      constructor
+      · rintro ⟨h1, h2⟩ s hs
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hs with h | h
+        · exact h1 s h
+        · subst h; exact h2
+      · intro h
+        exact ⟨fun s hs => h s (by omega), h K (by omega)⟩
+
+/-- **There is a first crossing** whenever the crossing sequence is nonempty. -/
+theorem exists_first_crossing {m : OTM} {c : OTMConfig} {K bnd : Nat}
+    (h : crossData m c K bnd ≠ []) :
+    ∃ j, j < K ∧ crosses m c j bnd ∧ ∀ s < j, ¬ crosses m c s bnd := by
+  induction K with
+  | zero => exact absurd rfl h
+  | succ K ih =>
+      rw [crossData_succ] at h
+      by_cases hK : crossData m c K bnd = []
+      · rw [hK, List.nil_append] at h
+        have hc : crosses m c K bnd := by
+          by_cases hcr : crosses m c K bnd
+          · exact hcr
+          · rw [crossStep_eq_nil_iff.mpr hcr] at h
+            exact absurd rfl h
+        exact ⟨K, by omega, hc, fun s hs => (crossData_eq_nil_iff.mp hK) s hs⟩
+      · obtain ⟨j, hjK, hc, hmin⟩ := ih hK
+        exact ⟨j, by omega, hc, hmin⟩
+
+/-- The crossing sequence only depends on the position through the run: shifting
+the start by `k` steps shifts the crossing sequence. -/
+theorem crossData_shift (m : OTM) (c : OTMConfig) (k : Nat) :
+    ∀ (d bnd : Nat),
+      crossData m c (k + d) bnd
+        = crossData m c k bnd ++ crossData m (OTM.runK m c k) d bnd := by
+  intro d
+  induction d with
+  | zero => intro bnd; rw [Nat.add_zero]; exact (List.append_nil _).symm
+  | succ d ih =>
+      intro bnd
+      have hstep : crossStep m c (k + d) bnd = crossStep m (OTM.runK m c k) d bnd := by
+        have h1 : OTM.runK m c (k + d) = OTM.runK m (OTM.runK m c k) d :=
+          OTM.runK_add m c k d
+        have h2 : OTM.runK m c (k + d + 1) = OTM.runK m (OTM.runK m c k) (d + 1) := by
+          rw [show k + d + 1 = k + (d + 1) from by omega, OTM.runK_add]
+        unfold crossStep
+        rw [h1, h2]
+      rw [show k + (d + 1) = (k + d) + 1 from by omega, crossData_succ, ih bnd,
+        hstep, List.append_assoc, crossData_succ]
+
+/-- **The first crossing shape (rightward)**: the crossing sequence splits as that
+entry followed by the sequence of the run restarted just after the crossing. -/
+theorem crossData_first_right {m : OTM} {c : OTMConfig} {j K bnd : Nat}
+    (hj : j < K) (hmin : ∀ s < j, ¬ crosses m c s bnd) (hr : crossesRight m c j bnd) :
+    crossData m c K bnd
+      = ((OTM.runK m c (j + 1)).ctrl, 1)
+        :: crossData m (OTM.runK m c (j + 1)) (K - (j + 1)) bnd := by
+  have hnil : crossData m c j bnd = [] := crossData_eq_nil_iff.mpr hmin
+  have hone : crossData m c (j + 1) bnd = [((OTM.runK m c (j + 1)).ctrl, 1)] := by
+    rw [crossData_succ, hnil, List.nil_append, crossStep_of_right hr]
+  have hshift := crossData_shift m c (j + 1) (K - (j + 1)) bnd
+  rw [show j + 1 + (K - (j + 1)) = K from by omega] at hshift
+  rw [hshift, hone, List.singleton_append]
+
+theorem crossData_first_left {m : OTM} {c : OTMConfig} {j K bnd : Nat}
+    (hj : j < K) (hmin : ∀ s < j, ¬ crosses m c s bnd) (hl : crossesLeft m c j bnd) :
+    crossData m c K bnd
+      = ((OTM.runK m c (j + 1)).ctrl, 0)
+        :: crossData m (OTM.runK m c (j + 1)) (K - (j + 1)) bnd := by
+  have hnil : crossData m c j bnd = [] := crossData_eq_nil_iff.mpr hmin
+  have hone : crossData m c (j + 1) bnd = [((OTM.runK m c (j + 1)).ctrl, 0)] := by
+    rw [crossData_succ, hnil, List.nil_append, crossStep_of_left hl]
+  have hshift := crossData_shift m c (j + 1) (K - (j + 1)) bnd
+  rw [show j + 1 + (K - (j + 1)) = K from by omega] at hshift
+  rw [hshift, hone, List.singleton_append]
+
+/-- **The first crossing is rightward**: the head starts at cell `0 ≤ bnd`, so it
+cannot leave the left side any other way. -/
+theorem first_cross_right {m : OTM} {c : OTMConfig} {j bnd : Nat}
+    (h0 : (OTM.runK m c 0).head ≤ bnd) (hj : crosses m c j bnd)
+    (hmin : ∀ s < j, ¬ crosses m c s bnd) : crossesRight m c j bnd := by
+  rcases hj with hr | hl
+  · exact hr
+  · exfalso
+    obtain ⟨a, b⟩ := crossesLeft_shape hl
+    have hleft : (OTM.runK m c j).head ≤ bnd :=
+      staysLeft m c bnd (by simpa using h0) j hmin j (by omega)
+    omega
+
+/-- **After a rightward crossing, the next crossing is leftward.** -/
+theorem next_cross_left {m : OTM} {c : OTMConfig} {j k bnd : Nat}
+    (hr : crossesRight m c j bnd) (hjk : j < k) (hk : crosses m c k bnd)
+    (hmin : ∀ s, j < s → s < k → ¬ crosses m c s bnd) : crossesLeft m c k bnd := by
+  have h1 : bnd < (OTM.runK m c (j + 1)).head := by
+    obtain ⟨a, b⟩ := crossesRight_shape hr
+    omega
+  have hright : bnd < (OTM.runK m c k).head := by
+    by_cases hle : k ≤ j + 1
+    · have hke : k = j + 1 := by omega
+      subst hke; exact h1
+    · exact staysRight m c bnd (j + 1) h1 k (by omega) (fun s hs1 hs2 => hmin s (by omega) hs2)
+  rcases hk with hr' | hl'
+  · exfalso
+    obtain ⟨a, b⟩ := crossesRight_shape hr'
+    omega
+  · exact hl'
+
+/-- `runK` from a shifted configuration, with the shift made explicit. -/
+theorem runK_add_left (m : OTM) (c : OTMConfig) (k u : Nat) :
+    OTM.runK m (OTM.runK m c k) u = OTM.runK m c (k + u) :=
+  (OTM.runK_add m c k u).symm
+
+/-- The step at absolute time `k+u` is the step at relative time `u` of the
+shifted run. -/
+theorem crossStep_shift (m : OTM) (c : OTMConfig) (k u bnd : Nat) :
+    crossStep m (OTM.runK m c k) u bnd = crossStep m c (k + u) bnd := by
+  have h1 : OTM.runK m (OTM.runK m c k) u = OTM.runK m c (k + u) := runK_add_left m c k u
+  have h2 : OTM.runK m (OTM.runK m c k) (u + 1) = OTM.runK m c (k + (u + 1)) :=
+    runK_add_left m c k (u + 1)
+  unfold crossStep
+  rw [h1, h2, show k + (u + 1) = k + u + 1 from by omega]
+
+/-- Crossing is shift-invariant. -/
+theorem crosses_shift (m : OTM) (c : OTMConfig) (k u bnd : Nat) :
+    crosses m (OTM.runK m c k) u bnd ↔ crosses m c (k + u) bnd := by
+  have key : ∀ (x : OTMConfig) (w : Nat), crosses m x w bnd ↔ crossStep m x w bnd ≠ [] := by
+    intro x w
+    constructor
+    · intro h hnil
+      exact (crossStep_eq_nil_iff.mp hnil) h
+    · intro h
+      by_cases hc : crosses m x w bnd
+      · exact hc
+      · exact absurd (crossStep_eq_nil_iff.mpr hc) h
+  rw [key, key, crossStep_shift]
+
+/-! ## 7. The iterated splice (closing Gap A) -/
+
+/-- `leftPhase` with the weaker (and more usable) hypothesis `∀ s < t` about the
+reference run's head. -/
+theorem leftPhase_lt (m : OTM) :
+    ∀ (t : Nat) (c1 c2 : OTMConfig) (bnd : Nat),
+      c1.ctrl = c2.ctrl → c1.head = c2.head →
+      AgreeLe c1.tape c2.tape bnd →
+      (∀ s < t, (OTM.runK m c2 s).head ≤ bnd) →
+      (OTM.runK m c1 t).ctrl = (OTM.runK m c2 t).ctrl ∧
+      (OTM.runK m c1 t).head = (OTM.runK m c2 t).head ∧
+      AgreeLe (OTM.runK m c1 t).tape (OTM.runK m c2 t).tape bnd
+  | 0, c1, c2, bnd, hc, hh, ht, _ => ⟨hc, hh, ht⟩
+  | t + 1, c1, c2, bnd, hc, hh, ht, hstay => by
+      have hprev := leftPhase_lt m t c1 c2 bnd hc hh ht (fun s hs => hstay s (by omega))
+      have hhead : (OTM.runK m c1 t).head ≤ bnd := by
+        rw [hprev.2.1]; exact hstay t (by omega)
+      rw [runK_succ m c1 t, runK_succ m c2 t]
+      exact tick_agree_left m hprev.1 hprev.2.1 hhead hprev.2.2
+
+/-- `rightPhase` with the weaker hypothesis `∀ s < t`. -/
+theorem rightPhase_lt (m : OTM) :
+    ∀ (t : Nat) (c1 c2 : OTMConfig) (bnd : Nat),
+      c1.ctrl = c2.ctrl → c1.head = c2.head →
+      AgreeGt c1.tape c2.tape bnd →
+      (∀ s < t, bnd < (OTM.runK m c2 s).head) →
+      (OTM.runK m c1 t).ctrl = (OTM.runK m c2 t).ctrl ∧
+      (OTM.runK m c1 t).head = (OTM.runK m c2 t).head ∧
+      AgreeGt (OTM.runK m c1 t).tape (OTM.runK m c2 t).tape bnd
+  | 0, c1, c2, bnd, hc, hh, ht, _ => ⟨hc, hh, ht⟩
+  | t + 1, c1, c2, bnd, hc, hh, ht, hstay => by
+      have hprev := rightPhase_lt m t c1 c2 bnd hc hh ht (fun s hs => hstay s (by omega))
+      have hhead : bnd < (OTM.runK m c1 t).head := by
+        rw [hprev.2.1]; exact hstay t (by omega)
+      rw [runK_succ m c1 t, runK_succ m c2 t]
+      exact tick_agree_right m hprev.1 hprev.2.1 hhead hprev.2.2
+
+/-- The spliced-run state `cS` is linked to the reference states `cF` (left) and
+`cG` (right) at the same phase start. -/
+def Link (cS cF cG : OTMConfig) (bnd : Nat) : Prop :=
+  cS.ctrl = cF.ctrl ∧ cS.head = cF.head ∧ cS.head ≤ bnd ∧ cG.head ≤ bnd ∧
+  AgreeLe cS.tape cF.tape bnd ∧ AgreeGt cS.tape cG.tape bnd
+
+/-! ## 8. Gap B: the palindrome family and the palindrome bound -/
+
+/-- The crossing-sequence entries have control `< states`. -/
+theorem crossData_ctrl_lt {m : OTM} {c : OTMConfig} (h0 : c.ctrl < m.states) :
+    ∀ (K bnd : Nat), ∀ p ∈ crossData m c K bnd, p.1 < m.states := by
+  intro K
+  induction K with
+  | zero => intro bnd p hp; simp [crossData] at hp
+  | succ K ih =>
+      intro bnd p hp
+      rw [crossData_succ, List.mem_append] at hp
+      rcases hp with hp | hp
+      · exact ih bnd p hp
+      · unfold crossStep at hp
+        split at hp
+        · simp only [List.mem_singleton] at hp
+          rw [hp]
+          exact OTM.runK_ctrl_lt m c h0 (K + 1)
+        · split at hp
+          · simp only [List.mem_singleton] at hp
+            rw [hp]
+            exact OTM.runK_ctrl_lt m c h0 (K + 1)
+          · simp at hp
+
+/-- The crossing-sequence directions are `< 2` (`1` rightward, `0` leftward). -/
+theorem crossData_dir_lt {m : OTM} {c : OTMConfig} :
+    ∀ (K bnd : Nat), ∀ p ∈ crossData m c K bnd, p.2 < 2 := by
+  intro K
+  induction K with
+  | zero => intro bnd p hp; simp [crossData] at hp
+  | succ K ih =>
+      intro bnd p hp
+      rw [crossData_succ, List.mem_append] at hp
+      rcases hp with hp | hp
+      · exact ih bnd p hp
+      · unfold crossStep at hp
+        split at hp
+        · simp only [List.mem_singleton] at hp
+          rw [hp]
+          simp
+        · split at hp
+          · simp only [List.mem_singleton] at hp
+            rw [hp]
+            simp
+          · simp at hp
+
+/-- Hennie's palindrome family on an infinite Boolean tape:
+`x 1^(2m) x̄` of length `4m` (cells `[0,m)` are `x`, `[m,3m)` is the `1`-block,
+`[3m,4m)` is the reverse of `x`, and the tape is `false` beyond `4m`). -/
+def palTape (m x : Nat) : Nat → Bool :=
+  fun k =>
+    if k < m then Nat.testBit x k
+    else if k < 3 * m then true
+    else if k < 4 * m then Nat.testBit x (4 * m - 1 - k)
+    else false
+
+/-- **Gap A, stated precisely as a `Prop`** (not an axiom): two accepting runs with
+equal crossing sequences at `bnd` have their spliced tape accepted.  This is the
+iterated-splice statement; the proven phase lemmas (`leftPhase_lt`,
+`rightPhase_lt`), the invariant `Link` and `crosses_shift` are its proof
+ingredients, but the phase re-alignment induction is not completed in this file. -/
+def SpliceProperty (m : OTM) (bnd : Nat) : Prop :=
+  ∀ (f g : Nat → Bool) (tf tg : Nat),
+    AcceptsAt m (initConfig f) tf → AcceptsAt m (initConfig g) tg →
+    crossData m (initConfig f) tf bnd = crossData m (initConfig g) tg bnd →
+    ∃ ts, (OTM.runK m (initConfig (splice f g bnd)) ts).ctrl = 1
+
+/-- **The palindrome bound, conditional on Gap A.**  Let `mm` be a machine that,
+for every `x < 2^m`, accepts the palindrome `x 1^(2m) x̄` within `T` steps, and
+rejects every splice `x 1^(2m) ȳ` of two distinct members (`x ≠ y`).  If the
+splice property holds at the centre boundary `2m`, then
+
+  `2^m ≤ 2 * (2 * states + 2)^(T+1)`,
+
+i.e. `T ≥ m / (log2 (2 * states + 2) + 1) - 1`: the linear per-boundary bound.
+
+The two acceptance/rejection hypotheses are exactly what "the machine decides the
+palindrome family" means (`x 1^(2m) ȳ` is a palindrome iff `x = y`, so a correct
+machine accepts the members and rejects the splices). -/
+theorem palindrome_bound (mm : OTM) (m T : Nat)
+    (hsp : SpliceProperty mm (2 * m))
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    2 ^ m ≤ 2 * (2 * mm.states + 2) ^ (T + 1) := by
+  classical
+  -- an accepting time for each family member
+  let tfOf : Nat → Nat := fun x => if h : x < 2 ^ m then (hacc x h).choose else 0
+  have htf_le : ∀ x (hx : x < 2 ^ m), tfOf x ≤ T := by
+    intro x hx
+    have e : tfOf x = (hacc x hx).choose := by unfold tfOf; rw [dif_pos hx]
+    rw [e]
+    exact (hacc x hx).choose_spec.1
+  have haccAt : ∀ x (hx : x < 2 ^ m), AcceptsAt mm (initConfig (palTape m x)) (tfOf x) := by
+    intro x hx
+    have e : tfOf x = (hacc x hx).choose := by unfold tfOf; rw [dif_pos hx]
+    rw [e]
+    exact (hacc x hx).choose_spec.2
+  -- the family's crossing sequences at the centre boundary
+  let seqOf : Nat → List (Nat × Nat) :=
+    fun x => crossData mm (initConfig (palTape m x)) (tfOf x) (2 * m)
+  let S : List (List (Nat × Nat)) := (List.range (2 ^ m)).map seqOf
+  have hSlen : S.length = 2 ^ m := by simp [S]
+  -- distinctness, from the splice property and the rejection of splices
+  have hSnd : S.Nodup := by
+    refine nodup_map seqOf (List.range (2 ^ m)) List.nodup_range ?_
+    intro x hx y hy heq
+    rw [List.mem_range] at hx hy
+    by_cases hxy : x = y
+    · exact hxy
+    · exfalso
+      exact hrej x y hx hy hxy
+        (hsp (palTape m x) (palTape m y) (tfOf x) (tfOf y)
+          (haccAt x hx) (haccAt y hy) heq)
+  have hentry : ∀ l ∈ S, ∀ p ∈ l, p.1 < mm.states ∧ p.2 < 2 := by
+    intro l hl p hp
+    obtain ⟨x, _hx, rfl⟩ := List.mem_map.mp hl
+    exact ⟨crossData_ctrl_lt (m := mm) (c := initConfig (palTape m x))
+              (by show (0 : Nat) < mm.states; exact mm.statesPos) (tfOf x) (2 * m) p hp,
+           crossData_dir_lt (m := mm) (c := initConfig (palTape m x)) (tfOf x) (2 * m) p hp⟩
+  have hlen : ∀ l ∈ S, l.length ≤ T := by
+    intro l hl
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hl
+    rw [List.mem_range] at hx
+    have h1 : (crossData mm (initConfig (palTape m x)) (tfOf x) (2 * m)).length ≤ tfOf x :=
+      crossData_length_le mm _ (tfOf x) (2 * m)
+    have h2 := htf_le x hx
+    exact Nat.le_trans h1 h2
+  exact pigeonhole_crossing_sequences S hSlen hSnd hentry hlen
+
+/-- From `2^m ≤ 2 * B^(T+1)` conclude the logarithmic form. -/
+theorem pow_bound_log {B T m : Nat} (hB : 2 ≤ B) (h : 2 ^ m ≤ 2 * B ^ (T + 1)) :
+    m ≤ (T + 1) * (Nat.log2 B + 1) + 1 := by
+  have hBle : B ≤ 2 ^ (Nat.log2 B + 1) := Nat.le_of_lt Nat.lt_log2_self
+  have hpow : B ^ (T + 1) ≤ 2 ^ ((Nat.log2 B + 1) * (T + 1)) := by
+    calc B ^ (T + 1) ≤ (2 ^ (Nat.log2 B + 1)) ^ (T + 1) := Nat.pow_le_pow_left hBle _
+      _ = 2 ^ ((Nat.log2 B + 1) * (T + 1)) := (Nat.pow_mul ..).symm
+  have h2 : 2 * B ^ (T + 1) ≤ 2 ^ ((T + 1) * (Nat.log2 B + 1) + 1) := by
+    have hm := Nat.mul_le_mul_left 2 hpow
+    rw [show (Nat.log2 B + 1) * (T + 1) = (T + 1) * (Nat.log2 B + 1) from
+      Nat.mul_comm _ _] at hm
+    calc 2 * B ^ (T + 1) ≤ 2 * 2 ^ ((T + 1) * (Nat.log2 B + 1)) := hm
+      _ = 2 ^ ((T + 1) * (Nat.log2 B + 1) + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (Nat.le_trans h h2)
+
+/-- **The palindrome bound in logarithmic form**: for a machine of `states`
+controls that decides the palindrome family and satisfies the splice property,
+some member needs `T ≥ m / (log2 (2*states + 2) + 1) - 1` steps, i.e.
+`m ≤ (T+1) * (log2 (2*states+2) + 1) + 1`. -/
+theorem palindrome_bound_log (mm : OTM) (m T : Nat)
+    (hsp : SpliceProperty mm (2 * m))
+    (hacc : ∀ x, x < 2 ^ m → ∃ tf, tf ≤ T ∧ AcceptsAt mm (initConfig (palTape m x)) tf)
+    (hrej : ∀ x y, x < 2 ^ m → y < 2 ^ m → x ≠ y →
+      ¬ ∃ t, (OTM.runK mm (initConfig (splice (palTape m x) (palTape m y) (2 * m))) t).ctrl = 1) :
+    m ≤ (T + 1) * (Nat.log2 (2 * mm.states + 2) + 1) + 1 :=
+  pow_bound_log (by omega) (palindrome_bound mm m T hsp hacc hrej)
+
+/-- **Red-team check for the palindrome distinctness at `m = 2`**: the splice of
+the members `x = 1` and `y = 2` (i.e. `01 1111 10` and `10 1111 01`) is
+`01 1111 01`, whose cell `0` and cell `7` differ — so the splice is NOT a
+palindrome, which is exactly the fact the distinctness argument consumes. -/
+theorem splice_pal_check :
+    splice (palTape 2 1) (palTape 2 2) (2 * 2) 0
+      ≠ splice (palTape 2 1) (palTape 2 2) (2 * 2) 7 := by decide
+
+/-- **Red-team check for the palindrome distinctness at `m = 3`** (different
+family members, boundary `6`, cells `1` vs `10` of the length-`12` splice). -/
+theorem splice_pal_check_three :
+    splice (palTape 3 3) (palTape 3 5) (2 * 3) 1
+      ≠ splice (palTape 3 3) (palTape 3 5) (2 * 3) 10 := by decide
+
+/-- **Red-team check: the members themselves are palindromes** (`m = 2`,
+`x = 1`: `01 1111 10` reads the same both ways on all eight cells). -/
+theorem palTape_check :
+    (∀ k < 8, palTape 2 1 k = palTape 2 1 (7 - k)) := by decide
+
 /-! ### 5b. Concrete sanity checks for `crossData` -/
 
 /-- The machine that ignores its tape and moves right forever (one control, so
@@ -798,6 +1219,33 @@ theorem rightMachine_crossData_zero :
 #print axioms rightMachine_head
 #print axioms rightMachine_crossData_three
 #print axioms rightMachine_crossData_zero
+
+#print axioms crossesRight_not_left
+#print axioms crossStep_eq_nil_iff
+#print axioms crossStep_of_right
+#print axioms crossStep_of_left
+#print axioms crossData_eq_nil_iff
+#print axioms exists_first_crossing
+#print axioms runK_add_left
+#print axioms crossStep_shift
+#print axioms crosses_shift
+#print axioms crossData_shift
+#print axioms crossData_first_right
+#print axioms crossData_first_left
+#print axioms first_cross_right
+#print axioms first_cross_left
+#print axioms next_cross_left
+#print axioms AcceptsAt_shift
+#print axioms leftPhase_lt
+#print axioms rightPhase_lt
+#print axioms crossData_ctrl_lt
+#print axioms crossData_dir_lt
+#print axioms palindrome_bound
+#print axioms pow_bound_log
+#print axioms palindrome_bound_log
+#print axioms splice_pal_check
+#print axioms splice_pal_check_three
+#print axioms palTape_check
 
 #print axioms pairDigit_inj
 #print axioms map_pairDigit_inj

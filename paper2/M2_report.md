@@ -305,3 +305,183 @@ reproduces the two phases (`splice_cross_once`) — with the counting pigeonhole
 (`pigeonhole_crossing_sequences`, `log2_count_short_sequences`) ready to be
 instantiated once the iterated splice is formalized. Everything is
 unconditional and axiom-clean.
+
+---
+
+# Round 2 (Gap A ingredients + Gap B: the palindrome bound)
+
+`paper2\M2.lean` extended in place (1279 lines). No new file; nothing else
+touched.
+
+## R2.1 What closed
+
+**Gap A ingredients (the iterated splice, half done).**  The whole *analysis*
+of crossings and halting that the iterated splice needs now exists and is
+proved:
+
+| name | statement | axioms |
+|---|---|---|
+| `HaltsAt`, `AcceptsAt` | first-halt / first-accept predicates (control `=1` at `t`, `=0` before) | def |
+| `AcceptsAt_shift` | an accepting run restarted `k` steps along still accepts (at `t - k`) | `[propext, Quot.sound]` |
+| `crossStep_eq_nil_iff` | `crossStep = [] ↔ ¬ crosses` | `[propext]` |
+| `crossStep_of_right`, `crossStep_of_left` | the exact `crossStep` entry in each direction | `[propext]` / std3 |
+| `crossesRight_not_left` | the two directions are exclusive | std3 |
+| `crossData_eq_nil_iff` | empty crossing sequence ⇔ no crossing in the window | `[propext, Quot.sound]` |
+| `exists_first_crossing` | nonempty sequence ⇒ a *first* crossing with its minimality | std3 |
+| `crossData_shift` | `crossData m c (k+d) = crossData m c k ++ crossData m (runK m c k) d` | `[propext, Quot.sound]` |
+| `crossData_first_right` / `crossData_first_left` | the sequence splits as the first entry plus the restarted sequence | `[propext, Quot.sound]` / std3 |
+| `first_cross_right` | from head `0 ≤ bnd` the first crossing is rightward | std3 |
+| `first_cross_left` | a run starting right crosses leftward first | std3 |
+| `next_cross_left` | after a rightward crossing the next one is leftward | std3 |
+| `runK_add_left`, `crossStep_shift`, `crosses_shift` | shift-invariance of the step / crossing predicates (explicit-argument forms that do not mis-rewrite) | std3 |
+| `leftPhase_lt`, `rightPhase_lt` | the phase determinacy lemmas with the usable hypothesis `∀ s < t` | `[propext, Quot.sound]` |
+| `Link` | the phase-start invariant relating the spliced run to the `cF`/`cG` reference runs | def |
+
+**Gap B (the palindrome instantiation, reduction proved).**
+
+| name | statement | axioms |
+|---|---|---|
+| `crossData_ctrl_lt` | every crossing-sequence control is `< states` (Paper 1's `runK_ctrl_lt`) | `[propext]` |
+| `crossData_dir_lt` | every direction is `< 2` | `[propext]` |
+| `palTape` | the family `x 1^(2m) x̄` on an infinite Boolean tape | def |
+| `SpliceProperty` | **Gap A as a `Prop`**: two accepting runs with equal crossing sequences at `bnd` have the spliced tape accepted | def |
+| `palindrome_bound` | **`SpliceProperty` + (each member accepted within `T`) + (every splice of two distinct members rejected) ⇒ `2^m ≤ 2·(2·states+2)^(T+1)`** | std3 |
+| `pow_bound_log` | `2^m ≤ 2·B^(T+1) ⇒ m ≤ (T+1)·(log2 B + 1) + 1` | std3 |
+| `palindrome_bound_log` | the logarithmic form: `m ≤ (T+1)·(log2 (2·states+2) + 1) + 1` | std3 |
+
+Verbatim `#print axioms` of the round-2 theorems:
+
+```
+'M2.crossesRight_not_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.crossStep_eq_nil_iff' depends on axioms: [propext]
+'M2.crossStep_of_right' does not depend on any axioms
+'M2.crossStep_of_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.crossData_eq_nil_iff' depends on axioms: [propext, Quot.sound]
+'M2.exists_first_crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.runK_add_left' depends on axioms: [propext, Quot.sound]
+'M2.crossStep_shift' depends on axioms: [propext, Quot.sound]
+'M2.crosses_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.crossData_shift' depends on axioms: [propext, Quot.sound]
+'M2.crossData_first_right' depends on axioms: [propext, Quot.sound]
+'M2.crossData_first_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.first_cross_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.first_cross_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.next_cross_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.AcceptsAt_shift' depends on axioms: [propext, Quot.sound]
+'M2.leftPhase_lt' depends on axioms: [propext, Quot.sound]
+'M2.rightPhase_lt' depends on axioms: [propext, Quot.sound]
+'M2.crossData_ctrl_lt' depends on axioms: [propext]
+'M2.crossData_dir_lt' depends on axioms: [propext]
+'M2.palindrome_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.pow_bound_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.palindrome_bound_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'M2.splice_pal_check' depends on axioms: [propext]
+'M2.splice_pal_check_three' depends on axioms: [propext]
+'M2.palTape_check' depends on axioms: [propext]
+```
+
+`SpliceProperty` and `palTape` are **definitions** (`def … : Prop` / `def … :
+Nat → Bool`), not axioms: the only theorems that mention `SpliceProperty` take
+it as an explicit hypothesis (`palindrome_bound`, `palindrome_bound_log`).
+
+## R2.2 Compile evidence (Round 2 final)
+
+```powershell
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+lean paper2\M2.lean
+$code = $LASTEXITCODE; $sw.Stop(); "EXIT=$code ELAPSED_MS=$($sw.ElapsedMilliseconds)"
+```
+
+**EXIT=0, ELAPSED_MS=1208** (warm). 1279 lines, 0 errors, 0 `sorryAx`; forbidden
+tokens: only the words "axiom"/"unsafe" inside two doc comments. No
+`maxHeartbeats` option anywhere.
+
+## R2.3 Red team on the new material
+
+**(a) Does a constant-time or few-state machine satisfy / break the bound?**
+
+* `T = 0` makes `hacc` **unsatisfiable** (an `AcceptsAt` at time `0` would need
+  `ctrl = 1` at time `0`, but `initConfig f` has `ctrl = 0`), so the theorem is
+  vacuously true at `T = 0` and says nothing there — as it should be, since no
+  machine decides the family in zero steps.
+* For `Q = 2` states and `T = 1` the counting inequality is *decided by the
+  kernel*: `pigeonhole_fires_seven : ¬ (2^7 ≤ 2·(2·2+2)^2)` (round 1), so
+  `palindrome_bound` cannot be instantiated at `m = 7, states = 2, T = 1`: the
+  bound genuinely bites rather than being vacuous.
+* The hypotheses `hacc`/`hrej` are *satisfiable in principle* only for machines
+  that really decide the family (`x 1^{2m} ȳ` is a palindrome iff `x = y`), which
+  is the intended reading: `hrej` says the machine rejects the `2^m(2^m−1)`
+  non-palindromic splices, and `hacc` that it accepts the `2^m` members.
+
+**(b) Does the palindrome distinctness fire at small `m`?**
+
+The *mechanism* is kernel-checked at `m = 2` and `m = 3`:
+
+* `splice_pal_check : splice (palTape 2 1) (palTape 2 2) 4 0 ≠ … 7` — the splice
+  of `01 1111 10` and `10 1111 01` is `01 1111 01`, whose cells `0` and `7`
+  differ, so the splice is **not** a palindrome;
+* `splice_pal_check_three` — the same at `m = 3` (cells `1` vs `10` of the
+  length-12 splice);
+* `palTape_check : ∀ k < 8, palTape 2 1 k = palTape 2 1 (7-k)` — the members
+  themselves **are** palindromes, so the acceptance/rejection hypotheses really
+  do separate the members from their splices.
+
+The step from these concrete facts to "the `2^m` centre sequences are pairwise
+distinct" is `palindrome_bound`'s proof, and it consumes exactly
+`SpliceProperty` (see the gap).
+
+**(c) Is `palindrome_bound` circular or does it assume its conclusion?**
+
+No: it assumes `SpliceProperty` (a statement about *acceptance* of spliced
+tapes), the two decision clauses, and produces the numeric inequality. The
+numeric part is the counting pigeonhole of round 1 (`pigeonhole_crossing_sequences`
+with `K = 2^m`, entry bounds from `crossData_ctrl_lt`/`crossData_dir_lt` and
+lengths from `crossData_length_le`); the injectivity of `x ↦ seq(x)` uses the
+splice property and `hrej`. Nothing in the proof mentions `2^m ≤ 2·B^(T+1)`.
+
+**(d) Is `SpliceProperty` weaker than Gap A? Could it be satisfied trivially?**
+
+It is exactly the statement "equal crossing sequences + both accepting ⇒ the
+spliced tape accepts", quantified over all tapes and times. It is not
+trivially satisfiable: for a machine that accepts two tapes with equal
+crossing sequences whose splice it rejects, it fails. (Such a machine is
+exactly what the palindrome family's decision property would be, so
+`SpliceProperty` and `hrej` are *jointly* contradictory — which is the content
+of the bound: they cannot both hold for `m` large.)
+
+## R2.4 Final gap status
+
+**What is now proved end-to-end:** the crossing analysis (round 1 + the first/
+next-crossing theory of R2.1), the phase determinacy lemmas in their usable
+form, the counting pigeonhole, the family `palTape`, and the **reduction**
+
+  `SpliceProperty (2m) + decides-the-family + time bound T ⇒ 2^m ≤ 2(2·states+2)^(T+1)`
+  (equivalently `T ≥ m/(log2(2·states+2)+1) − 1`).
+
+**What remains (Gap A, precisely):** the iterated splice itself, i.e. a proof of
+`SpliceProperty m bnd`. I wrote out the phase-indexed induction (strong
+induction on `tf + tg`, invariant `Link`, consuming one left phase of `cF` and
+one right phase of `cG` per round, re-establishing `Link` at each second phase
+start). All of its *ingredients* are in the file and proved (R2.1), and the
+induction structure is fixed; what resisted was the **index bookkeeping at the
+re-alignment**: aligning `runK m c (k + u)` with `runK m (runK m c k) u` (hence
+the explicit `runK_add_left`/`crossStep_shift`/`crosses_shift` lemmas now in the
+file), and rewriting the *tick* form `tick m (runK m c k)` against the `runK`
+form without `rw [runK_succ]` also firing inside a nested `runK` argument. The
+attempted proof was removed rather than left as a `sorry`; the file compiles and
+every remaining theorem is unconditional.
+
+**Not attempted:** the quadratic sum over the `m` centre boundaries (round-1
+“stretch”, item 4). It needs, beyond Gap A, the cross-boundary counting
+argument (2^m inputs × m boundaries of distinct sequences vs. the number of
+short sequences) and the identity “time = sum of crossing-sequence lengths”,
+which is itself a (provable) combinatorial statement about `crossData` over all
+boundaries.
+
+So the round-2 deliverable is: **the palindrome bound is reduced to one
+explicit, precisely-stated `Prop` (Gap A), with the rest of Hennie's argument,
+including the family and the concrete small-`m` distinctness facts, fully
+formalized and axiom-clean.**

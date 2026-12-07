@@ -327,16 +327,16 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07, round 3):** ATTACK1 ✅ (1393 lines, gate-passed twice;
-`mcsp_T17` CLOSED — `A1A2_refute_pnp (hPnp : PEqualsNP) : False` unconditional,
-axioms exactly [A1, A2-tied, propext, choice, sound]). M1 ✅ (528 lines; gap: the
-{1,2}-halt machine). Literature/source audits ✅ (vault patch v1.0.1).
-M2 machinery ✅ (`M2.lean` 831 lines: crossData, crosses_unique, leftPhase/rightPhase,
-splice_cross_once, pigeonhole_crossing_sequences; all std3, zero Paper-1 axioms;
-gaps: iterated splice + palindrome instantiation).
-**Next: M2 round 2 — iterated splice + palindrome family → first concrete
-unconditional OTM lower bound (deepseek); M1 completion — {1,2}-halt machine
-realizing TiedOneTapeSim (savant, parallel).**
+**STATUS (2026-12-07, round 4):** ATTACK1 ✅ (1393 lines; `mcsp_T17` CLOSED —
+`A1A2_refute_pnp (hPnp : PEqualsNP) : False` unconditional, axioms exactly
+[A1, A2-tied, propext, choice, sound]). M2 ✅ machinery + **palindrome bound reduced
+to one Prop** (`M2.lean` 1279 lines: `SpliceProperty` — a `def … : Prop`, not an
+axiom; `palindrome_bound_log`: T ≥ m/(log₂(2Q+2)+1)−1; kernel-checked distinctness
+m=2,3; 56 axioms all std3, zero Paper-1). Gap: `SpliceProperty` itself (index
+bookkeeping at the re-alignment) + the quadratic sum. M1 ✅ (528 lines; {1,2}-halt
+machine repair *in flight*, savant). Literature/source audits ✅ (vault patch v1.0.1).
+**Next: M2 round 3 — prove `SpliceProperty` (deepseek, upgrades the bound to
+unconditional); M1 completion (savant, running).**
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with

@@ -264,4 +264,68 @@ M2 round 2 (deepseek): Gap A iterated splice + Gap B palindrome instantiation �
 the first concrete unconditional OTM lower bound. M1 completion (savant, parallel):
 the {1,2}-halt machine realizing `TiedOneTapeSim` generally (B4 repair).
 
+## Round 4 — M2 round-2 gate: the palindrome bound reduced to one Prop (main agent, 2026-12-07)
+
+### 4.A What landed
+
+`paper2/M2.lean` 831 → **1279 lines** (deepseek round 4, in place). The palindrome
+bound is now **proved conditional on `SpliceProperty`**, packaged as a
+`def … : Prop` (never an axiom) — the Build 2 OpenPremise pattern.
+
+- **Gap A ingredients (all proved)**: `HaltsAt`/`AcceptsAt` + `AcceptsAt_shift`;
+  the first/next-crossing theory (`crossStep_eq_nil_iff`, `crossData_eq_nil_iff`,
+  `exists_first_crossing`, `crossData_shift`, `crossData_first_right/left`,
+  `first_cross_right/left`, `next_cross_left`, `crossesRight_not_left`);
+  shift-invariance (`runK_add_left`, `crossStep_shift`, `crosses_shift`);
+  usable phase lemmas (`leftPhase_lt`, `rightPhase_lt`); the phase invariant `Link`.
+- **Gap B (reduction proved)**: `crossData_ctrl_lt`/`crossData_dir_lt`, the family
+  `palTape` (x 1^{2m} x̄), **`SpliceProperty`** (Gap A as a Prop), and
+  **`palindrome_bound`**: SpliceProperty(2m) + every member accepted within T +
+  every splice of two distinct members rejected ⇒ `2^m ≤ 2·(2·states+2)^(T+1)`;
+  plus `pow_bound_log` / `palindrome_bound_log` (`T ≥ m/(log₂(2Q+2)+1) − 1`).
+- **Kernel-checked distinctness at m=2,3**: `splice_pal_check`,
+  `splice_pal_check_three` (the splices 01 1111 01 etc. are NOT palindromes —
+  cells 0 vs 7, 1 vs 10 differ), `palTape_check` (members ARE palindromes on all
+  8 cells).
+
+### 4.B Main-agent gate (independent)
+
+- Compile: **EXIT 0, 1198 ms** warm; 1279 lines; 0 errors; 0 sorryAx; no
+  maxHeartbeats.
+- Forbidden-token grep: 2 hits, both doc comments (L52, L1067).
+- **56 `#print axioms` lines, every one ⊆ std3-or-weaker** (non-std3 filter empty).
+- `SpliceProperty` is a `def … : Prop` (L1072), `palTape` a `def` (L1060);
+  `palindrome_bound` (L1090) / `palindrome_bound_log` (L1160) take it as an
+  explicit hypothesis — verified at source level.
+
+### 4.C Red-team attacks (round 4, deepseek (a)–(d) + main)
+
+- **(a) vacuity**: T=0 makes `hacc` unsatisfiable (initConfig ctrl = 0), so the
+  theorem is vacuously true at T=0 and silent there — as intended. Q=2, T=1 bites
+  (`pigeonhole_fires_seven`: ¬2⁷ ≤ 72), so `palindrome_bound` can't be
+  instantiated at m=7, Q=2, T=1.
+- **(b) distinctness**: kernel-checked at m=2,3 (splice cells differ; members are
+  palindromes).
+- **(c) circularity**: `palindrome_bound` assumes SpliceProperty + the two decision
+  clauses and produces the numeric inequality; nothing in the proof mentions the
+  conclusion.
+- **(d) SpliceProperty triviality**: it is exactly "equal crossing sequences + both
+  accepting ⇒ spliced tape accepts"; not trivially satisfiable, and jointly with
+  `hrej` contradictory for m large — the content of the bound.
+- **Main addition**: source-level check that SpliceProperty/palTape are defs and
+  the bound theorems take SpliceProperty as hypothesis (not baked in).
+
+### 4.D Gap status
+
+- **Gap A (SpliceProperty itself) — OPEN, precisely diagnosed**: the phase-indexed
+  induction (strong induction on tf+tg, invariant Link, one left phase of cF + one
+  right phase of cG per round) is written with all ingredients proved, but stalls on
+  **index bookkeeping at the re-alignment**: aligning `runK m c (k+u)` with
+  `runK m (runK m c k) u`, and rewriting the tick form `tick m (runK m c k)` against
+  the runK form without `rw [runK_succ]` firing inside nested runK arguments.
+  Removed rather than sorry'd.
+- **Quadratic sum** (Hennie's Σ over m centre boundaries): not attempted.
+- Closing Gap A upgrades the bound from conditional to **unconditional** — M2's
+  "genuine unconditional lower bound". ⇒ deepseek round 3.
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->
