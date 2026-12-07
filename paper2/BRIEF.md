@@ -327,10 +327,11 @@ After your milestone compiles, audit YOUR OWN theorems before reporting:
 Order of work for the deepseek agent: ATTACK1 first (highest value), then M2 if budget
 allows. The savant agent: M1.
 
-**STATUS (2026-12-07):** ATTACK1 ✅ (1204 lines, gate-passed; gap: `mcsp_T17`).
-M1 ✅ (528 lines, gate-passed; gap: the {1,2}-halt machine). Literature/source audits ✅
-(vault patch v1.0.1). **Next: deepseek second pass — close `mcsp_T17 : MCSP 17 32 T17`**
-(make the A1+A2 refutation unconditional), then `M2.lean` crossing sequences.
+**STATUS (2026-12-07, round 2):** ATTACK1 ✅ (1393 lines, gate-passed twice;
+`mcsp_T17` CLOSED — `A1A2_refute_pnp (hPnp : PEqualsNP) : False` unconditional,
+axioms exactly [A1, A2-tied, propext, choice, sound]). M1 ✅ (528 lines; gap: the
+{1,2}-halt machine). Literature/source audits ✅ (vault patch v1.0.1).
+**Next: `M2.lean` crossing sequences** (deepseek, BRIEF §4; Hennie 1965).
 
 Hints for the hUp closure (the whnf blocker): restate `w17` as
 `vGates 15 ++ orChain 14 ++ [.var 16, .not1 29, .and2 28 30]` and split the fold with

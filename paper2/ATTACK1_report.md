@@ -14,7 +14,7 @@ Toolchain: Lean 4.36.0, Core + `Std` only, no Mathlib, no lake, no `sorry`.
 
 | File | Lines |
 |---|---|
-| `paper2\ATTACK1.lean` | 1204 |
+| `paper2\ATTACK1.lean` | 1393 |
 | `paper2\ATTACK1_report.md` | this file |
 
 No other file was created, modified or deleted. No git command was run.
@@ -165,7 +165,7 @@ lean paper2\ATTACK1.lean
 $code = $LASTEXITCODE; $sw.Stop(); "EXIT=$code ELAPSED_MS=$($sw.ElapsedMilliseconds)"
 ```
 
-Result: **EXIT=0, ELAPSED_MS=1963** (warm; cold ≈ 2.5 s). Only `deprecated`
+Result: **EXIT=0, ELAPSED_MS=1423** (Round-2 final; Round-1 file was 1963) (warm; cold ≈ 2.5 s). Only `deprecated`
 warnings (`dif_pos`/`if_pos`/`if_neg`/`if_true` aliases), no error.
 `lean` was run 40+ times during development; the slowest run was ≈ 14 s (an experiment
 that let `rfl` reduce a `2^16`-element `Array.ofFn`; removed — the tables are now
@@ -229,7 +229,7 @@ Proved unconditionally, no hypotheses, standard axioms only:
 * `w17_length`, `w17_wf`, and the chain invariants `vGates_fold`, `orChain_fold`
   for the 32-gate upper-side witness.
 
-**The single precise gap** is the upper half of the violation:
+**Round-1 gap (CLOSED in Round 2 — see §6)**: the upper half of the violation:
 
 ```lean
 theorem mcsp_T17 : MCSP 17 32 T17
@@ -273,3 +273,149 @@ Scope note (from BRIEF §3): the attack refutes the *universal* obligation `∀ 
 (linear, `s(n) ≈ n`) this pair does not violate the invariance, so this file does not
 refute the headline's specific instantiation; it refutes A2 as a universally
 quantified statement, which is the form the headline consumes.
+
+---
+
+# Round 2 (closing the upper bound)
+
+## 6.1 What closed
+
+The single Round-1 gap — `mcsp_T17 : MCSP 17 32 T17` — is **closed**, so the
+A1+A2 refutation is now **unconditional**. New declarations (all in
+`paper2\ATTACK1.lean`, Section 10, appended in place):
+
+| name | statement | axioms |
+|---|---|---|
+| `w17_eq` | `w17 = (((vGates 15 ++ orChain 14) ++ [.var 16]) ++ [.not1 29]) ++ [.and2 28 30]` (left-associated shape for peeling) | std3 |
+| `vRun_15_size`, `vRun_15_var` | the variable block: size 15 and `(vRun x #[] 15)[i]! = xv 17 x i` | std3 |
+| `chainRun_14_size`, `chainRun_14_acc` | the chain after 14 gates: size 29 and accumulator `(chainRun x vals 14)[28]! = orUpTo 15 (fun i => xv 17 x i)` | std3 |
+| `w17_block` | `(vGates 15 ++ orChain 14).values 17 x = chainRun x (vRun x #[] 15) 14` (the one `foldl_append` + `rfl` step, now cheap because both sides are named `def`s, not `let`s) | `[propext, Quot.sound]` |
+| `getElem!_push_self`, `getElem!_push_push_28`, `getElem!_push_push_30` | index lemmas for the last three pushes (via `getElem?_push` + `if_pos`, no brittle arithmetic) | std3 |
+| `w17_peel` | given any `C` with `(vGates 15 ++ orChain 14).values 17 x = C`, `C.size = 29`, `C[28]! = orUpTo 15 (…)`: `evalCircuit 17 w17 x = (orUpTo 15 (…) && !xv 17 x 16)` | std3 |
+| `w17_eval` | **row identity**: `evalCircuit 17 w17 (decodeRow 17 r) = (orBits r && !r.testBit 16)` for all `r` (symbolic; no `decide` over `2^17` rows) | std3 |
+| `mcsp_T17` | **`MCSP 17 32 T17`** (witness `w17`) | std3 |
+| `a2_tied_fails`, `a2_untied_fails` | for EVERY `M`, no `TiedOneTape`/`OneTapeAlgorithm` at `s = sRat 1 4` simulates it — unconditional | std3 |
+| `A1A2_refute_pnp` | `PEqualsNP → False` — **no `hUp` hypothesis** | A1, A2-tied + std3 |
+| `B3_pair` | `¬ MCSP 16 16 T16 ∧ MCSP 17 32 T17` (the violation in one statement) | std3 |
+| `invariance_fails_uncond` | `¬ (MCSP 16 (sRat 1 4 16) T16 ↔ MCSP 17 (sRat 1 4 17) T17)` | std3 |
+| `T17_eq_T16_append` | `T17 = T16 ++ Array.replicate (2^16) false` — the literal "`That = T ++ false^65536`" | std3 |
+| `T17_row_one`, `w17_row_one`, `T16_row_one` | non-vacuity: `T17[1]! = true`, `evalCircuit 17 w17 (decodeRow 17 1) = true`, `T16[1]! = true` | std3 |
+
+Verbatim `#print axioms` of the new theorems (from the final compile):
+
+```
+'Attack1.w17_block' depends on axioms: [propext, Quot.sound]
+'Attack1.w17_peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.w17_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.mcsp_T17' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.a2_tied_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.a2_untied_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.A1A2_refute_pnp' depends on axioms: [mcsp_streaming_under_PNP,
+ propext,
+ streaming_to_one_tape_tied,
+ Classical.choice,
+ Quot.sound]
+'Attack1.B3_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.invariance_fails_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.T17_row_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.w17_row_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.T16_row_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Attack1.T17_eq_T16_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The final theorem, quoted from the file:
+
+```lean
+theorem A1A2_refute_pnp (hPnp : PEqualsNP) : False :=
+  A1A2_refute_pnp_of_upper mcsp_T17 hPnp
+```
+
+— its statement carries **no** `hUp` hypothesis, and its axiom list is exactly
+`[mcsp_streaming_under_PNP, streaming_to_one_tape_tied, propext, Classical.choice,
+Quot.sound]`.
+
+## 6.2 How the whnf blocker was removed
+
+Round 1 stalled on `rfl` identifying `(vGates 15 ++ orChain 14).foldl … #[]` with a
+`let`-bound `V` inside large goals. Round 2 changes the *shape* of the proof, not the
+heartbeat budget:
+
+1. the state after the first 29 gates is passed as an **explicit argument `C`**
+   (`w17_peel x C hC hsize hacc`), so every array rewrite is about a *variable*, never
+   about a fold term;
+2. `w17_block` is the single `foldl_append` + `rfl` bridge, stated on its own
+   (`(vGates 15 ++ orChain 14).values 17 x = chainRun x (vRun x #[] 15) 14`) — cheap
+   because the two sides are `def`s (`vRun`, `chainRun`, `vstep`) and not `let`
+   bindings;
+3. the last three gates are peeled with `values_concat_singleton` twice and
+   `evalCircuit_concat_singleton` once, then the three array reads are discharged by
+   the small `getElem!_push_*` lemmas (via `Array.getElem?_push`), avoiding the
+   `getElem!_eq_getElem` + `omega` arithmetic that failed twice;
+4. `decodeRow 17 r` and `xv` stay fully symbolic; the `2^16`/`2^17` arrays are never
+   asked to reduce. No `maxHeartbeats` option is set anywhere in the file.
+
+## 6.3 Compile evidence (Round 2, final)
+
+```powershell
+cd "E:\Coding Sam\Research\pnp"
+$env:Path = "$env:USERPROFILE\.elan\bin;" + $env:Path
+$env:LEAN_PATH = "E:\Coding Sam\Research\pnp"
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+lean paper2\ATTACK1.lean
+$code = $LASTEXITCODE; $sw.Stop(); "EXIT=$code ELAPSED_MS=$($sw.ElapsedMilliseconds)"
+```
+
+**EXIT=0, ELAPSED_MS=1423** (warm). File: 1393 lines. Forbidden-token grep
+(`sorry|axiom|opaque|unsafe|maxHeartbeats`): no hits except the word "axiom" in prose
+doc-comments. Only `deprecated` warnings (`if_pos`/`dif_pos` aliases).
+
+## 6.4 Red team: is `mcsp_T17` pinned to the right circuit?
+
+Attack attempted: "could `mcsp_T17` be satisfied by a *wrong* 32-gate list (or by a
+vacuous table)?"
+
+1. **The witness is not a parameter.** `mcsp_T17` is a closed theorem; the existential
+   inside `MCSP` is discharged with the *specific constant* `w17`:
+   `refine ⟨T17_size, w17, ?_, w17_wf, ?_⟩`. There is no way to substitute another list.
+2. **Well-formedness is checked, not assumed.** `w17_wf : w17.wfCircuit = true` is
+   proved by `decide` — every one of the 32 gates is checked against
+   `Gate.wfAt` (references `< position`), so `.and2 28 30` at position 31 and the
+   chain references `14 + j`, `j + 1` are all verified. A wrong list (e.g. a
+   forward reference) would make `decide` fail.
+3. **The length field is checked**: `w17.length ≤ 32` via `w17_length = 32`
+   (`simp`), and `T17.size = 2^17` via `T17_size` (`Array.size_ofFn`). So both
+   non-circuit fields of `MCSP 17 32 T17` are pinned.
+4. **The row identity is about `w17` itself**: `w17_eval` has statement
+   `evalCircuit 17 w17 (decodeRow 17 r) = …` (the same constant), proved for
+   *arbitrary* `r`; the per-row agreement is then `∀ r < 2^17` by instantiating it.
+   Nothing about the table is assumed: `T17[r]!` is rewritten by the closed-form
+   `T17_getElem!` on both sides of `w17_eval`.
+5. **Non-vacuity.** The table is not constant and the circuit is not stuck:
+   `T17_row_one : T17[1]! = true`, `w17_row_one : evalCircuit 17 w17 (decodeRow 17 1)
+   = true`, and the lower-side table is non-trivial too (`T16_row_one : T16[1]! =
+   true`). So `MCSP 17 32 T17` is a genuine, satisfied instance, and
+   `¬ MCSP 16 16 T16` is not an artefact of a trivial table.
+6. **The pair is a real violation.** `T17_eq_T16_append` proves
+   `T17 = T16 ++ false^(2^16)` literally (not just pointwise), while
+   `T16_T17_agree` gives the pointwise form used by `forced_invariance_tied`;
+   `B3_pair` packages `¬ MCSP 16 16 T16 ∧ MCSP 17 32 T17`. Since the two tables are
+   zero-extensions of one another (sizes `2^16`, `2^17`), any `TiedOneTape` at
+   `s = sRat 1 4` would have to make the two `MCSP` statements equivalent — which
+   `B3_pair` refutes.
+7. **No `hUp` leakage.** `#print axioms A1A2_refute_pnp` lists exactly the five
+   expected entries, and `grep 'hUp' ` finds `hUp` only in the `_of_upper` helper
+   statements (kept for reuse), never in the final theorem.
+
+## 6.5 Final status
+
+* B3 is now formalized end-to-end: the extension invariance, the forced equivalence,
+  the explicit violating pair (lower bound unconditional, upper bound unconditional),
+  and the refutation of A1+A2 as a set of axioms.
+* Honest scope is unchanged: this refutes A2 **as stated** (universally quantified over
+  `s`, with the undelimited `startConfig`), at `s = sRat 1 4`; it does not refute the
+  headline's own `s = sRat 1 (200 * max d 1)` instantiation. The STACS-2021 Lemma 10
+  that A2 cites runs on a machine with a *one-way read-only input tape* (i.e. with the
+  input length available), which is precisely the information `startConfig` drops — so
+  the refutation is a statement about the formalization's initialization, not about the
+  cited theorem.
+

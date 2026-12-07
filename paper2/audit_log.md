@@ -126,4 +126,65 @@ advance until the auditor fails to break it and the audit is logged here.
 - **Status**: both milestones through the gate. Next: deepseek closes `mcsp_T17`
   (unconditional refutation), then M2 crossing sequences (Hennie 1965).
 
+## Round 2 — ATTACK1 upper bound closed: unconditional A1+A2 refutation (main agent gate, 2026-12-07)
+
+### 2.A The gap closed
+
+`mcsp_T17 : MCSP 17 32 T17` proved (deepseek round 2, `paper2/ATTACK1.lean`
+1204 → 1393 lines). The whnf blocker was removed *structurally*, not by heartbeats:
+the post-29-gate state is passed as an explicit array argument `C` (`w17_peel`), so
+array rewrites are about a variable; `w17_block` is the single `foldl_append + rfl`
+bridge stated on named defs; the last three gates peel via `values_concat_singleton`
++ three tiny `getElem!_push_*` lemmas; `decodeRow`/`xv` stay symbolic. No
+`maxHeartbeats` in the file.
+
+### 2.B Main-agent gate (independent)
+
+- Compile: **EXIT 0, 1452 ms** warm; 1393 lines; 0 errors; 0 sorryAx.
+- Forbidden-token grep: 1 hit, comment prose (L47). `w17_wf` is a real `decide`.
+- 27 `#print axioms` lines. The twelve Round-2 theorems all ⊆ standard three
+  (`w17_block` → [propext, Quot.sound] only).
+- **`A1A2_refute_pnp` → exactly [mcsp_streaming_under_PNP, propext,
+  streaming_to_one_tape_tied, Classical.choice, Quot.sound]** (full multi-line entry
+  read from my capture, not the report).
+- Source-level checks: `A1A2_refute_pnp (hPnp : PEqualsNP) : False :=
+  A1A2_refute_pnp_of_upper mcsp_T17 hPnp` — no `hUp` in the statement; `hUp`
+  occurrences (L1141–1183) confined to the reusable `_of_upper` helpers;
+  `mcsp_T17` discharges the existential with the constant `w17`
+  (`refine ⟨T17_size, w17, ?_, w17_wf, ?_⟩`); `B3_pair = ⟨not_mcsp_T16, mcsp_T17⟩`.
+
+### 2.C Red-team attacks (round 2)
+
+- **Attack 2.1** (deepseek + main): could `mcsp_T17` be satisfied by a *wrong*
+  32-gate list? No — `w17` is a closed constant, `w17_wf` is a `decide` over all 32
+  gates (a forward reference would fail it), `w17.length = 32` and `T17.size = 2^17`
+  are pinned, and `w17_eval` is stated about `w17` itself for arbitrary `r`.
+- **Attack 2.2** (main): vacuity — is the pair trivial? Non-vacuity theorems land:
+  `T17_row_one : T17[1]! = true`, `w17_row_one : evalCircuit 17 w17 (decodeRow 17 1)
+  = true`, `T16_row_one : T16[1]! = true`. The table is non-constant, the circuit
+  non-stuck.
+- **Attack 2.3** (main): is the violation literal? `T17_eq_T16_append : T17 =
+  T16 ++ Array.replicate (2^16) false` — the zero-extension is proved as a list
+  equality, not just pointwise (`T16_T17_agree` remains the pointwise form feeding
+  `forced_invariance_tied`).
+- **Attack 2.4** (main): does the refutation chain leak? `a2_tied_fails` ranges over
+  EVERY `M : StreamingAlgorithm (sRat 1 4)`; A1 supplies such an M under PEqualsNP;
+  A2-tied supplies a TiedOneTape for it; `a2_tied_fails` forbids it. The only
+  non-standard axioms doing work are A1 and A2-tied — exactly the intended profile.
+
+### 2.D Honest scope (unchanged, report §6.5)
+
+The refutation is `A1 + A2-tied ⊢ ¬PEqualsNP`: it refutes A2 **as stated** (∀ s,
+undelimited `startConfig`) at `s = sRat 1 4`. It does NOT refute the headline's own
+`s = sRat 1 (200·max d 1)` instantiation. The cited STACS-2021 Lemma 10 runs on a
+machine with a one-way read-only input tape — precisely the input-length knowledge
+`startConfig` drops — so the refutation indicts the formalization's initialization,
+not the cited theorem. **B3 is now formalized end-to-end.**
+
+### 2.E Next
+
+M2 crossing sequences (`paper2/M2.lean`, deepseek): Hennie, *Inf. Control*
+8(6):553–578, **1965**; per BRIEF §4. The M1 {1,2}-halt machine remains the open
+repair for A2's realization (`OpenPremise_M1`).
+
 <!-- Copyright (C) 2026 Adi (Noor Tauqir) — AGPLv3 -->

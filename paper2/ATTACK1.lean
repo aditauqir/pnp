@@ -1129,15 +1129,12 @@ theorem xv_decodeRow {n i r : Nat} (hi : i < n) :
 
 /-! ## 9. The refutation of A2 (and of A2-tied)
 
-Staging note (honest scope): the LOWER half of the B3 pair is proved
-unconditionally (`not_mcsp_T16`), and the forced invariance is proved
-unconditionally (`forced_invariance_tied`, `forced_invariance_oneTape`).  The
-UPPER half `MCSP 17 32 T17` is proved here only *conditionally*: the explicit
-32-gate witness `w17` and its chain invariants are in Section 8, but the final
-symbolic row evaluation is not completed in this file, so the theorems below
-take `hUp : MCSP 17 32 T17` as an explicit hypothesis.  Nothing is hidden: the
-gap is exactly `hUp`, and it is a concrete finite statement about 32 gates
-(no quantifiers, no axioms). -/
+Round-2 status: BOTH halves of the B3 pair are now unconditional — the lower
+bound `not_mcsp_T16` (Section 7) and the upper bound `mcsp_T17` (Section 10,
+with the row identity `w17_eval` proved symbolically).  The `_of_upper`
+theorems below are kept as the reusable form parameterized by the upper half;
+Section 10 instantiates them at `mcsp_T17` to give the unconditional
+`a2_tied_fails`, `a2_untied_fails` and `A1A2_refute_pnp`. -/
 
 /-- The forced invariance of `TiedOneTape`/`OneTapeAlgorithm` contradicts the
 unconditional lower bound once the upper half of the pair is available. -/
@@ -1200,5 +1197,197 @@ theorem A1A2_refute_pnp_of_upper (hUp : MCSP 17 32 T17) (hPnp : PEqualsNP) : Fal
 #print axioms orChain_fold
 #print axioms vGates_fold
 #print axioms hasVar_of_computes
+
+/-! ## 10. Round 2: closing the row identity for the 32-gate witness -/
+
+/-- The left-associated shape of `w17`, for peeling gates from the right. -/
+theorem w17_eq :
+    w17 = (((vGates 15 ++ orChain 14) ++ [Gate.var 16]) ++ [Gate.not1 29])
+      ++ [Gate.and2 28 30] := by
+  rw [w17]
+  simp [List.append_assoc]
+
+theorem vRun_15_size {n : Nat} (x : Fin n → Bool) :
+    (vRun x #[] 15).size = 15 := by
+  rw [show (vRun x #[] 15).size = (#[] : Array Bool).size + (vGates 15).length from
+    foldl_vstep_size x _ _]
+  simp [vGates_length]
+
+theorem vRun_15_var {n : Nat} (x : Fin n → Bool) :
+    ∀ i < 15, (vRun x #[] 15)[i]! = xv n x i := by
+  intro i hi
+  have h := vGates_fold (n := n) x 15 (vals := #[]) i hi
+  rwa [show (#[] : Array Bool).size + i = i from by simp] at h
+
+theorem chainRun_14_size {n : Nat} (x : Fin n → Bool) (vals : Array Bool)
+    (hsize : vals.size = 15) (hvar : ∀ i < 15, vals[i]! = xv n x i) :
+    (chainRun x vals 14).size = 29 := by
+  have h := (orChain_fold x 14 (by omega) vals hsize hvar).2.2
+  omega
+
+theorem chainRun_14_acc {n : Nat} (x : Fin n → Bool) (vals : Array Bool)
+    (hsize : vals.size = 15) (hvar : ∀ i < 15, vals[i]! = xv n x i) :
+    (chainRun x vals 14)[28]! = orUpTo 15 (fun i => xv n x i) := by
+  have h := (orChain_fold x 14 (by omega) vals hsize hvar).2.1 14 (by omega) (by omega)
+  rwa [show (14 + 14 : Nat) = 28 from rfl] at h
+
+/-- The values of the first block `vGates 15 ++ orChain 14`, in fold form. -/
+theorem w17_block (r : Nat) :
+    (vGates 15 ++ orChain 14).values 17 (decodeRow 17 r)
+      = chainRun (decodeRow 17 r) (vRun (decodeRow 17 r) #[] 15) 14 := by
+  rw [List.values_eq_foldl, List.foldl_append]
+  rfl
+
+/-- Reading the freshly pushed cell of a `push` by its index equation. -/
+theorem getElem!_push_self {C : Array Bool} {u : Bool} {k : Nat} (h : k = C.size) :
+    (C.push u)[k]! = u := by
+  rw [Array.getElem!_eq_getD, Array.getD_eq_getD_getElem?, Array.getElem?_push, if_pos h]
+  rfl
+
+/-- Reading index `28` of the double push (below the base array's size). -/
+theorem getElem!_push_push_28 {C : Array Bool} {u1 u2 : Bool} (hsize : C.size = 29) :
+    ((C.push u1).push u2)[28]! = C[28]! := by
+  rw [getElem!_push_lt (by rw [Array.size_push]; omega),
+    getElem!_push_lt (by rw [hsize]; omega)]
+
+/-- Reading index `30` of the double push (the newly pushed cell). -/
+theorem getElem!_push_push_30 {C : Array Bool} {u1 u2 : Bool} (hsize : C.size = 29) :
+    ((C.push u1).push u2)[30]! = u2 := by
+  rw [show ((C.push u1).push u2)[30]! = ((C.push u1).push u2)[(C.push u1).size]! from by
+      rw [show (30 : Nat) = (C.push u1).size from by rw [Array.size_push, hsize]]]
+  exact getElem!_push_self rfl
+
+/-- Peeling the last three gates off `w17`: given the state `C` after the
+first 29 gates (its size and its accumulator at position 28), the circuit
+outputs `orUpTo 15 (fun i => xv 17 x i) && !xv 17 x 16`. -/
+theorem w17_peel (x : Fin 17 → Bool) (C : Array Bool)
+    (hC : (vGates 15 ++ orChain 14).values 17 x = C)
+    (hsize : C.size = 29)
+    (hacc : C[28]! = orUpTo 15 (fun i => xv 17 x i)) :
+    evalCircuit 17 w17 x = (orUpTo 15 (fun i => xv 17 x i) && !xv 17 x 16) := by
+  rw [w17_eq]
+  rw [show evalCircuit 17 ((((vGates 15 ++ orChain 14) ++ [Gate.var 16]) ++ [Gate.not1 29])
+        ++ [Gate.and2 28 30]) x
+      = (Gate.and2 28 30).value 17 x
+          ((((vGates 15 ++ orChain 14) ++ [Gate.var 16]) ++ [Gate.not1 29]).values 17 x) from
+    evalCircuit_concat_singleton x _ _]
+  rw [values_concat_singleton, values_concat_singleton]
+  rw [hC]
+  rw [show (Gate.var 16).value 17 x C = xv 17 x 16 from Gate.value_var 17 x 16 C]
+  rw [show (Gate.not1 29).value 17 x (C.push (xv 17 x 16)) = !xv 17 x 16 from by
+    show (!((C.push (xv 17 x 16))[29]!)) = !xv 17 x 16
+    rw [getElem!_push_self (k := 29) (show (29 : Nat) = C.size from by rw [hsize])]]
+  show (Gate.and2 28 30).value 17 x ((C.push (xv 17 x 16)).push (!xv 17 x 16))
+      = (orUpTo 15 (fun i => xv 17 x i) && !xv 17 x 16)
+  rw [show (Gate.and2 28 30).value 17 x ((C.push (xv 17 x 16)).push (!xv 17 x 16))
+      = (((C.push (xv 17 x 16)).push (!xv 17 x 16))[28]!
+          && ((C.push (xv 17 x 16)).push (!xv 17 x 16))[30]!) from rfl]
+  rw [getElem!_push_push_28 hsize, getElem!_push_push_30 hsize, hacc]
+
+/-- **Row agreement** for the 32-gate witness (unconditional, symbolic in `r`). -/
+theorem w17_eval (r : Nat) :
+    evalCircuit 17 w17 (decodeRow 17 r) = (orBits r && !r.testBit 16) := by
+  have h := w17_peel (decodeRow 17 r)
+    (chainRun (decodeRow 17 r) (vRun (decodeRow 17 r) #[] 15) 14)
+    (w17_block r)
+    (chainRun_14_size (decodeRow 17 r) _ (vRun_15_size _) (vRun_15_var _))
+    (chainRun_14_acc (decodeRow 17 r) _ (vRun_15_size _) (vRun_15_var _))
+  rw [h]
+  rw [orUpTo_congr 15 (fun i _ => xv_decodeRow (n := 17) (by omega)),
+    xv_decodeRow (n := 17) (i := 16) (r := r) (by omega)]
+  rfl
+
+/-- **THE UPPER BOUND (unconditional)**: the explicit 32-gate witness computes
+the 17-variable zero-extension table `T17`. -/
+theorem mcsp_T17 : MCSP 17 32 T17 := by
+  refine ⟨T17_size, w17, ?_, w17_wf, ?_⟩
+  · simp [w17_length]
+  · intro r hr
+    rw [w17_eval r, T17_getElem! r hr]
+
+/-- **A2-tied fails for every streaming algorithm**, unconditionally. -/
+theorem a2_tied_fails (M : StreamingAlgorithm (fun n => sRat 1 4 n)) :
+    ¬ ∃ T : TiedOneTape (fun n => sRat 1 4 n),
+        ∀ n Tarr, Tarr.size = 2 ^ n →
+          T.steps (2 ^ n) Tarr ≤ 2 ^ n * M.updateTime n :=
+  a2_tied_fails_of_upper mcsp_T17 M
+
+/-- **A2 (untied) fails for every streaming algorithm**, unconditionally. -/
+theorem a2_untied_fails (M : StreamingAlgorithm (fun n => sRat 1 4 n)) :
+    ¬ ∃ A : OneTapeAlgorithm (fun n => sRat 1 4 n),
+        ∀ n T, T.size = 2 ^ n →
+          A.steps (2 ^ n) T ≤ 2 ^ n * M.updateTime n :=
+  a2_untied_fails_of_upper mcsp_T17 M
+
+/-- **A1 + A2 are inconsistent** (unconditional).  Under `PEqualsNP`, A1 gives a
+streaming algorithm `M` at `s = sRat 1 4`; A2-tied gives a `TiedOneTape`
+simulating it; `a2_tied_fails` forbids that.  The only axioms used are Paper 1's
+`mcsp_streaming_under_PNP` (A1) and `streaming_to_one_tape_tied` (A2-tied). -/
+theorem A1A2_refute_pnp (hPnp : PEqualsNP) : False :=
+  A1A2_refute_pnp_of_upper mcsp_T17 hPnp
+
+/-- **The B3 violation, in one statement**: the lower half is FALSE and the
+upper half is TRUE, so `MCSP` at `s = sRat 1 4` is not invariant under the
+zero-extension that `startConfig` cannot see. -/
+theorem B3_pair : ¬ MCSP 16 16 T16 ∧ MCSP 17 32 T17 :=
+  ⟨not_mcsp_T16, mcsp_T17⟩
+
+/-- The forced invariance is refuted, unconditionally. -/
+theorem invariance_fails_uncond :
+    ¬ (MCSP 16 (sRat 1 4 16) T16 ↔ MCSP 17 (sRat 1 4 17) T17) :=
+  invariance_fails mcsp_T17
+
+/-- Non-vacuity: the upper table is not all-false (row `1` is `true`). -/
+theorem T17_row_one : T17[1]! = true := by
+  rw [T17_getElem! 1 (by decide)]
+  decide
+
+/-- Non-vacuity: the witness circuit actually evaluates to `true` on a row
+where the table is `true`. -/
+theorem w17_row_one : evalCircuit 17 w17 (decodeRow 17 1) = true := by
+  rw [w17_eval 1]
+  decide
+
+/-- Non-vacuity of the lower-side table: `T16` is not all-false either. -/
+theorem T16_row_one : T16[1]! = true := by
+  rw [T16_getElem! 1 (by decide)]
+  decide
+
+#print axioms B3_pair
+#print axioms invariance_fails_uncond
+#print axioms T17_row_one
+#print axioms w17_row_one
+#print axioms T16_row_one
+
+#print axioms w17_block
+#print axioms w17_peel
+#print axioms w17_eval
+#print axioms mcsp_T17
+#print axioms a2_tied_fails
+#print axioms a2_untied_fails
+#print axioms A1A2_refute_pnp
+
+/-- `T17` is literally the zero-extension `T16 ++ false^(2^16)`. -/
+theorem T17_eq_T16_append :
+    T17 = T16 ++ Array.replicate (2 ^ 16) false := by
+  apply Array.ext_getElem?
+  intro i
+  rw [T17_getElem?, Array.getElem?_append]
+  by_cases h : i < 2 ^ 16
+  · rw [if_pos (show i < T16.size from by rw [T16_size]; exact h), T16_getElem?, if_pos h,
+      show Nat.testBit i 16 = false from Nat.testBit_lt_two_pow h,
+      if_pos (show i < 2 ^ 17 by omega)]
+    cases orBits i <;> rfl
+  · rw [if_neg (show ¬ i < T16.size from by rw [T16_size]; omega)]
+    rw [T16_size] at *
+    rw [Array.getElem?_replicate]
+    by_cases h2 : i < 2 ^ 17
+    · rw [if_pos h2, if_pos (show i - 2 ^ 16 < 2 ^ 16 by omega),
+        show Nat.testBit i 16 = true from
+          Nat.testBit_of_two_pow_le_and_two_pow_add_one_gt (by omega) (by omega)]
+      cases orBits i <;> rfl
+    · rw [if_neg h2, if_neg (show ¬ i - 2 ^ 16 < 2 ^ 16 by omega)]
+
+#print axioms T17_eq_T16_append
 
 end Attack1
